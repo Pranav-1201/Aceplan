@@ -186,3 +186,20 @@ Recorded by claude-sonnet-5-5, 2026-11-17.
 - Not done: a way to discard a paused session without saving it; the timer keeps running while
   the tab is closed (the clock runs from `resumed_at`, as the old one did from its start time).
 Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D16: Password reset has its own page, and the page trusts the session, not the event (roadmap B13, finding C9)
+- Chosen: the reset email links to a public `/reset-password` page (`src/pages/ResetPassword.tsx`).
+  It asks the Supabase client for the session: one means the link was good and the new-password
+  form shows; none means the link was invalid, expired or used, and the page offers a new
+  request. `updatePassword` in `src/lib/auth.ts` sets the password, then signs out every other
+  session (`signOut` with scope `others`), in that order.
+- Why `getSession` and not the `PASSWORD_RECOVERY` event: the client processes the link while it
+  starts, and the event can fire before the page subscribes, which would leave the student on a
+  dead page. `getSession` waits for that processing to finish. Cost: a signed-in student who types
+  the address by hand also sees the form; it only changes their own password.
+- If the password changed but signing out the others failed, the result is still a success with a
+  warning. Telling the student the change failed would be false.
+- The minimum length stays at 6 here; the stronger policy is roadmap B18.
+- Needs an owner step: `/reset-password` for each origin must be in the Supabase redirect list
+  (added to `docs/SUPABASE_SETUP.md`). Not reproduced on a live project: none exists yet.
+Recorded by claude-sonnet-5-5, 2026-11-18.

@@ -90,9 +90,38 @@ export async function sendPasswordReset(emailInput: string): Promise<AuthResult>
   const email = emailSchema.safeParse(emailInput);
   if (!email.success) return failed(email.error.errors[0].message);
 
+  // The emailed link opens /reset-password (src/pages/ResetPassword.tsx), where the student
+  // chooses the new password. This URL must be in the Supabase redirect allow-list
+  // (docs/SUPABASE_SETUP.md). Sending it to /auth, as before, only signed the student in: nothing
+  // there could set a new password (finding C9).
   const { error } = await supabase.auth.resetPasswordForEmail(email.data, {
-    redirectTo: `${window.location.origin}/auth`,
+    redirectTo: `${window.location.origin}/reset-password`,
   });
   if (error) return failed(friendlyAuthError(error.message));
+  return succeeded();
+}
+
+// Sets a new password for the signed-in user (the recovery link signs them in) and then signs
+// out every OTHER session, so a device that knew the old password is cut off. Order matters: the
+// others are signed out only after the change succeeded.
+//
+// If the change worked but signing the others out did not, the result is still ok: the password
+// IS changed and the student must not be told it failed. The message then carries a warning for
+// the caller to show (on a plain success `message` stays "").
+export async function updatePassword(newPassword: string, confirmation: string): Promise<AuthResult> {
+  const password = passwordSchema.safeParse(newPassword);
+  if (!password.success) return failed(password.error.errors[0].message);
+  if (newPassword !== confirmation) return failed("The two passwords do not match");
+
+  const { error } = await supabase.auth.updateUser({ password: password.data });
+  if (error) return failed(friendlyAuthError(error.message));
+
+  const { error: signOutError } = await supabase.auth.signOut({ scope: "others" });
+  if (signOutError) {
+    return {
+      ok: true,
+      message: "Password updated, but other devices could not be signed out. Sign out there yourself if you share them.",
+    };
+  }
   return succeeded();
 }

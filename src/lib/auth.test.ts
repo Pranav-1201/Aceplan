@@ -6,6 +6,8 @@ const h = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signInWithOAuth: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  updateUser: vi.fn(),
+  signOut: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -18,6 +20,7 @@ import {
   signInWithEmail,
   signInWithGoogle,
   signUpWithEmail,
+  updatePassword,
 } from "@/lib/auth";
 
 const origin = window.location.origin;
@@ -130,11 +133,11 @@ describe("signInWithGoogle", () => {
 });
 
 describe("sendPasswordReset", () => {
-  it("sends the reset link back to the auth page", async () => {
+  it("sends the reset link to the page where the new password is chosen", async () => {
     h.resetPasswordForEmail.mockResolvedValue({ error: null });
 
     await expect(sendPasswordReset("a@b.co")).resolves.toEqual({ ok: true, message: "" });
-    expect(h.resetPasswordForEmail).toHaveBeenCalledWith("a@b.co", { redirectTo: `${origin}/auth` });
+    expect(h.resetPasswordForEmail).toHaveBeenCalledWith("a@b.co", { redirectTo: `${origin}/reset-password` });
   });
 
   it("rejects a malformed email", async () => {
@@ -143,6 +146,58 @@ describe("sendPasswordReset", () => {
       message: "Please enter a valid email address",
     });
     expect(h.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("updatePassword", () => {
+  it("sets the new password, then signs out every OTHER session", async () => {
+    const order: string[] = [];
+    h.updateUser.mockImplementation(async () => (order.push("update"), { error: null }));
+    h.signOut.mockImplementation(async () => (order.push("signOut"), { error: null }));
+
+    await expect(updatePassword("newpass1", "newpass1")).resolves.toEqual({ ok: true, message: "" });
+
+    expect(h.updateUser).toHaveBeenCalledWith({ password: "newpass1" });
+    expect(h.signOut).toHaveBeenCalledWith({ scope: "others" });
+    // Signing the others out before the change would leave them valid if the change then failed.
+    expect(order).toEqual(["update", "signOut"]);
+  });
+
+  it("rejects a password that is too short without calling Supabase", async () => {
+    await expect(updatePassword("abc", "abc")).resolves.toEqual({
+      ok: false,
+      message: "Password must be at least 6 characters",
+    });
+    expect(h.updateUser).not.toHaveBeenCalled();
+    expect(h.signOut).not.toHaveBeenCalled();
+  });
+
+  it("rejects two different passwords without calling Supabase", async () => {
+    await expect(updatePassword("newpass1", "newpass2")).resolves.toEqual({
+      ok: false,
+      message: "The two passwords do not match",
+    });
+    expect(h.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed change and does not sign anyone out", async () => {
+    h.updateUser.mockResolvedValue({ error: { message: "New password should be different from the old password." } });
+
+    await expect(updatePassword("newpass1", "newpass1")).resolves.toEqual({
+      ok: false,
+      message: "New password should be different from the old password.",
+    });
+    expect(h.signOut).not.toHaveBeenCalled();
+  });
+
+  it("still succeeds when other sessions could not be signed out, but says so", async () => {
+    h.updateUser.mockResolvedValue({ error: null });
+    h.signOut.mockResolvedValue({ error: { message: "network down" } });
+
+    const result = await updatePassword("newpass1", "newpass1");
+
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/other devices/i);
   });
 });
 

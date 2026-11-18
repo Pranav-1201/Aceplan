@@ -42,7 +42,12 @@ prepares the project side.
    Add the redirect URI `https://<ref>.supabase.co/auth/v1/callback`. Paste the client ID and
    secret into Authentication, Providers, Google.
 4. Authentication, URL configuration: set the Site URL to the production origin once you have
-   one, and add `http://localhost:8080` to the redirect URLs for local development.
+   one, and add `http://localhost:8080` to the redirect URLs for local development. Also add the
+   reset page of each origin (`http://localhost:8080/reset-password` and the production
+   `https://<site>/reset-password`). Supabase refuses to send a recovery link to a URL that is
+   not on this list, and then the password reset email goes nowhere useful. Try it once for real:
+   request a reset, open the link, set a new password, and check that a second signed-in browser
+   is signed out.
 
 ## 4. Edge functions and secrets
 ```bash

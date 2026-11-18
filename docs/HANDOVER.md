@@ -13,13 +13,16 @@ Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commi
 - B16 `ce1b3c5`: one local-date helper (`src/lib/localDate.ts`) used everywhere; 52 new tests run
   in three time zones. Suite: 106 passed in 9 files; typecheck clean.
 
-- B15 (2026-11-18, commit pending the owner's go-ahead): the timer keeps one database row
+- B13 (2026-11-18): the reset email now leads to a real `/reset-password` page that sets the new
+  password and signs out other devices (`updatePassword`, D16). Owner step: add that URL to the
+  Supabase redirect list (`docs/SUPABASE_SETUP.md`). Suite 145 passed in 12 files. Not tried live.
+- B15 (2026-11-18, commit `9e18d7c`): the timer keeps one database row
   per session with a status; new migration, `src/lib/studyTimer.ts`, rewritten `StudyTimer.tsx`.
   Suite: 132 passed in 11 files; typecheck clean; migrations replay on PGlite. Details and the
   planted-bug results are in the trace file; the decision is D15.
 
-Next, in this order: B13 (password reset page; reproduce on the live project when one exists),
-B17, B22, B23, then B7 (private storage split). Phase 2 (CI layout, accessibility and contrast checks, a cross-user
+Next, in this order: B17, B22, B23, then B7 (private storage split); reproduce C9 and C10 on the
+live project when one exists. Phase 2 (CI layout, accessibility and contrast checks, a cross-user
 isolation test) can run beside these.
 
 Watch out for:

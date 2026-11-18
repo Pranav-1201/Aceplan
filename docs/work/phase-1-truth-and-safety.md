@@ -79,6 +79,25 @@ the Radix Select (the component test replaces it with a native select), and the 
 against a live Supabase project. A student whose tab stays open overnight while running will
 record the night; there is no idle timeout.
 
+## B13: password reset can be completed (done in code; not reproduced live)
+Found: finding C9. The reset email redirected to `/auth`, which sends any visitor with a session to
+`/dashboard`; a recovery link creates a session, so the student was signed in once and never
+offered a place to set a new password. Nothing in the code called `updateUser`.
+Done: `sendPasswordReset` now redirects to `/reset-password`; new `updatePassword` in
+`src/lib/auth.ts` (validate, `updateUser`, then `signOut` with scope `others`); new public page
+`src/pages/ResetPassword.tsx` and its route in `App.tsx`; runbook step in
+`docs/SUPABASE_SETUP.md` (the redirect URL must be allow-listed). Decision record: D16.
+Verified (same session): `npm run typecheck` exit 0; `npx vitest run` 145 passed in 12 files (5 new
+in auth.test.ts, 8 in ResetPassword.test.tsx); `npm run build` exit 0, 3578 modules; lint stays at
+103 problems with none from the new files. The 6 new auth tests failed before the code existed.
+Planted bugs, one per run from a script that throws if a pattern is absent: 16 of 16 caught (7 in
+`auth.ts`, 9 in the page) after one survivor, a missing check that both typed passwords reach
+`updatePassword`, was closed. Both files restored byte-identical (`cmp`).
+Not verified: the real email, the real link and a real session (no live project); that the Supabase
+client really finishes processing the link before `getSession` answers, which is documented
+behaviour that was relied on and not run; signing out a second real browser. Old emails sent
+before this change still point at `/auth`.
+
 ## Open items
-B13 (password reset), B17, B22, B23, B7 (storage split) remain.
+B17, B22, B23, B7 (storage split) remain. B13 and B15 are done in code and wait for a live project.
 A pull request is needed for CI to run on this branch.

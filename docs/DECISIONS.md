@@ -224,3 +224,20 @@ Recorded by claude-sonnet-5-5, 2026-11-18.
 - `Auth.tsx` now takes its two notices from `auth.ts`. The page itself has no test; the wording is
   tested where it is defined.
 Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D18: Generated notes may only reuse images that are already in the student's material (roadmap B22, finding C14)
+- Chosen: the notes prompt no longer asks for images. `IMAGE_RULES` in
+  `supabase/functions/_shared/notesPrompt.ts` says: add none of your own, never write an image
+  URL from memory, reuse an image only if the source material already contains it as markdown
+  (exact URL and alt text), and otherwise include no images. The old text asked for 3 to 5
+  Wikimedia links and told the model to "test" them, which it cannot do.
+- Why a separate file: the function cannot run here (no Deno, no project), so the rule text lives
+  in a plain module that vitest can test. A second test reads `generate-ai-notes/index.ts` and
+  fails if it stops using the module or brings the old wording back.
+- This applies to every detail level; "Brief" already forbade images, so it now behaves as before.
+- Not done: nothing checks the model's output. A model can still disobey, and the notes page will
+  render any image URL in the Markdown. Filtering the rendered notes down to the URLs present in
+  the student's own material would close that; it is a client change for a later item.
+- Not verified: how Groq's model actually responds. Try one generation with a material that has an
+  image and one without, once the functions run.
+Recorded by claude-sonnet-5-5, 2026-11-18.

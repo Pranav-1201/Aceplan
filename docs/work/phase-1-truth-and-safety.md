@@ -115,6 +115,19 @@ Not verified: the wording on screen in a browser (`Auth.tsx` has no test), and w
 really returns for a duplicate sign-up on a live project; the "already registered" text is assumed
 from Supabase's documented message.
 
+## B22: generated notes stop inventing image links (done in code; model behaviour not seen)
+Found: finding C14. `generate-ai-notes/index.ts` asked for 3 to 5 Wikimedia image URLs and told
+the model to "test" them; a model cannot. Expect broken images in generated notes.
+Done: new `supabase/functions/_shared/notesPrompt.ts` (`IMAGE_RULES`); the function uses it; the
+old image guidance, the "Image Verification" block and the matching clause in the user message are
+gone. Decision record: D18.
+Verified (same session): 7 new tests failed against a stub, then passed; `npx vitest run` 161
+passed in 13 files; typecheck exit 0; lint 103 problems, unchanged. Planted bugs, one per run: 11
+of 11 caught after one survivor (the "include no images" instruction could be dropped because a
+neighbouring phrase also matched the test) was closed; both files restored byte-identical.
+Not verified: the edge function itself (no Deno), and the real model's behaviour. The notes page
+still renders any image URL the model writes (see D18).
+
 ## Open items
-B22, B23, B7 (storage split) remain. B13, B15 and B17 are done in code and wait for a live project.
+B23, B7 (storage split) remain. B13, B15, B17 and B22 are done in code and wait for a live project.
 A pull request is needed for CI to run on this branch.

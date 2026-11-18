@@ -203,3 +203,24 @@ Recorded by claude-sonnet-5-5, 2026-11-18.
 - Needs an owner step: `/reset-password` for each origin must be in the Supabase redirect list
   (added to `docs/SUPABASE_SETUP.md`). Not reproduced on a live project: none exists yet.
 Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D17: Sign-up and reset answers no longer say who has an account (roadmap B17, finding S9)
+- Chosen: `friendlyAuthError` is an allow-list. Four kinds of message get their own wording (invalid
+  login, email not confirmed, rate limit or too many requests, same-as-old password); anything
+  else becomes "Something went wrong. Please try again." and the original goes to the console.
+  Before, unknown provider text went straight to the screen.
+- Sign-up: an "already registered" reply is returned as the same success a new account gets when
+  it must confirm its email. The page shows one shared notice (`SIGN_UP_NOTICE`) that sends an
+  existing user to sign in or Forgot password. Reset uses `RESET_SENT_NOTICE`, worded "if an
+  account exists". Supabase itself already answers a reset for an unknown address with success.
+- Known limit, not fixed: with email confirmation OFF (the plan in `SUPABASE_SETUP.md`) a
+  genuinely new sign-up is signed in at once, and an existing address is not. A person watching
+  that can still tell them apart. Only turning confirmation ON, which needs a custom email sender
+  (Phase 5), closes it. This change removes the explicit leak, not that difference.
+- A side effect the owner may notice: a real configuration error such as "provider is not enabled"
+  now shows the generic message; read the browser console for the original.
+- "Email not confirmed" stays explicit: Supabase only returns it after the right password, so it
+  reveals nothing about other people.
+- `Auth.tsx` now takes its two notices from `auth.ts`. The page itself has no test; the wording is
+  tested where it is defined.
+Recorded by claude-sonnet-5-5, 2026-11-18.

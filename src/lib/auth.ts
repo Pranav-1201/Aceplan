@@ -20,14 +20,35 @@ const succeeded = (): AuthResult => ({ ok: true, message: "" });
 const failed = (message: string): AuthResult => ({ ok: false, message });
 const signUpFailed = (message: string): SignUpResult => ({ ok: false, message, needsEmailConfirmation: false });
 
+export const GENERIC_AUTH_ERROR = "Something went wrong. Please try again.";
+
+// Shown after a sign-up and after a reset request. They are the same whether or not the address
+// already has an account, so they cannot be used to find out who is registered (finding S9).
+export const SIGN_UP_NOTICE =
+  "Check your email to continue. If you already have an account, sign in or use Forgot password.";
+export const RESET_SENT_NOTICE = "If an account exists for that email, a reset link is on its way.";
+
+// Turns Supabase's error text into something a student can act on. This is an ALLOW-LIST: only
+// messages that are useful and say nothing about other people's accounts get their own wording;
+// every other message becomes the generic one, and the original goes to the console so a developer
+// can still see it. Passing provider text straight through (as this used to) leaked wording such as
+// "User already registered" and database errors to the screen.
 export function friendlyAuthError(message: string): string {
-  if (message.includes("already registered")) {
-    return "This email is already registered. Please sign in instead.";
-  }
   if (message.includes("Invalid login credentials")) {
     return "Invalid email or password. Please try again.";
   }
-  return message;
+  // Supabase only answers this after the right password was given, so it reveals nothing new.
+  if (/email not confirmed/i.test(message)) {
+    return "Please confirm your email address first, then sign in.";
+  }
+  if (/rate limit|too many requests/i.test(message)) {
+    return "Too many attempts. Please wait a few minutes and try again.";
+  }
+  if (message.includes("should be different from the old password")) {
+    return "Choose a password you have not used before.";
+  }
+  console.error("Unmapped auth error:", message);
+  return GENERIC_AUTH_ERROR;
 }
 
 export async function signUpWithEmail(input: {
@@ -56,7 +77,16 @@ export async function signUpWithEmail(input: {
       data: trimmedName === "" ? {} : { full_name: trimmedName },
     },
   });
-  if (error) return signUpFailed(friendlyAuthError(error.message));
+  if (error) {
+    // An address that already has an account must look exactly like a new one waiting for its
+    // confirmation email, or this form tells anyone who is registered (S9). Note the limit: with
+    // email confirmation OFF a genuinely new sign-up is signed in at once, which can still be
+    // told apart from this answer. Only turning confirmation ON removes that difference.
+    if (error.message.includes("already registered")) {
+      return { ok: true, message: "", needsEmailConfirmation: true };
+    }
+    return signUpFailed(friendlyAuthError(error.message));
+  }
 
   // With email confirmation off Supabase returns a session straight away. Without one the user
   // still has to click the link in the email.

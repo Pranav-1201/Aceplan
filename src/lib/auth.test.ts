@@ -15,6 +15,9 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import {
+  GENERIC_AUTH_ERROR,
+  RESET_SENT_NOTICE,
+  SIGN_UP_NOTICE,
   friendlyAuthError,
   sendPasswordReset,
   signInWithEmail,
@@ -78,16 +81,37 @@ describe("signUpWithEmail", () => {
     expect(h.signUp).not.toHaveBeenCalled();
   });
 
-  it("turns 'already registered' into a sign-in hint", async () => {
+  it("answers an already registered email exactly like a new account awaiting confirmation (S9)", async () => {
     h.signUp.mockResolvedValue({ data: { session: null }, error: { message: "User already registered" } });
+    const existing = await signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "" });
 
-    await expect(
-      signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "" }),
-    ).resolves.toEqual({
-      ok: false,
-      message: "This email is already registered. Please sign in instead.",
-      needsEmailConfirmation: false,
-    });
+    h.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    const brandNew = await signUpWithEmail({ email: "new@b.co", password: "secret1", fullName: "" });
+
+    expect(existing).toEqual(brandNew);
+    expect(existing).toEqual({ ok: true, message: "", needsEmailConfirmation: true });
+  });
+
+  it("does not reveal an existing account through an unexpected provider error either", async () => {
+    h.signUp.mockResolvedValue({ data: { session: null }, error: { message: "Database error saving new user" } });
+
+    const result = await signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "" });
+
+    expect(result).toEqual({ ok: false, message: GENERIC_AUTH_ERROR, needsEmailConfirmation: false });
+  });
+});
+
+describe("the notices shown after sign-up and reset requests", () => {
+  it("never say whether an account exists", () => {
+    for (const notice of [SIGN_UP_NOTICE, RESET_SENT_NOTICE]) {
+      expect(notice).not.toMatch(/already (registered|exists|have an account with)|no account|not found|created successfully/i);
+    }
+  });
+
+  it("send a student who already has an account to sign in or reset", () => {
+    expect(SIGN_UP_NOTICE).toMatch(/sign in/i);
+    expect(SIGN_UP_NOTICE).toMatch(/forgot password/i);
+    expect(RESET_SENT_NOTICE).toMatch(/if an account exists/i);
   });
 });
 
@@ -125,10 +149,10 @@ describe("signInWithGoogle", () => {
     });
   });
 
-  it("surfaces a provider error message", async () => {
+  it("hides an unknown provider error behind the generic message", async () => {
     h.signInWithOAuth.mockResolvedValue({ error: { message: "provider is not enabled" } });
 
-    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, message: "provider is not enabled" });
+    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, message: GENERIC_AUTH_ERROR });
   });
 });
 
@@ -185,7 +209,7 @@ describe("updatePassword", () => {
 
     await expect(updatePassword("newpass1", "newpass1")).resolves.toEqual({
       ok: false,
-      message: "New password should be different from the old password.",
+      message: "Choose a password you have not used before.",
     });
     expect(h.signOut).not.toHaveBeenCalled();
   });
@@ -202,7 +226,26 @@ describe("updatePassword", () => {
 });
 
 describe("friendlyAuthError", () => {
-  it("passes unknown messages through unchanged", () => {
-    expect(friendlyAuthError("Email rate limit exceeded")).toBe("Email rate limit exceeded");
+  it("replaces an unknown message with the generic one and logs the original", () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(friendlyAuthError("duplicate key value violates unique constraint users_email_key")).toBe(GENERIC_AUTH_ERROR);
+    expect(log).toHaveBeenCalledWith("Unmapped auth error:", "duplicate key value violates unique constraint users_email_key");
+    log.mockRestore();
+  });
+
+  it("never repeats the words 'already registered' back to the user", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(friendlyAuthError("User already registered")).not.toMatch(/registered/i);
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["Invalid login credentials", "Invalid email or password. Please try again."],
+    ["Email not confirmed", "Please confirm your email address first, then sign in."],
+    ["Email rate limit exceeded", "Too many attempts. Please wait a few minutes and try again."],
+    ["For security purposes, you can only request this after 52 seconds. Too many requests", "Too many attempts. Please wait a few minutes and try again."],
+    ["New password should be different from the old password.", "Choose a password you have not used before."],
+  ])("explains the known message %j", (raw, friendly) => {
+    expect(friendlyAuthError(raw)).toBe(friendly);
   });
 });

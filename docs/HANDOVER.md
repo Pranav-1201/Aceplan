@@ -16,12 +16,15 @@ Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commi
 - B13 (2026-11-18): the reset email now leads to a real `/reset-password` page that sets the new
   password and signs out other devices (`updatePassword`, D16). Owner step: add that URL to the
   Supabase redirect list (`docs/SUPABASE_SETUP.md`). Suite 145 passed in 12 files. Not tried live.
+- B17 (2026-11-18): sign-up and reset answers no longer reveal who has an account; unknown provider
+  errors show one generic message (D17). One difference remains while email confirmation is off.
+  Suite 154 passed in 12 files.
 - B15 (2026-11-18, commit `9e18d7c`): the timer keeps one database row
   per session with a status; new migration, `src/lib/studyTimer.ts`, rewritten `StudyTimer.tsx`.
   Suite: 132 passed in 11 files; typecheck clean; migrations replay on PGlite. Details and the
   planted-bug results are in the trace file; the decision is D15.
 
-Next, in this order: B17, B22, B23, then B7 (private storage split); reproduce C9 and C10 on the
+Next, in this order: B22, B23, then B7 (private storage split); reproduce C9 and C10 on the
 live project when one exists. Phase 2 (CI layout, accessibility and contrast checks, a cross-user
 isolation test) can run beside these.
 

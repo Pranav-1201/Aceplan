@@ -98,6 +98,23 @@ client really finishes processing the link before `getSession` answers, which is
 behaviour that was relied on and not run; signing out a second real browser. Old emails sent
 before this change still point at `/auth`.
 
+## B17: sign-up and reset answers no longer say who has an account (done; one difference remains)
+Found: finding S9. Sign-up answered "This email is already registered", and
+`friendlyAuthError` passed any other Supabase text straight to the screen.
+Done in `src/lib/auth.ts` and `src/pages/Auth.tsx`: an allow-list in `friendlyAuthError` with one
+generic fallback (the original is logged); an already-registered reply now returns the same result
+as a new account awaiting confirmation; shared notices `SIGN_UP_NOTICE` and `RESET_SENT_NOTICE`.
+Decision record: D17.
+Verified (same session): the 9 new or changed tests failed before the code; then `npx vitest run`
+154 passed in 12 files; typecheck exit 0; build exit 0; lint 103 problems, and `auth.ts` and
+`Auth.tsx` are each 0 errors 0 warnings before and after. Planted bugs, one per run: 13 of 13
+caught; `auth.ts` restored byte-identical (`cmp`).
+Not done: with email confirmation off, a new sign-up is signed in at once and an existing address
+is not, so the two can still be told apart by watching; only confirmation ON closes that (Phase 5).
+Not verified: the wording on screen in a browser (`Auth.tsx` has no test), and what Supabase
+really returns for a duplicate sign-up on a live project; the "already registered" text is assumed
+from Supabase's documented message.
+
 ## Open items
-B17, B22, B23, B7 (storage split) remain. B13 and B15 are done in code and wait for a live project.
+B22, B23, B7 (storage split) remain. B13, B15 and B17 are done in code and wait for a live project.
 A pull request is needed for CI to run on this branch.

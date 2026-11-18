@@ -52,6 +52,33 @@ migration and belongs with B15 (timer rows). `CertificateCard` and `BadgeCard` s
 date with the runtime default; the certificate date column was not checked. The week still starts
 on Sunday (C13). Not tried in a browser: no live project.
 
+## B15: the study timer writes one row per session (done in code; not tried live)
+Found: finding C10. Pause deleted the saved row id from localStorage, so the next backup inserted
+a second row holding the whole elapsed time. Backup rows were marked only by a note starting
+"[IN PROGRESS]", while Statistics filtered a different prefix that nothing writes, so unfinished
+rows were counted. A paused timer could not be saved, and closing the tab while paused lost it.
+Done: migration `20261118000000_study_session_status.sql` (status, resumed_at, one-open-row
+index, status check, backfill, trigger ignores abandoned rows); `src/lib/studyTimer.ts` (pure
+start, pause, resume, stop and elapsed); `StudyTimer.tsx` rewritten around the single row;
+Statistics and the streak check count only completed rows; `types.ts` hand-edited for the two new
+columns. CI gained `supabase/ci/before/` (seed old-shaped rows just before a migration) and
+`97_session_status_test.sql`. Decision record: D15.
+Verified (same session): `npm run typecheck` exit 0; `npx vitest run` 132 passed in 11 files
+(20 in studyTimer.test.ts, 6 in StudyTimer.test.tsx, the rest as before); `npm run build` exit 0,
+3577 modules; lint 103 problems after, and per file StudyTimer.tsx went from 2 errors and 1
+warning to none, Statistics.tsx and badgeUtils.ts unchanged. Migration replay on PGlite: 17
+migrations, 14 tables, `session status checks passed`, `quota checks passed`, RLS check passed.
+Planted bugs, one per run, each applied from a script that throws if the pattern is absent:
+SQL 9 of 9 caught; studyTimer.ts 16 of 16 caught after one test was added (two survived the
+first run: a missing test for a paused row that carries a stale resumed_at, and a redundant
+guard that was removed); StudyTimer.tsx 11 of 12 caught after the clock was moved to 01:30
+local. The survivor passes `seconds` instead of `final.duration` to the badge check, which are
+equal at the moment of the click, so no test can tell them apart.
+Not verified: behaviour in a browser, the real Postgres 15 `replay.sh` in CI (PGlite stood in),
+the Radix Select (the component test replaces it with a native select), and the whole thing
+against a live Supabase project. A student whose tab stays open overnight while running will
+record the night; there is no idle timeout.
+
 ## Open items
-B15 (timer), B13 (password reset), B17, B22, B23, B7 (storage split) remain.
+B13 (password reset), B17, B22, B23, B7 (storage split) remain.
 A pull request is needed for CI to run on this branch.

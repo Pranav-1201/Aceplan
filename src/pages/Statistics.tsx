@@ -83,6 +83,9 @@ const Statistics = () => {
           .from("study_sessions")
           .select("*")
           .eq("user_id", user?.id)
+          // Only finished sessions count. A running or paused one is still on the timer, and an
+          // abandoned one is an old backup copy of time that another row already holds.
+          .eq("status", "completed")
           .order("date", { ascending: false }),
         supabase
           .from("subjects")
@@ -93,10 +96,7 @@ const Statistics = () => {
       if (sessionsRes.error) throw sessionsRes.error;
       if (subjectsRes.error) throw subjectsRes.error;
 
-      const rawSessions = (sessionsRes.data || []) as StudySession[];
-      const filteredSessions = rawSessions.filter((session) => !session.notes || !session.notes.startsWith("Auto-saved session"));
-
-      setSessions(filteredSessions);
+      setSessions((sessionsRes.data || []) as StudySession[]);
       setSubjects((subjectsRes.data || []) as Subject[]);
     } catch (error: any) {
       toast.error("Failed to load statistics");

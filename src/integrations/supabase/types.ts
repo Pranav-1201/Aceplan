@@ -395,6 +395,8 @@ export type Database = {
           duration: number
           id: string
           notes: string | null
+          resumed_at: string | null
+          status: string
           subject_id: string | null
           user_id: string
         }
@@ -404,6 +406,8 @@ export type Database = {
           duration?: number
           id?: string
           notes?: string | null
+          resumed_at?: string | null
+          status?: string
           subject_id?: string | null
           user_id: string
         }
@@ -413,6 +417,8 @@ export type Database = {
           duration?: number
           id?: string
           notes?: string | null
+          resumed_at?: string | null
+          status?: string
           subject_id?: string | null
           user_id?: string
         }

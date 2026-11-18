@@ -13,13 +13,20 @@ Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commi
 - B16 `ce1b3c5`: one local-date helper (`src/lib/localDate.ts`) used everywhere; 52 new tests run
   in three time zones. Suite: 106 passed in 9 files; typecheck clean.
 
-Next, in this order: B15 (timer: one row per session, a status column, statistics count only
-completed rows; needs a migration, and this is where session timestamps get a time zone), B13
-(password reset page; reproduce on the live project when one exists), B17, B22, B23, then B7
-(private storage split). Phase 2 (CI layout, accessibility and contrast checks, a cross-user
+- B15 (2026-11-18, commit pending the owner's go-ahead): the timer keeps one database row
+  per session with a status; new migration, `src/lib/studyTimer.ts`, rewritten `StudyTimer.tsx`.
+  Suite: 132 passed in 11 files; typecheck clean; migrations replay on PGlite. Details and the
+  planted-bug results are in the trace file; the decision is D15.
+
+Next, in this order: B13 (password reset page; reproduce on the live project when one exists),
+B17, B22, B23, then B7 (private storage split). Phase 2 (CI layout, accessibility and contrast checks, a cross-user
 isolation test) can run beside these.
 
 Watch out for:
+- B15 changed the database. CI's real Postgres 15 `replay.sh` has not run it yet (only PGlite
+  here), and `types.ts` was hand-edited for two columns: regenerate it in Phase 0. Old
+  "[IN PROGRESS]" backup rows become `abandoned` (kept, not counted), not `paused` as first
+  discussed; see D15 for why.
 - Never run a bare `npm audit fix`. It bumped dev-only rollup to 4.68.5, and Windows Application
   Control blocked that native binary on the owner's machine, so tests and build died. Update by
   name with `npm update <packages>`. Rollup stays at 4.24.0 (not retested after waiting, since a

@@ -157,3 +157,32 @@ Decided by: project owner, 2026-11-13. Recorded by claude-fable-5-2.
   lockfile and 0 on the new one (checked locally). Raise it to `high` once zod is upgraded.
 - Dev-only advisories (vitest and others) are not triaged here; they never reach students.
 Recorded by claude-sonnet-5-5, 2026-11-17.
+
+## D15: The study timer keeps one database row per session (roadmap B15, finding C10)
+- Chosen: the open session is a single `study_sessions` row with a `status` (running, paused,
+  completed, abandoned) and `resumed_at`. Elapsed time is `duration` plus the time since
+  `resumed_at`, computed in `src/lib/studyTimer.ts`. The row is created at Start and updated on
+  Pause, Resume and Save. localStorage no longer holds timer state, and the 5-minute backup row is
+  gone: nothing needs backing up when the row is the truth.
+- Why not keep localStorage and fix the lost row id: two stores for one fact is how the bug
+  happened. A reload, a second tab or a crash now all read the same row.
+- Enforced in the database, not only in the screen: a partial unique index allows one running or
+  paused row per user, and a check ties `resumed_at` to `status = 'running'`. A second tab that
+  presses Start gets a unique violation and is shown the open session.
+- Statistics and the streak check read only `completed` rows. A paused or running session earns
+  no badge and shows in no chart until it is saved.
+- Old data: rows whose note starts with "[IN PROGRESS]" become `abandoned`, not `paused`. The old
+  bug could leave several per user and the one-open-row index would refuse them. They are kept
+  and not counted, because each duplicates time another row already holds. This differs from the
+  `paused` the owner approved in chat; the effect on totals is the same (not counted). Every
+  other old row becomes `completed`. The 24-hour trigger now ignores abandoned rows and is
+  switched off for the one backfill update, since duplicated rows could already exceed 24 hours.
+- A session is filed under the local day on which it started; one that runs past midnight stays
+  on that day. Timestamps are `timestamptz` (`created_at`, `resumed_at`); the day comes from the
+  student's own calendar through `todayLocal()`. This finishes the storage half of B16.
+- `src/integrations/supabase/types.ts` was edited by hand for `status` and `resumed_at` only,
+  because there is no live project to regenerate from. Regenerate it in Phase 0 and expect no
+  diff for these two columns.
+- Not done: a way to discard a paused session without saving it; the timer keeps running while
+  the tab is closed (the clock runs from `resumed_at`, as the old one did from its start time).
+Recorded by claude-sonnet-5-5, 2026-11-18.

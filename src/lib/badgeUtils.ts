@@ -133,11 +133,12 @@ export async function checkStudySessionBadges(userId: string, durationSeconds: n
 
 async function checkStudyStreaks(userId: string) {
   try {
-    // Get all study sessions ordered by date
+    // Get all finished study sessions ordered by date (an open or abandoned row is not a streak day)
     const { data: sessions, error } = await supabase
       .from("study_sessions")
       .select("date")
       .eq("user_id", userId)
+      .eq("status", "completed")
       .order("date", { ascending: false });
 
     if (error) throw error;

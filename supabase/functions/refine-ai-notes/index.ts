@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/auth.ts";
 import {
   GENERIC_ERROR,
@@ -19,7 +18,8 @@ const model = Deno.env.get("GROQ_TEXT_MODEL") ?? "llama-3.3-70b-versatile";
 const MAX_NOTES_CHARS = 60000;
 const MAX_INSTRUCTION_CHARS = 1000;
 
-serve(async (req) => {
+// Deno.serve is built in, so no std library import is needed (S14).
+Deno.serve(async (req) => {
   const cors = corsHeadersFor(req.headers.get("Origin"), allowedOrigins);
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 

@@ -241,3 +241,25 @@ Recorded by claude-sonnet-5-5, 2026-11-18.
 - Not verified: how Groq's model actually responds. Try one generation with a material that has an
   image and one without, once the functions run.
 Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D19: Pinned function imports, built-in serve, and the real image type for timetables (roadmap B23, findings S14 and C15)
+- Imports: the only remote import left is `https://esm.sh/@supabase/supabase-js@2.78.0`, the
+  version in `package-lock.json` (it resolves; checked with an HTTP request). The five functions no
+  longer import `serve` from `deno.land/std@0.168.0`; they call `Deno.serve` with the same handler.
+  A web search of Supabase's documentation says `Deno.serve` is supported on Edge Functions. Not
+  run: there is no Deno here, so the first live deploy is the real test.
+- Why `Deno.serve` and not a newer pinned std: it removes the dependency, so there is nothing
+  left to go out of date. Cost: it is the one change here that cannot be tried on this machine.
+- Guard: `supabase/functions/functions.wiring.test.ts` reads the function sources and fails on a
+  std import, a missing `Deno.serve`, any remote import without an exact version, or a supabase-js
+  version that differs from the installed one.
+- Timetable image type: the dialog now sends `imageType: file.type`; `parseImageType` in
+  `_shared/http.ts` accepts only image/jpeg, image/png and image/webp (SVG is out because it can
+  carry script) and the function builds the data URL from it. Anything else gets a 400. The file
+  picker offers only those three types.
+- Not verified: that Groq's vision model accepts PNG and WebP; the list was chosen as the common
+  web formats, not from Groq's documentation. If one is refused, remove it from the list.
+- Known rough edge: `supabase.functions.invoke` turns a 400 into a generic "non-2xx" error, so the
+  friendly "Please upload a JPEG, PNG or WebP image." text is not shown. The narrowed file picker
+  makes this rare; passing the response body through is a small later improvement.
+Recorded by claude-sonnet-5-5, 2026-11-18.

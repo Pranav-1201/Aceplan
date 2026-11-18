@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { IMAGE_RULES } from "../_shared/notesPrompt.ts";
 import {
@@ -21,7 +20,8 @@ const MAX_MATERIAL_CHARS = 60000;
 const MAX_USER_PROMPT_CHARS = 1000;
 const MAX_PREFERENCE_CHARS = 60;
 
-serve(async (req) => {
+// Deno.serve is built in, so no std library import is needed (S14).
+Deno.serve(async (req) => {
   const cors = corsHeadersFor(req.headers.get("Origin"), allowedOrigins);
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 

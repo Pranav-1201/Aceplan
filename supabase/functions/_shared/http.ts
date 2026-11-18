@@ -54,6 +54,19 @@ export function isText(value: unknown, max: number): value is string {
   return typeof value === "string" && value.trim() !== "" && value.length <= max;
 }
 
+// Image types the timetable reader accepts. The type is pasted into a `data:` URL that is sent to
+// the vision model, so it must be one of these exact values and never free text (finding C15:
+// every upload used to be labelled JPEG whatever it really was). SVG is left out on purpose: it
+// can carry script. Which of these the model accepts has not been checked against Groq's docs.
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// Returns the cleaned image type (lower case, trimmed) when it is on the list, otherwise null.
+export function parseImageType(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const type = value.trim().toLowerCase();
+  return ALLOWED_IMAGE_TYPES.includes(type) ? type : null;
+}
+
 export function jsonResponse(status: number, body: unknown, cors: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
     status,

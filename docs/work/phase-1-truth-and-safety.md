@@ -128,6 +128,22 @@ neighbouring phrase also matched the test) was closed; both files restored byte-
 Not verified: the edge function itself (no Deno), and the real model's behaviour. The notes page
 still renders any image URL the model writes (see D18).
 
+## B23: pinned function imports and the real timetable image type (done in code; functions not run)
+Found: findings S14 (the supabase-js import floated at "@2" and the functions used the old
+`std@0.168.0` `serve`) and C15 (`parse-timetable` labelled every upload `image/jpeg`).
+Done: supabase-js pinned to 2.78.0; all five functions use `Deno.serve`; `parseImageType` in
+`_shared/http.ts`; `parse-timetable` validates the type and builds the data URL from it; the upload
+dialog sends `file.type` and offers only JPEG, PNG and WebP. Decision record: D19.
+Verified (same session): of the first 27 new tests, 25 failed against the old code and 2 were scan
+sanity checks that pass by design; 3 more were added during the planted-bug pass (30 in all, 191
+total); `npx vitest run` 191 passed in 14 files; typecheck exit 0; build exit 0; lint 103 problems,
+unchanged. The pinned URL answers 200. Planted bugs, one per run: 17 of 17 caught after one
+survivor (a one-item array `["image/png"]` was not in the refuse list) was closed; all five files
+restored byte-identical.
+Not verified: `Deno.serve` and the pinned import under the real Supabase runtime (no Deno, no
+project); that Groq's model accepts PNG and WebP; the friendly 400 message (the client shows a
+generic error, see D19).
+
 ## Open items
-B23, B7 (storage split) remain. B13, B15, B17 and B22 are done in code and wait for a live project.
+B7 (storage split) remains. B13, B15, B17, B22 and B23 are done in code and wait for a live project.
 A pull request is needed for CI to run on this branch.

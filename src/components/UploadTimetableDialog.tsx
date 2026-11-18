@@ -169,8 +169,10 @@ export const UploadTimetableDialog = ({
 
       // Call edge function to parse timetable with existing subjects for better matching
       const { data, error } = await supabase.functions.invoke('parse-timetable', {
-        body: { 
+        body: {
           imageBase64,
+          // The real type of the file. The function used to call every upload a JPEG (C15).
+          imageType: file.type,
           additionalContext: instructions || undefined,
           existingSubjects: subjects.map(s => ({ name: s.name }))
         }
@@ -242,7 +244,7 @@ export const UploadTimetableDialog = ({
             <input
               id="file"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleFileChange}
               className="text-sm w-full"
             />

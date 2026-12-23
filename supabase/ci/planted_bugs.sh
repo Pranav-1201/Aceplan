@@ -40,9 +40,12 @@ subjects: "delete|create policy bad on public.subjects for delete using (user_id
 exam_subjects: "delete|create policy bad on public.exam_subjects for delete using (id is not null)
 profiles: "update|create policy bad on public.profiles for update using (id is not null)
 exams: "delete|drop policy "Users can delete own exams" on public.exams
+topics: "update|create policy bad on public.topics for update using (user_id is not null)
+exam_topics: "delete|create policy bad on public.exam_topics for delete using (id is not null)
+user_badges: students should have|grant insert on public.user_badges to authenticated
 extra: new table?|create table public.extra (id int, user_id uuid)
 BUGS
 
 psql -q -d template1 -c "drop database if exists planted"
 echo "planted bugs caught: $((count - missed)) of $count"
-[ "$missed" -eq 0 ] && [ "$count" -ge 14 ]
+[ "$missed" -eq 0 ] && [ "$count" -ge 17 ]

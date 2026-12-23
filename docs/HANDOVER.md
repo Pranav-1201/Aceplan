@@ -3,6 +3,18 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
 
+## Later on 2026-12-23: Phase 2 (checks that run themselves)
+Branch `phase-2/self-checks`, pull request 3 into the Phase 1 branch. Trace:
+`docs/work/phase-2-self-checks.md`; decisions D22 and D23.
+- Built: table access for new Supabase projects, isolation test, browser journeys, page layout and
+  accessibility, contrast, bundle budget, update schedule. CI: all jobs pass except `lint`, down from
+  90 errors to 28.
+- Next: Phase 0 (live project) as soon as the owner sends the project ref, or Phase 3 (new identity),
+  which starts with mock-ups for the owner to approve.
+- Watch out for: a new table needs a grant and a row in `supabase/ci/94_isolation_test.sql`, or CI
+  fails. Fixing a known fault also fails CI until it is taken off its list; that is intended.
+- Pull requests stack: 1 into `main`, 2 into 1, 3 into 2. Merge in that order.
+
 ## Session of 2026-12-23: B7 (private file storage) and B18 (password rule)
 - Pushed the five commits that were waiting (B15, B13, B17, B22, B23). CI on pull request 2: `checks`,
   `audit` and `db` pass, so the B15 migration has now run on real Postgres 15; `lint` red as known.

@@ -312,3 +312,17 @@ Recorded by claude-opus-5-6, 2026-12-23.
   supports only until the end of 2026 (its guide on migrating API keys, read 2026-12-23).
 - `cleanup_expired_verification_codes()` was dropped: its table was removed long ago.
 Recorded by claude-opus-5-6, 2026-12-23.
+
+## D23: Browser tests run against a real, temporary Supabase in CI
+- The `e2e` job starts Supabase with its own command-line tool, so sign-up, the reset email, the
+  policies and the storage of rows are the real thing. A faked backend would have hidden the missing
+  table access found in D22. It runs on GitHub only: the owner's laptop is short of memory.
+- Not covered: Google sign-in, file uploads and the AI functions.
+- Faults that existed on the first run are listed in `e2e/known-faults.json` and in
+  `src/test/contrast.test.ts`. The comparison is exact both ways, so a new fault fails and a fixed one
+  must be taken off the list. Never add to either list to make a change pass. Phase 3 empties them.
+- No retries: a test that passes only sometimes must be seen.
+- First-load budget 500 kB (it was 490 kB). Weekly grouped updates skip major versions and Rollup.
+- New developer-only packages, approved by the owner on 2026-12-23: `@playwright/test`,
+  `@axe-core/playwright`.
+Recorded by claude-opus-5-6, 2026-12-23.

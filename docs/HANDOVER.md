@@ -1,7 +1,18 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
+Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
+
+## 2026-12-24: Phase 3 (new look, one frame, accessible pages)
+Branch `phase-3/identity`, pull request into `phase-2/self-checks`. Trace: `docs/work/phase-3-identity.md`;
+decisions D24 and D25.
+- The owner approved the mock-ups: typeface B, both themes, the exam calendar.
+- Done: F11, F12, F13, F14, F15, F17, F18, F19, F21, F26. Both lists of known faults are gone.
+- Next: Phase 0 (live project) needs the owner. Without it: Phase 4, starting with one data layer (F6).
+- Watch out for: a colour value outside `src/index.css` or `subjectColors.ts` fails a test, and so does
+  a button or field without a name. Wide content needs `grid-cols-1`, because a plain grid column
+  grows with its content.
+- Merge pull requests in order: 1 into `main`, 2 into 1, 3 into 2, then this one.
 
 ## Later on 2026-12-23: Phase 2 (checks that run themselves)
 Branch `phase-2/self-checks`, pull request 3 into the Phase 1 branch. Trace:

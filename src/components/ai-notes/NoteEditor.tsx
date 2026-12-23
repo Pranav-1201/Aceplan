@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { noteDocument } from "@/lib/noteDocument";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -26,7 +28,6 @@ import {
   Download,
   FileText,
   FileDown,
-  Loader2,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -104,6 +105,7 @@ const NoteEditor = ({
       Image,
     ],
     content: "",
+    editorProps: { attributes: { "aria-label": "Note text" } },
     onUpdate: ({ editor }) => {
       debouncedSave(editor.getHTML());
     },
@@ -120,27 +122,24 @@ const NoteEditor = ({
 
   const saveTitle = async () => {
     if (!title.trim()) return;
-    await (supabase as any)
-      .from("ai_notes")
-      .update({ title: title.trim() })
-      .eq("id", noteId);
-    toast.success("Title updated");
+    const { error } = await supabase.from("ai_notes").update({ title: title.trim() }).eq("id", noteId);
+    if (error) toast.error("Could not save the title");
+    else toast.success("Title updated");
   };
 
-  const handleRefined = (newHtml: string) => {
-    if (editor) {
-      initialLoadRef.current = true;
-      editor.commands.setContent(newHtml);
-      setTimeout(() => {
-        initialLoadRef.current = false;
-      }, 200);
-      (supabase as any)
-        .from("ai_notes")
-        .update({ content: newHtml })
-        .eq("id", noteId);
-      toast.success("Notes refined successfully");
-    }
+  const handleRefined = async (newHtml: string) => {
     setShowRefinement(false);
+    if (!editor) return;
+    // Saved here at once, so the editor's own delayed save is held back for this one change.
+    initialLoadRef.current = true;
+    editor.commands.setContent(newHtml);
+    setTimeout(() => {
+      initialLoadRef.current = false;
+    }, 200);
+    // A Supabase query is only sent once it is awaited.
+    const { error } = await supabase.from("ai_notes").update({ content: newHtml }).eq("id", noteId);
+    if (error) toast.error("Could not save the refined note");
+    else toast.success("Notes refined successfully");
   };
 
   const downloadFile = (content: string, filename: string, type: string) => {
@@ -163,9 +162,7 @@ const NoteEditor = ({
     const content = editor?.getHTML() || "";
     const win = window.open("", "_blank");
     if (win) {
-      win.document.write(
-        `<!DOCTYPE html><html><head><title>${note?.title}</title><style>body{font-family:system-ui,sans-serif;padding:2rem;max-width:800px;margin:0 auto;line-height:1.6;}h1,h2,h3{margin-top:1.5em;}table{border-collapse:collapse;width:100%;}td,th{border:1px solid #ccc;padding:8px;}mark{background:#fef08a;}ul,ol{padding-left:1.5em;}</style></head><body><h1>${note?.title}</h1>${content}</body></html>`
-      );
+      win.document.write(noteDocument(note?.title ?? "Notes", content));
       win.document.close();
       setTimeout(() => win.print(), 500);
     }
@@ -173,7 +170,7 @@ const NoteEditor = ({
 
   const downloadDocx = () => {
     const content = editor?.getHTML() || "";
-    const docContent = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><style>body{font-family:Calibri,sans-serif;line-height:1.6;}h1,h2,h3{color:#333;}table{border-collapse:collapse;width:100%;}td,th{border:1px solid #ccc;padding:8px;}mark{background:#fef08a;}</style></head><body><h1>${note?.title}</h1>${content}</body></html>`;
+    const docContent = noteDocument(note?.title ?? "Notes", content);
     downloadFile(
       docContent,
       `${note?.title || "notes"}.doc`,
@@ -183,18 +180,18 @@ const NoteEditor = ({
 
   if (loading) {
     return (
-      <div className="container mx-auto px-4 py-12 flex justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
+      <PageSkeleton />
     );
   }
 
   const ToolbarButton = ({
+    label,
     onClick,
     active,
     disabled,
     children,
   }: {
+    label: string;
     onClick: () => void;
     active?: boolean;
     disabled?: boolean;
@@ -203,7 +200,10 @@ const NoteEditor = ({
     <Button
       variant="ghost"
       size="icon"
-      className={`h-8 w-8 ${active ? "bg-muted" : ""}`}
+      aria-label={label}
+      aria-pressed={active}
+      title={label}
+      className={`h-8 w-8 ${active ? "bg-foreground text-background" : ""}`}
       onClick={onClick}
       disabled={disabled}
     >
@@ -212,13 +212,15 @@ const NoteEditor = ({
   );
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-4">
+    <div className="page space-y-4">
+      <h1 className="sr-only">{title || "Note"}</h1>
       {/* Header */}
       <div className="flex items-center gap-3 flex-wrap">
-        <Button variant="ghost" size="icon" onClick={onBack}>
+        <Button aria-label="Back to notes" variant="ghost" size="icon" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <Input
+          aria-label="Note title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={saveTitle}
@@ -259,32 +261,32 @@ const NoteEditor = ({
       {/* Toolbar */}
       {editor && (
         <div className="flex flex-wrap gap-1 p-2 border rounded-lg bg-muted/50">
-          <ToolbarButton
+          <ToolbarButton label="Bold"
             onClick={() => editor.chain().focus().toggleBold().run()}
             active={editor.isActive("bold")}
           >
             <Bold className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Italic"
             onClick={() => editor.chain().focus().toggleItalic().run()}
             active={editor.isActive("italic")}
           >
             <Italic className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Strikethrough"
             onClick={() => editor.chain().focus().toggleStrike().run()}
             active={editor.isActive("strike")}
           >
             <Strikethrough className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Highlight"
             onClick={() => editor.chain().focus().toggleHighlight().run()}
             active={editor.isActive("highlight")}
           >
             <Highlighter className="h-4 w-4" />
           </ToolbarButton>
           <div className="w-px h-8 bg-border mx-1" />
-          <ToolbarButton
+          <ToolbarButton label="Heading 1"
             onClick={() =>
               editor.chain().focus().toggleHeading({ level: 1 }).run()
             }
@@ -292,7 +294,7 @@ const NoteEditor = ({
           >
             <Heading1 className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Heading 2"
             onClick={() =>
               editor.chain().focus().toggleHeading({ level: 2 }).run()
             }
@@ -300,7 +302,7 @@ const NoteEditor = ({
           >
             <Heading2 className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Heading 3"
             onClick={() =>
               editor.chain().focus().toggleHeading({ level: 3 }).run()
             }
@@ -309,38 +311,38 @@ const NoteEditor = ({
             <Heading3 className="h-4 w-4" />
           </ToolbarButton>
           <div className="w-px h-8 bg-border mx-1" />
-          <ToolbarButton
+          <ToolbarButton label="Bullet list"
             onClick={() => editor.chain().focus().toggleBulletList().run()}
             active={editor.isActive("bulletList")}
           >
             <List className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Numbered list"
             onClick={() => editor.chain().focus().toggleOrderedList().run()}
             active={editor.isActive("orderedList")}
           >
             <ListOrdered className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Quote"
             onClick={() => editor.chain().focus().toggleBlockquote().run()}
             active={editor.isActive("blockquote")}
           >
             <Quote className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Code"
             onClick={() => editor.chain().focus().toggleCodeBlock().run()}
             active={editor.isActive("codeBlock")}
           >
             <Code className="h-4 w-4" />
           </ToolbarButton>
           <div className="w-px h-8 bg-border mx-1" />
-          <ToolbarButton
+          <ToolbarButton label="Undo"
             onClick={() => editor.chain().focus().undo().run()}
             disabled={!editor.can().undo()}
           >
             <Undo className="h-4 w-4" />
           </ToolbarButton>
-          <ToolbarButton
+          <ToolbarButton label="Redo"
             onClick={() => editor.chain().focus().redo().run()}
             disabled={!editor.can().redo()}
           >

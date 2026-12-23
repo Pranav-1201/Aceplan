@@ -318,9 +318,8 @@ Recorded by claude-opus-5-6, 2026-12-23.
   policies and the storage of rows are the real thing. A faked backend would have hidden the missing
   table access found in D22. It runs on GitHub only: the owner's laptop is short of memory.
 - Not covered: Google sign-in, file uploads and the AI functions.
-- Faults that existed on the first run are listed in `e2e/known-faults.json` and in
-  `src/test/contrast.test.ts`. The comparison is exact both ways, so a new fault fails and a fixed one
-  must be taken off the list. Never add to either list to make a change pass. Phase 3 empties them.
+- Faults that existed on the first run were kept on lists that could only shrink. Phase 3 fixed them
+  all and removed the lists, so any fault fails now (D25).
 - No retries: a test that passes only sometimes must be seen.
 - First-load budget 500 kB (it was 490 kB). Weekly grouped updates skip major versions and Rollup.
 - New developer-only packages, approved by the owner on 2026-12-23: `@playwright/test`,
@@ -340,4 +339,21 @@ Recorded by claude-opus-5-6, 2026-12-23.
   licence is in `src/assets/fonts/OFL.txt`.
 - No gradients, sparkles, pulsing, growing on hover, or emoji as icons. One corner radius.
 - `src/test/contrast.test.ts` no longer has a list of exceptions.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D25: The interface around the look
+- One frame for all signed-in pages (`src/components/AppShell.tsx`): a sidebar on wide screens, five
+  tabs at the bottom on phones. Pages no longer draw their own header, width or loading state.
+- The app starts in the dark theme and ignores the device's setting, because dark is the main theme
+  (D24). The student's own choice is kept in the browser.
+- The exam calendar shows time already studied, today and the exams. It has no planned bars until the
+  study planner exists (roadmap Phase 4), because it must only show what is real.
+- The timetable and the statistics page were rebuilt now, not in Phase 4 (F17, F18): both needed the
+  new look anyway. There is no weekly goal on the statistics page, as the database has no place for one.
+- Deleting an exam, a class, a certificate or a note asks first and can be undone for eight seconds.
+  Undo puts the same rows back. Deleting a subject only asks: it removes everything that belongs to
+  the subject, which cannot be put back reliably from the browser.
+- `src/test/controlNames.test.ts` reads the source and fails for a button or field without a name and
+  for a clickable box that is not a button or link. The browser tests check the pages themselves.
+- 23 kit files and 17 packages that nothing used are gone. The editor and the charts load when opened.
 Recorded by claude-opus-5-6, 2026-12-24.

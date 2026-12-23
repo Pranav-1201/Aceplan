@@ -1,5 +1,22 @@
 project_id = "txilzegfacoqhrylwmzr"
 
+# The sections below set up the temporary Supabase that the browser tests start in CI. They mirror
+# the dashboard settings in docs/SUPABASE_SETUP.md; change both together.
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:8080"
+additional_redirect_urls = [
+  "http://localhost:8080/",
+  "http://localhost:8080/dashboard",
+  "http://localhost:8080/reset-password",
+]
+minimum_password_length = 10
+
+[auth.email]
+enable_confirmations = false
+
 # The gateway's verify_jwt check is left off for these functions on purpose: it would also accept
 # the public anon key, and it can block browser preflight requests. Each function instead checks
 # that the caller is a real signed-in user itself (supabase/functions/_shared/auth.ts).

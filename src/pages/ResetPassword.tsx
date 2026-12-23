@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { BookOpen } from "lucide-react";
-import { updatePassword } from "@/lib/auth";
+import { PASSWORD_HINT, updatePassword } from "@/lib/auth";
 
 // Where the "reset your password" email leads (roadmap B13, finding C9). Public route.
 //
@@ -76,7 +76,7 @@ const ResetPassword = () => {
           </div>
           <CardTitle className="text-3xl font-bold">Choose a new password</CardTitle>
           <CardDescription>
-            {linkState === "valid" ? "At least 6 characters." : "AcePlan password reset"}
+            {linkState === "valid" ? PASSWORD_HINT : "AcePlan password reset"}
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -13,7 +13,17 @@ export type AuthResult = { ok: boolean; message: string };
 export type SignUpResult = { ok: boolean; message: string; needsEmailConfirmation: boolean };
 
 const emailSchema = z.string().email("Please enter a valid email address");
-const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
+
+// The rule for NEW passwords (sign-up and reset). Length only, no required symbols; see D21. Set the
+// same number in the Supabase project (docs/SUPABASE_SETUP.md): this check runs in the browser, so
+// the project setting is the one that really enforces it.
+const MIN_PASSWORD_LENGTH = 10;
+export const PASSWORD_HINT = `At least ${MIN_PASSWORD_LENGTH} characters. A few unrelated words work well.`;
+const newPasswordSchema = z
+  .string()
+  .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+// Signing in must accept any existing password, including one older and shorter than today's rule.
+const existingPasswordSchema = z.string().min(1, "Please enter your password");
 const nameSchema = z.string().min(2, "Name must be at least 2 characters");
 
 const succeeded = (): AuthResult => ({ ok: true, message: "" });
@@ -47,6 +57,10 @@ export function friendlyAuthError(message: string): string {
   if (message.includes("should be different from the old password")) {
     return "Choose a password you have not used before.";
   }
+  // Supabase's own strength rules, when they are stricter than ours. Says nothing about any account.
+  if (/password should (be at least|contain at least)|password is known to be weak/i.test(message)) {
+    return "That password is too easy to guess. Choose a longer or less common one.";
+  }
   console.error("Unmapped auth error:", message);
   return GENERIC_AUTH_ERROR;
 }
@@ -58,7 +72,7 @@ export async function signUpWithEmail(input: {
 }): Promise<SignUpResult> {
   const email = emailSchema.safeParse(input.email);
   if (!email.success) return signUpFailed(email.error.errors[0].message);
-  const password = passwordSchema.safeParse(input.password);
+  const password = newPasswordSchema.safeParse(input.password);
   if (!password.success) return signUpFailed(password.error.errors[0].message);
 
   // The name is optional; when given it must be a real one. It travels as user metadata so the
@@ -96,7 +110,7 @@ export async function signUpWithEmail(input: {
 export async function signInWithEmail(input: { email: string; password: string }): Promise<AuthResult> {
   const email = emailSchema.safeParse(input.email);
   if (!email.success) return failed(email.error.errors[0].message);
-  const password = passwordSchema.safeParse(input.password);
+  const password = existingPasswordSchema.safeParse(input.password);
   if (!password.success) return failed(password.error.errors[0].message);
 
   const { error } = await supabase.auth.signInWithPassword({
@@ -139,7 +153,7 @@ export async function sendPasswordReset(emailInput: string): Promise<AuthResult>
 // IS changed and the student must not be told it failed. The message then carries a warning for
 // the caller to show (on a plain success `message` stays "").
 export async function updatePassword(newPassword: string, confirmation: string): Promise<AuthResult> {
-  const password = passwordSchema.safeParse(newPassword);
+  const password = newPasswordSchema.safeParse(newPassword);
   if (!password.success) return failed(password.error.errors[0].message);
   if (newPassword !== confirmation) return failed("The two passwords do not match");
 

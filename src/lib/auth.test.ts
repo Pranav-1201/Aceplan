@@ -18,6 +18,7 @@ import {
   GENERIC_AUTH_ERROR,
   RESET_SENT_NOTICE,
   SIGN_UP_NOTICE,
+  PASSWORD_HINT,
   friendlyAuthError,
   sendPasswordReset,
   signInWithEmail,
@@ -36,12 +37,12 @@ describe("signUpWithEmail", () => {
   it("sends the trimmed name as user metadata and the app origin as redirect", async () => {
     h.signUp.mockResolvedValue({ data: { session: {} }, error: null });
 
-    const result = await signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "  Asha Rao " });
+    const result = await signUpWithEmail({ email: "a@b.co", password: "long-secret", fullName: "  Asha Rao " });
 
     expect(result).toEqual({ ok: true, message: "", needsEmailConfirmation: false });
     expect(h.signUp).toHaveBeenCalledWith({
       email: "a@b.co",
-      password: "secret1",
+      password: "long-secret",
       options: { emailRedirectTo: `${origin}/`, data: { full_name: "Asha Rao" } },
     });
   });
@@ -49,7 +50,7 @@ describe("signUpWithEmail", () => {
   it("omits the name metadata when no name is given", async () => {
     h.signUp.mockResolvedValue({ data: { session: {} }, error: null });
 
-    await signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "   " });
+    await signUpWithEmail({ email: "a@b.co", password: "long-secret", fullName: "   " });
 
     expect(h.signUp.mock.calls[0][0].options.data).toEqual({});
   });
@@ -58,22 +59,22 @@ describe("signUpWithEmail", () => {
     h.signUp.mockResolvedValue({ data: { session: null }, error: null });
 
     await expect(
-      signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "" }),
+      signUpWithEmail({ email: "a@b.co", password: "long-secret", fullName: "" }),
     ).resolves.toEqual({ ok: true, message: "", needsEmailConfirmation: true });
   });
 
   it("rejects bad input without calling Supabase", async () => {
-    await expect(signUpWithEmail({ email: "nope", password: "secret1", fullName: "" })).resolves.toEqual({
+    await expect(signUpWithEmail({ email: "nope", password: "long-secret", fullName: "" })).resolves.toEqual({
       ok: false,
       message: "Please enter a valid email address",
       needsEmailConfirmation: false,
     });
-    await expect(signUpWithEmail({ email: "a@b.co", password: "123", fullName: "" })).resolves.toEqual({
+    await expect(signUpWithEmail({ email: "a@b.co", password: "ninechars", fullName: "" })).resolves.toEqual({
       ok: false,
-      message: "Password must be at least 6 characters",
+      message: "Password must be at least 10 characters",
       needsEmailConfirmation: false,
     });
-    await expect(signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "A" })).resolves.toEqual({
+    await expect(signUpWithEmail({ email: "a@b.co", password: "long-secret", fullName: "A" })).resolves.toEqual({
       ok: false,
       message: "Name must be at least 2 characters",
       needsEmailConfirmation: false,
@@ -83,10 +84,10 @@ describe("signUpWithEmail", () => {
 
   it("answers an already registered email exactly like a new account awaiting confirmation (S9)", async () => {
     h.signUp.mockResolvedValue({ data: { session: null }, error: { message: "User already registered" } });
-    const existing = await signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "" });
+    const existing = await signUpWithEmail({ email: "a@b.co", password: "long-secret", fullName: "" });
 
     h.signUp.mockResolvedValue({ data: { session: null }, error: null });
-    const brandNew = await signUpWithEmail({ email: "new@b.co", password: "secret1", fullName: "" });
+    const brandNew = await signUpWithEmail({ email: "new@b.co", password: "long-secret", fullName: "" });
 
     expect(existing).toEqual(brandNew);
     expect(existing).toEqual({ ok: true, message: "", needsEmailConfirmation: true });
@@ -95,7 +96,7 @@ describe("signUpWithEmail", () => {
   it("does not reveal an existing account through an unexpected provider error either", async () => {
     h.signUp.mockResolvedValue({ data: { session: null }, error: { message: "Database error saving new user" } });
 
-    const result = await signUpWithEmail({ email: "a@b.co", password: "secret1", fullName: "" });
+    const result = await signUpWithEmail({ email: "a@b.co", password: "long-secret", fullName: "" });
 
     expect(result).toEqual({ ok: false, message: GENERIC_AUTH_ERROR, needsEmailConfirmation: false });
   });
@@ -130,6 +131,14 @@ describe("signInWithEmail", () => {
       ok: false,
       message: "Invalid email or password. Please try again.",
     });
+  });
+
+  it("asks for a password when it is empty, without calling Supabase", async () => {
+    await expect(signInWithEmail({ email: "a@b.co", password: "" })).resolves.toEqual({
+      ok: false,
+      message: "Please enter your password",
+    });
+    expect(h.signInWithPassword).not.toHaveBeenCalled();
   });
 
   it("does not call Supabase for a malformed email", async () => {
@@ -179,25 +188,25 @@ describe("updatePassword", () => {
     h.updateUser.mockImplementation(async () => (order.push("update"), { error: null }));
     h.signOut.mockImplementation(async () => (order.push("signOut"), { error: null }));
 
-    await expect(updatePassword("newpass1", "newpass1")).resolves.toEqual({ ok: true, message: "" });
+    await expect(updatePassword("new-password-1", "new-password-1")).resolves.toEqual({ ok: true, message: "" });
 
-    expect(h.updateUser).toHaveBeenCalledWith({ password: "newpass1" });
+    expect(h.updateUser).toHaveBeenCalledWith({ password: "new-password-1" });
     expect(h.signOut).toHaveBeenCalledWith({ scope: "others" });
     // Signing the others out before the change would leave them valid if the change then failed.
     expect(order).toEqual(["update", "signOut"]);
   });
 
   it("rejects a password that is too short without calling Supabase", async () => {
-    await expect(updatePassword("abc", "abc")).resolves.toEqual({
+    await expect(updatePassword("ninechars", "ninechars")).resolves.toEqual({
       ok: false,
-      message: "Password must be at least 6 characters",
+      message: "Password must be at least 10 characters",
     });
     expect(h.updateUser).not.toHaveBeenCalled();
     expect(h.signOut).not.toHaveBeenCalled();
   });
 
   it("rejects two different passwords without calling Supabase", async () => {
-    await expect(updatePassword("newpass1", "newpass2")).resolves.toEqual({
+    await expect(updatePassword("new-password-1", "new-password-2")).resolves.toEqual({
       ok: false,
       message: "The two passwords do not match",
     });
@@ -207,7 +216,7 @@ describe("updatePassword", () => {
   it("reports a failed change and does not sign anyone out", async () => {
     h.updateUser.mockResolvedValue({ error: { message: "New password should be different from the old password." } });
 
-    await expect(updatePassword("newpass1", "newpass1")).resolves.toEqual({
+    await expect(updatePassword("new-password-1", "new-password-1")).resolves.toEqual({
       ok: false,
       message: "Choose a password you have not used before.",
     });
@@ -218,10 +227,29 @@ describe("updatePassword", () => {
     h.updateUser.mockResolvedValue({ error: null });
     h.signOut.mockResolvedValue({ error: { message: "network down" } });
 
-    const result = await updatePassword("newpass1", "newpass1");
+    const result = await updatePassword("new-password-1", "new-password-1");
 
     expect(result.ok).toBe(true);
     expect(result.message).toMatch(/other devices/i);
+  });
+});
+
+describe("the password rule (B18)", () => {
+  it("accepts exactly ten characters for a new account and for a reset", async () => {
+    h.signUp.mockResolvedValue({ data: { session: {} }, error: null });
+    h.updateUser.mockResolvedValue({ error: null });
+    h.signOut.mockResolvedValue({ error: null });
+    expect((await signUpWithEmail({ email: "a@b.co", password: "tencharsss", fullName: "" })).ok).toBe(true);
+    expect((await updatePassword("tencharsss", "tencharsss")).ok).toBe(true);
+  });
+
+  it("lets a student with an older, shorter password still sign in", async () => {
+    h.signInWithPassword.mockResolvedValue({ error: null });
+    expect((await signInWithEmail({ email: "a@b.co", password: "old123" })).ok).toBe(true);
+  });
+
+  it("states the same number in the hint shown on the forms", () => {
+    expect(PASSWORD_HINT).toContain("10 characters");
   });
 });
 
@@ -244,6 +272,9 @@ describe("friendlyAuthError", () => {
     ["Email not confirmed", "Please confirm your email address first, then sign in."],
     ["Email rate limit exceeded", "Too many attempts. Please wait a few minutes and try again."],
     ["For security purposes, you can only request this after 52 seconds. Too many requests", "Too many attempts. Please wait a few minutes and try again."],
+    ["Password should be at least 12 characters.", "That password is too easy to guess. Choose a longer or less common one."],
+    ["Password should contain at least one character of each: abc, 0123", "That password is too easy to guess. Choose a longer or less common one."],
+    ["Password is known to be weak and easy to guess, please choose a different one.", "That password is too easy to guess. Choose a longer or less common one."],
     ["New password should be different from the old password.", "Choose a password you have not used before."],
   ])("explains the known message %j", (raw, friendly) => {
     expect(friendlyAuthError(raw)).toBe(friendly);

@@ -283,3 +283,18 @@ Recorded by claude-sonnet-5-5, 2026-11-18.
 - Guard: the database checks fail if any bucket other than `avatars` is public.
 - Follow-ups: B20, B21.
 Recorded by claude-opus-5-6, 2026-12-23.
+
+## D21: New passwords need 10 characters; signing in accepts any existing one (roadmap B18, finding S10)
+- Sign-up and password reset require at least 10 characters, up from 6. No required symbols or
+  digits: length does more, and such rules push people to predictable endings.
+- Why 10: Supabase's guidance (read 2026-12-23) is that fewer than 8 is not recommended. Its check
+  against leaked passwords needs the Pro plan, and the budget is free plans only (D13), so the
+  length is set a little higher to make up for it. Turn that check on if the project is ever upgraded.
+- Signing in checks only that a password was typed. It used to share the sign-up rule, so raising
+  that would have locked out anyone with an older, shorter password.
+- The number lives once in `src/lib/auth.ts` and both forms show it before the student types. This
+  check runs in the browser; the same number must be set in the Supabase project, which is what
+  enforces it (`docs/SUPABASE_SETUP.md`, section 3).
+- Supabase's own "weak password" replies now get a clear message instead of the generic one. Their
+  wording is assumed, not seen on a live project.
+Recorded by claude-opus-5-6, 2026-12-23.

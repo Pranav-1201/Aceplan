@@ -15,7 +15,10 @@ const h = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { auth: { getSession: h.getSession } },
 }));
-vi.mock("@/lib/auth", () => ({ updatePassword: h.updatePassword }));
+vi.mock("@/lib/auth", async (original) => ({
+  ...(await original<typeof import("@/lib/auth")>()),
+  updatePassword: h.updatePassword,
+}));
 vi.mock("sonner", () => ({ toast: h.toast }));
 
 import ResetPassword from "@/pages/ResetPassword";
@@ -71,6 +74,7 @@ describe("ResetPassword", () => {
 
   it("sets the password, tells the student, and goes to the dashboard", async () => {
     await renderPage();
+    expect(screen.getByText(/at least 10 characters/i)).toBeTruthy();
     await fill(/^new password$/i, "newpass1");
     await fill(/confirm new password/i, "newpass1");
     await submit();

@@ -48,6 +48,9 @@ prepares the project side.
    not on this list, and then the password reset email goes nowhere useful. Try it once for real:
    request a reset, open the link, set a new password, and check that a second signed-in browser
    is signed out.
+5. Authentication, Providers, Email: set the minimum password length to 10, the same number as in
+   `src/lib/auth.ts` (D21). Leave required characters off. Leaked password protection needs the Pro
+   plan; turn it on if the project is ever upgraded.
 
 ## 4. Edge functions and secrets
 ```bash

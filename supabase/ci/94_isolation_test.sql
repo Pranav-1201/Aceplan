@@ -127,12 +127,13 @@ begin
         set local role authenticated;
         execute format('insert into public.%I select * from jsonb_populate_record(null::public.%I, $1)', t, t)
           using a_rows -> 0;
-      exception when insufficient_privilege then
-        refused := true;
+        reason := 'it was added';
+      exception when others then
+        -- Policies are checked before unique keys, so a "duplicate key" here means none stopped it.
         reason := sqlerrm;
       end;
       reset role;
-      if not refused or reason not like '%row-level security%' then
+      if reason not like '%row-level security%' then
         raise exception '%: a policy should stop B from adding a row for A (%)', t, reason;
       end if;
     end if;

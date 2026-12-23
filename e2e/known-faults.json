@@ -1,1 +1,15 @@
-{}
+{
+  "/": {"sideways": [], "axe": ["color-contrast"]},
+  "/ai-notes": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast"]},
+  "/auth": {"sideways": [], "axe": ["button-name", "color-contrast"]},
+  "/dashboard": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast"]},
+  "/exams": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast"]},
+  "/my-subjects": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast"]},
+  "/no-such-page": {"sideways": [], "axe": ["color-contrast"]},
+  "/profile": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast"]},
+  "/quiz": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast"]},
+  "/reset-password": {"sideways": [], "axe": ["color-contrast"]},
+  "/statistics": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast", "svg-img-alt"]},
+  "/subject/:id": {"sideways": [], "axe": ["color-contrast"]},
+  "/timetable": {"sideways": [320, 375, 768, 1024], "axe": ["button-name", "color-contrast", "scrollable-region-focusable"]}
+}

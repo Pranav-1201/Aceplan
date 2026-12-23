@@ -204,3 +204,38 @@ test("sign in, add a subject and open the timetable with the keyboard only", asy
   await expect(page).toHaveURL(/\/timetable$/);
   await expect(page.locator("main")).toBeFocused();
 });
+
+test("the next student on the same computer sees nothing of the previous one", async ({ page }) => {
+  const [first, second] = [await createStudent(), await createStudent()];
+  const { data: subject } = await first.client
+    .from("subjects").insert({ user_id: first.id, name: "Optics" }).select("id").single().throwOnError();
+  await first.client.from("study_sessions")
+    .insert({ user_id: first.id, subject_id: subject!.id, duration: 3600, date: new Date().toISOString().slice(0, 10) }).throwOnError();
+  // Signed in by form and moved by links, because a reload would empty the memory this test is about.
+  const openStatistics = async () => {
+    const more = page.getByRole("button", { name: "More" });
+    const link = page.getByRole("link", { name: "Statistics", exact: true });
+    await expect(more.or(link).first()).toBeVisible();
+    if (await more.isVisible()) await more.click();
+    await link.click();
+    await expect(page).toHaveURL(/\/statistics$/);
+  };
+  await signInByForm(page, first.email, PASSWORD);
+  await openStatistics();
+  await expect(page.getByText("Optics")).toBeVisible();
+  await signOut(page);
+
+  // The second student's own answer is held back, so anything shown before it would be left over.
+  await page.route("**/rest/v1/study_sessions**", async (route) => {
+    await new Promise((done) => setTimeout(done, 1500));
+    await route.continue();
+  });
+  await page.locator("#signin-email").fill(second.email);
+  await page.locator("#signin-password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await openStatistics();
+  expect(await page.getByText("Optics").count()).toBe(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("Optics")).toHaveCount(0);
+});

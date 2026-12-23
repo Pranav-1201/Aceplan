@@ -7,6 +7,8 @@ import { ThemeProvider } from "next-themes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { supabase } from "@/integrations/supabase/client";
+import { forgetDataOnAccountChange } from "@/lib/accountCache";
 
 // Every page is loaded on demand, so the first visit downloads only the code for the page it
 // opens instead of the whole app in one file.
@@ -27,6 +29,7 @@ const Quiz = lazy(() => import("./pages/Quiz"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
+forgetDataOnAccountChange(queryClient, supabase.auth);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>

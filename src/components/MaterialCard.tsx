@@ -38,23 +38,6 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case "pdf":
-        return "#10b981"; // Green
-      case "ppt":
-        return "#f97316"; // Orange
-      case "notes":
-        return "#3b82f6"; // Blue
-      case "video":
-        return "#ef4444"; // Red
-      case "link":
-        return "#a855f7"; // Purple
-      default:
-        return "#6b7280"; // Gray
-    }
-  };
-
   const handleDragStart = (e: React.DragEvent) => {
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("materialId", material.id);
@@ -109,8 +92,7 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
   return (
     <>
       <Card 
-        className={`hover:shadow-[var(--shadow-medium)] transition-all cursor-move ${isDragging ? 'opacity-50' : ''} border-l-4`}
-        style={{ borderLeftColor: getTypeColor(material.type) }}
+        className={`cursor-move ${isDragging ? 'opacity-50' : ''}`}
         draggable
         onDragStart={handleDragStart}
       >
@@ -118,7 +100,7 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <CardTitle className="flex items-center gap-2 text-lg">
-                <span style={{ color: getTypeColor(material.type) }}>
+                <span className="text-muted-foreground">
                   {getTypeIcon(material.type)}
                 </span>
                 {material.title}

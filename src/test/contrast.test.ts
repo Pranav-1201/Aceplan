@@ -19,33 +19,28 @@ const pairs: [front: string, back: string, minimum: number][] = [
   ["muted-foreground", "muted", TEXT],
   ["muted-foreground", "background", TEXT],
   ["muted-foreground", "card", TEXT],
-  // Used as text colours on their own: text-primary, text-accent, text-destructive.
-  ["primary", "background", TEXT],
-  ["primary", "card", TEXT],
-  ["accent", "background", TEXT],
-  ["accent", "card", TEXT],
-  ["destructive", "background", TEXT],
-  ["destructive", "card", TEXT],
+  // Used as text colours on their own: text-primary, text-destructive, text-success, text-warning.
+  ...["primary", "destructive", "success", "warning"].flatMap((name): [string, string, number][] => [
+    [name, "background", TEXT],
+    [name, "card", TEXT],
+    [name, "popover", TEXT],
+  ]),
+  ["success-foreground", "success", TEXT],
+  ["warning-foreground", "warning", TEXT],
+  ["muted-foreground", "popover", TEXT],
+  ["sidebar-foreground", "sidebar-background", TEXT],
+  ["sidebar-accent-foreground", "sidebar-accent", TEXT],
+  ["sidebar-primary", "sidebar-background", TEXT],
   ["input", "background", CONTROL],
+  ["input", "card", CONTROL],
+  ["input", "popover", CONTROL],
   ["ring", "background", CONTROL],
-];
-
-// Already too weak when this test was added on 2026-12-23; the new palette in Phase 3 replaces
-// them. The comparison is exact both ways, so this list can only shrink. Never add to it.
-const known = [
-  "dark: accent-foreground on accent",
-  "dark: destructive on background",
-  "dark: destructive on card",
-  "dark: input on background",
-  "dark: primary-foreground on primary",
-  "light: accent on background",
-  "light: accent on card",
-  "light: accent-foreground on accent",
-  "light: destructive on background",
-  "light: destructive on card",
-  "light: destructive-foreground on destructive",
-  "light: input on background",
-  "light: muted-foreground on muted",
+  ["ring", "card", CONTROL],
+  // The subject swatches are graphics that carry meaning, so 3 to 1 applies to them too.
+  ...["blue", "orange", "green", "violet", "amber", "pink", "cyan", "red"].flatMap((name): [string, string, number][] => [
+    [`subject-${name}`, "background", CONTROL],
+    [`subject-${name}`, "card", CONTROL],
+  ]),
 ];
 
 const css = readFileSync("src/index.css", "utf8");
@@ -90,11 +85,11 @@ it("finds every colour it is meant to check", () => {
   expect(themes.dark.background).not.toEqual(themes.light.background);
 });
 
-it("has no unreadable pair beyond the known ones", () => {
+it("has no unreadable pair", () => {
   const weak = Object.entries(themes).flatMap(([theme, colours]) =>
     pairs
       .filter(([front, back, minimum]) => contrast(colours[front], colours[back]) < minimum)
       .map(([front, back]) => `${theme}: ${front} on ${back}`),
   );
-  expect(weak.sort()).toEqual(known);
+  expect(weak).toEqual([]);
 });

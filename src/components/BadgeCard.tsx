@@ -12,20 +12,13 @@ interface BadgeCardProps {
 
 const BadgeCard = ({ badgeType, earned = false, earnedAt }: BadgeCardProps) => {
   const info = BADGE_INFO[badgeType];
+  const Icon = earned ? info.icon : Lock;
 
   return (
-    <Card className={cn(
-      "transition-all hover:shadow-md",
-      !earned && "opacity-60 bg-muted/50"
-    )}>
+    <Card className={cn(!earned && "bg-muted")}>
       <CardContent className="p-4">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className={cn(
-            "text-4xl mb-2 transition-all",
-            !earned && "grayscale opacity-40"
-          )}>
-            {earned ? info.icon : <Lock className="h-10 w-10 text-muted-foreground" />}
-          </div>
+          <Icon aria-hidden="true" className={cn("mb-2 h-9 w-9", earned ? "text-primary" : "text-muted-foreground")} />
           <h3 className="font-semibold text-sm">{info.name}</h3>
           <p className="text-xs text-muted-foreground">{info.description}</p>
           {earned && earnedAt && (

@@ -1,3 +1,4 @@
+import { BookOpen, ClipboardCheck, Clock, Crown, Flame, Medal, Star, Target, Timer, Trophy, UserCheck, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { computeStreak, todayLocal } from "@/lib/localDate";
 import { toast } from "sonner";
@@ -23,61 +24,61 @@ export interface Badge {
   created_at: string;
 }
 
-export const BADGE_INFO: Record<BadgeType, { name: string; description: string; icon: string }> = {
+export const BADGE_INFO: Record<BadgeType, { name: string; description: string; icon: LucideIcon }> = {
   first_study_session: {
     name: "First Steps",
     description: "Complete your first study session",
-    icon: "🎯"
+    icon: Target
   },
   first_exam: {
     name: "Exam Ready",
     description: "Add your first exam",
-    icon: "📝"
+    icon: ClipboardCheck
   },
   first_subject: {
     name: "Subject Master",
     description: "Add your first subject",
-    icon: "📚"
+    icon: BookOpen
   },
   profile_complete: {
     name: "Profile Pro",
     description: "Complete all personal information",
-    icon: "👤"
+    icon: UserCheck
   },
   study_1_hour: {
     name: "Hour Hero",
     description: "Complete a 1-hour study session",
-    icon: "⏰"
+    icon: Clock
   },
   study_3_hours: {
     name: "Marathon Mind",
     description: "Complete a 3-hour study session",
-    icon: "🏃"
+    icon: Timer
   },
   study_6_hours: {
     name: "Study Champion",
     description: "Complete a 6-hour study session",
-    icon: "🏆"
+    icon: Trophy
   },
   study_streak_3: {
     name: "3-Day Streak",
     description: "Study for 3 consecutive days",
-    icon: "🔥"
+    icon: Flame
   },
   study_streak_7: {
     name: "Week Warrior",
     description: "Study for 7 consecutive days",
-    icon: "⭐"
+    icon: Star
   },
   study_streak_15: {
     name: "Fortnight Fighter",
     description: "Study for 15 consecutive days",
-    icon: "💪"
+    icon: Medal
   },
   study_streak_30: {
     name: "Month Master",
     description: "Study for 30 consecutive days",
-    icon: "👑"
+    icon: Crown
   }
 };
 
@@ -101,7 +102,7 @@ export async function checkAndAwardBadge(userId: string, badgeType: BadgeType): 
     if (error) throw error;
 
     const badgeInfo = BADGE_INFO[badgeType];
-    toast.success(`🎉 Badge Unlocked: ${badgeInfo.icon} ${badgeInfo.name}!`, {
+    toast.success(`Badge unlocked: ${badgeInfo.name}`, {
       description: badgeInfo.description
     });
 

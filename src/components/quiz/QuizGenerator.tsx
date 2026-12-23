@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -329,7 +330,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                   <Collapsible key={subject.id} open={openSubjects.has(subject.id)} onOpenChange={() => toggleSubject(subject.id)}>
                     <CollapsibleTrigger className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-accent/50 transition-colors">
                       <ChevronRight className={`h-4 w-4 transition-transform ${openSubjects.has(subject.id) ? "rotate-90" : ""}`} />
-                      <div className="h-3 w-3 rounded-full" style={{ backgroundColor: subject.color || "#3B82F6" }} />
+                      <SubjectSwatch color={subject.color} />
                       <span className="text-sm font-medium">{subject.name}</span>
                       <span className="text-xs text-muted-foreground ml-auto">{subject.materials.length} items</span>
                     </CollapsibleTrigger>
@@ -353,7 +354,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                       <Collapsible key={subject.id} open={openSubjects.has(subject.id)} onOpenChange={() => toggleSubject(subject.id)}>
                         <CollapsibleTrigger className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-accent/50">
                           <ChevronRight className={`h-4 w-4 transition-transform ${openSubjects.has(subject.id) ? "rotate-90" : ""}`} />
-                          <div className="h-3 w-3 rounded-full opacity-50" style={{ backgroundColor: subject.color || "#3B82F6" }} />
+                          <SubjectSwatch color={subject.color} />
                           <span className="text-sm font-medium opacity-70">{subject.name}</span>
                         </CollapsibleTrigger>
                         <CollapsibleContent className="pl-8 space-y-1 mt-1">
@@ -393,9 +394,9 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
           <CardContent className="space-y-4">
             <RadioGroup value={quizLevel} onValueChange={(v) => setQuizLevel(v as typeof quizLevel)} className="space-y-3">
               {[
-                { value: "quick", label: "🟢 Quick", desc: "10 MCQ questions • Fast review" },
-                { value: "detailed", label: "🟡 Detailed", desc: "15 MCQs + 5 Subjective • Thorough test" },
-                { value: "comprehensive", label: "🔴 Comprehensive", desc: "20 MCQs + 10 Subjective • Full exam" },
+                { value: "quick", label: "Quick", desc: "10 MCQ questions • Fast review" },
+                { value: "detailed", label: "Detailed", desc: "15 MCQs + 5 Subjective • Thorough test" },
+                { value: "comprehensive", label: "Comprehensive", desc: "20 MCQs + 10 Subjective • Full exam" },
               ].map((opt) => (
                 <label key={opt.value} className={`flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-colors ${
                   quizLevel === opt.value ? "border-primary bg-primary/5" : "hover:bg-accent/50"
@@ -506,7 +507,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                 <Progress value={results.percentage} className="h-3" />
                 <p className="text-lg font-medium">{results.percentage}%</p>
                 <p className="text-sm text-muted-foreground">
-                  {results.percentage >= 80 ? "Excellent! 🎉" : results.percentage >= 60 ? "Good job! 👍" : results.percentage >= 40 ? "Keep practicing! 💪" : "Review the material and try again 📚"}
+                  {results.percentage >= 80 ? "Excellent!" : results.percentage >= 60 ? "Good job!" : results.percentage >= 40 ? "Keep practicing!" : "Review the material and try again"}
                 </p>
               </div>
             </CardContent>
@@ -514,10 +515,10 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
 
           {/* MCQ Results */}
           {results.mcqResults.map((r, i) => (
-            <Card key={`mcq-r-${i}`} className={r.isCorrect ? "border-green-500/30" : "border-red-500/30"}>
+            <Card key={`mcq-r-${i}`} className={r.isCorrect ? "border-success/30" : "border-destructive/30"}>
               <CardHeader className="pb-2">
                 <div className="flex items-start gap-2">
-                  {r.isCorrect ? <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 shrink-0" /> : <XCircle className="h-5 w-5 text-red-500 mt-0.5 shrink-0" />}
+                  {r.isCorrect ? <CheckCircle2 className="h-5 w-5 text-success mt-0.5 shrink-0" /> : <XCircle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />}
                   <div>
                     <CardTitle className="text-base">Q{i + 1}. {r.question}</CardTitle>
                     <CardDescription>{r.marks}/{r.maxMarks} mark</CardDescription>
@@ -525,8 +526,8 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                 </div>
               </CardHeader>
               <CardContent className="text-sm space-y-1">
-                <p>Your answer: <span className={r.isCorrect ? "text-green-600 font-medium" : "text-red-600 font-medium"}>{r.userAnswer || "Not answered"}</span></p>
-                {!r.isCorrect && <p>Correct answer: <span className="text-green-600 font-medium">{r.correctAnswer}</span></p>}
+                <p>Your answer: <span className={r.isCorrect ? "text-success font-medium" : "text-destructive font-medium"}>{r.userAnswer || "Not answered"}</span></p>
+                {!r.isCorrect && <p>Correct answer: <span className="text-success font-medium">{r.correctAnswer}</span></p>}
                 {r.explanation && <p className="text-muted-foreground mt-2">{r.explanation}</p>}
               </CardContent>
             </Card>
@@ -534,10 +535,10 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
 
           {/* Subjective Results */}
           {results.subjectiveResults.map((r, i) => (
-            <Card key={`sub-r-${i}`} className={r.marks === 2 ? "border-green-500/30" : r.marks === 1 ? "border-yellow-500/30" : "border-red-500/30"}>
+            <Card key={`sub-r-${i}`} className={r.marks === 2 ? "border-success/30" : r.marks === 1 ? "border-warning/30" : "border-destructive/30"}>
               <CardHeader className="pb-2">
                 <div className="flex items-start gap-2">
-                  {r.marks === 2 ? <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 shrink-0" /> : r.marks === 1 ? <MinusCircle className="h-5 w-5 text-yellow-500 mt-0.5 shrink-0" /> : <XCircle className="h-5 w-5 text-red-500 mt-0.5 shrink-0" />}
+                  {r.marks === 2 ? <CheckCircle2 className="h-5 w-5 text-success mt-0.5 shrink-0" /> : r.marks === 1 ? <MinusCircle className="h-5 w-5 text-warning mt-0.5 shrink-0" /> : <XCircle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />}
                   <div>
                     <CardTitle className="text-base">Q{results.mcqResults.length + i + 1}. {r.question}</CardTitle>
                     <CardDescription>{r.marks}/{r.maxMarks} marks</CardDescription>
@@ -549,10 +550,10 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                 <p><strong>Expected:</strong> {r.expectedAnswer}</p>
                 {r.feedback && <p className="text-muted-foreground">{r.feedback}</p>}
                 {r.keywordsMatched?.length > 0 && (
-                  <p className="text-green-600 text-xs">✓ Keywords matched: {r.keywordsMatched.join(", ")}</p>
+                  <p className="text-success text-xs">Keywords matched: {r.keywordsMatched.join(", ")}</p>
                 )}
                 {r.keywordsMissed?.length > 0 && (
-                  <p className="text-red-600 text-xs">✗ Keywords missed: {r.keywordsMissed.join(", ")}</p>
+                  <p className="text-destructive text-xs">Keywords missed: {r.keywordsMissed.join(", ")}</p>
                 )}
               </CardContent>
             </Card>

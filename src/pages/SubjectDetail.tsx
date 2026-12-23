@@ -1,3 +1,5 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
+import { SUBJECT_COLORS } from "@/lib/subjectColors";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,7 +74,7 @@ const SubjectDetail = () => {
   // Get folder color - check folders table first, use default if not found
   const getFolderColor = (folderName: string): string => {
     const folder = foldersList.find(f => f.name === folderName);
-    return folder?.color || "#6366f1";
+    return folder?.color || SUBJECT_COLORS[0].value;
   };
 
   // Get all unique folder names from both sources (excluding materials without folders)
@@ -238,10 +240,7 @@ const SubjectDetail = () => {
       <main className="container mx-auto px-4 sm:px-6 py-6 md:py-8">
         <div className="mb-6 md:mb-8">
           <div className="flex items-center gap-2 md:gap-3 mb-2">
-            <div
-              className="w-5 h-5 md:w-6 md:h-6 rounded-full"
-              style={{ backgroundColor: subject?.color }}
-            />
+            <SubjectSwatch color={subject?.color} className="h-5 w-5" />
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold break-words">{subject?.name}</h1>
           </div>
           {subject?.exam_date && (

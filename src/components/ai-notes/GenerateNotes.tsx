@@ -1,3 +1,4 @@
+import { subjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,7 +28,6 @@ import { renderMarkdown } from "@/lib/safeHtml";
 import {
   ArrowRight,
   ArrowLeft,
-  Sparkles,
   Loader2,
   Upload,
   ChevronRight,
@@ -522,7 +522,7 @@ const GenerateNotes = ({
                 <ArrowLeft className="h-4 w-4 mr-1" /> Back
               </Button>
               <Button onClick={handleGenerate}>
-                <Sparkles className="h-4 w-4 mr-1" /> Generate Notes
+                Generate Notes
               </Button>
             </div>
           </CardContent>
@@ -576,7 +576,7 @@ function SubjectFolder({
         />
         <FolderOpen
           className="h-4 w-4 shrink-0"
-          style={{ color: subject.color || undefined }}
+          style={{ color: subjectColor(subject.color) }}
         />
         <span className="font-medium text-sm flex-1">{subject.name}</span>
         <span className="text-xs text-muted-foreground">

@@ -1,101 +1,133 @@
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/Barlow-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/Barlow-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/Barlow-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/BarlowSemiCondensed-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/BarlowSemiCondensed-700.woff2") format("woff2");
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* Every colour of the app, as HSL parts (docs/DECISIONS.md D24). Forest Ink #04100C, Deep Teal
+   #163E44, Citrus #E4F455 and Oat #EEE6D6 are the owner's palette; the others are quiet steps between
+   them. "primary" is the one action colour of a screen: citrus in the dark theme, teal in the light
+   one, because citrus is invisible on oat. "accent" is only the background under a pointer. No
+   component writes a colour value of its own. src/test/contrast.test.ts checks every pair. */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 40.0 41.4% 88.6%;
+    --foreground: 160.0 60.0% 3.9%;
+    --card: 41.2 53.3% 94.1%;
+    --popover: 41.2 53.3% 94.1%;
+    --primary: 187.8 51.1% 17.6%;
+    --primary-foreground: 66.0 87.8% 64.5%;
+    --secondary: 42.2 30.3% 82.5%;
+    --secondary-foreground: 160.0 60.0% 3.9%;
+    --muted: 42.0 31.2% 87.5%;
+    --muted-foreground: 132.0 6.3% 31.0%;
+    --accent: 42.9 29.2% 81.2%;
+    --accent-foreground: 160.0 60.0% 3.9%;
+    --destructive: 5.3 71.6% 37.3%;
+    --destructive-foreground: 41.2 53.3% 94.1%;
+    --success: 142.3 54.7% 25.1%;
+    --success-foreground: 41.2 53.3% 94.1%;
+    --warning: 32.6 100.0% 24.9%;
+    --warning-foreground: 41.2 53.3% 94.1%;
+    --border: 42.9 16.8% 75.5%;
+    --input: 106.7 3.6% 49.2%;
+    --ring: 187.8 51.1% 17.6%;
+    --chart-2: 259.5 56.1% 58.0%;
+    --sidebar-background: 160.0 60.0% 3.9%;
+    --sidebar-foreground: 90.0 10.0% 76.5%;
+    --sidebar-accent: 40.0 41.4% 88.6%;
+    --sidebar-accent-foreground: 160.0 60.0% 3.9%;
+    --sidebar-border: 186.0 24.2% 24.3%;
+    --sidebar-ring: 66.0 87.8% 64.5%;
+    --sidebar-primary: 66.0 87.8% 64.5%;
+    --sidebar-primary-foreground: 160.0 60.0% 3.9%;
+    --card-foreground: 160.0 60.0% 3.9%;
+    --popover-foreground: 160.0 60.0% 3.9%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --subject-blue: 215.0 85.2% 39.8%;
+    --subject-orange: 24.8 92.8% 27.1%;
+    --subject-green: 153.9 82.4% 31.2%;
+    --subject-violet: 259.5 56.1% 58.0%;
+    --subject-amber: 47.2 79.2% 30.2%;
+    --subject-pink: 316.3 57.5% 35.1%;
+    --subject-cyan: 190.3 86.7% 35.5%;
+    --subject-red: 359.2 58.8% 47.6%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-
-    --primary: 221 83% 53%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-
-    --accent: 142 76% 36%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221 83% 53%;
-
-    --radius: 0.75rem;
-    
-    --gradient-primary: linear-gradient(135deg, hsl(221 83% 53%), hsl(250 95% 63%));
-    --gradient-accent: linear-gradient(135deg, hsl(142 76% 36%), hsl(142 76% 46%));
-    --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-medium: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --radius: 0.625rem;
   }
 
   .dark {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
+    --background: 160.0 60.0% 3.9%;
+    --foreground: 40.0 41.4% 88.6%;
+    --card: 187.8 51.1% 17.6%;
+    --popover: 188.8 53.1% 12.5%;
+    --primary: 66.0 87.8% 64.5%;
+    --primary-foreground: 160.0 60.0% 3.9%;
+    --secondary: 187.3 38.0% 25.3%;
+    --secondary-foreground: 40.0 41.4% 88.6%;
+    --muted: 187.7 41.6% 22.2%;
+    --muted-foreground: 90.0 10.0% 76.5%;
+    --accent: 188.1 37.7% 27.1%;
+    --accent-foreground: 40.0 41.4% 88.6%;
+    --destructive: 7.9 100.0% 79.0%;
+    --destructive-foreground: 160.0 60.0% 3.9%;
+    --success: 143.8 53.4% 71.4%;
+    --success-foreground: 160.0 60.0% 3.9%;
+    --warning: 36.1 100.0% 65.1%;
+    --warning-foreground: 160.0 60.0% 3.9%;
+    --border: 186.2 24.2% 31.6%;
+    --input: 165.0 9.8% 60.0%;
+    --ring: 66.0 87.8% 64.5%;
+    --chart-2: 257.8 98.4% 75.1%;
+    --sidebar-background: 188.9 55.1% 9.6%;
+    --sidebar-foreground: 90.0 10.0% 76.5%;
+    --sidebar-accent: 40.0 41.4% 88.6%;
+    --sidebar-accent-foreground: 160.0 60.0% 3.9%;
+    --sidebar-border: 186.0 24.2% 24.3%;
+    --sidebar-ring: 66.0 87.8% 64.5%;
+    --sidebar-primary: 66.0 87.8% 64.5%;
+    --sidebar-primary-foreground: 160.0 60.0% 3.9%;
+    --card-foreground: 40.0 41.4% 88.6%;
+    --popover-foreground: 40.0 41.4% 88.6%;
 
-    --card: 222 47% 8%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 222 47% 8%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 221 83% 60%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 217 32% 17%;
-    --secondary-foreground: 210 40% 98%;
-
-    --muted: 217 32% 17%;
-    --muted-foreground: 215 20% 65%;
-
-    --accent: 142 76% 45%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 62.8% 50%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 217 32% 17%;
-    --input: 217 32% 17%;
-    --ring: 221 83% 60%;
-    
-    --gradient-primary: linear-gradient(135deg, hsl(221 83% 60%), hsl(250 95% 70%));
-    --gradient-accent: linear-gradient(135deg, hsl(142 76% 45%), hsl(142 76% 55%));
-    --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-    --shadow-medium: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --sidebar-background: 222 47% 8%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 221 83% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 217 32% 17%;
-    --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217 32% 17%;
-    --sidebar-ring: 221 83% 60%;
+    --subject-blue: 214.5 90.9% 61.4%;
+    --subject-orange: 26.8 97.5% 47.3%;
+    --subject-green: 162.9 45.2% 47.3%;
+    --subject-violet: 257.8 98.4% 75.1%;
+    --subject-amber: 41.9 98.0% 39.2%;
+    --subject-pink: 326.4 66.3% 60.4%;
+    --subject-cyan: 192.7 78.9% 44.5%;
+    --subject-red: 6.2 75.1% 62.2%;
   }
 }
 
@@ -105,62 +137,28 @@ All colors MUST be HSL.
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+
+  h1, h2, h3 {
+    @apply font-display;
+  }
+
+  /* Motion stops for people who ask their device for less of it. */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
-@layer utilities {
-  .bg-grid-pattern {
-    background-image: 
-      linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px),
-      linear-gradient(to bottom, hsl(var(--border)) 1px, transparent 1px);
-    background-size: 4rem 4rem;
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-
-  .animation-delay-200 {
-    animation-delay: 200ms;
-  }
-
-  .animation-delay-500 {
-    animation-delay: 500ms;
-  }
-
-  @keyframes float {
-    0%, 100% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-10px);
-    }
-  }
-
-  /* Calendar day with both study session and exam - 50/50 split */
-  .calendar-day-both {
-    position: relative;
-    background: linear-gradient(
-      to right,
-      hsl(var(--primary) / 0.4) 0%,
-      hsl(var(--primary) / 0.4) 50%,
-      hsl(var(--destructive) / 0.4) 50%,
-      hsl(var(--destructive) / 0.4) 100%
-    );
-    ring: 2px;
-    --tw-ring-color: hsl(var(--destructive) / 0.5);
-    box-shadow: 0 0 0 2px hsl(var(--destructive) / 0.5);
-  }
-  
-  .calendar-day-both:hover {
-    background: linear-gradient(
-      to right,
-      hsl(var(--primary) / 0.5) 0%,
-      hsl(var(--primary) / 0.5) 50%,
-      hsl(var(--destructive) / 0.5) 50%,
-      hsl(var(--destructive) / 0.5) 100%
-    );
+@layer components {
+  /* The one page width and margin; the app shell supplies everything around it. */
+  .page {
+    @apply mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 md:py-8;
   }
 }
 

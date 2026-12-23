@@ -1,3 +1,4 @@
+import { SubjectColorPicker } from "@/components/SubjectColorPicker";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -27,11 +28,6 @@ interface EditSubjectDialogProps {
   subject: Subject | null;
   onSuccess: () => void;
 }
-
-const PRESET_COLORS = [
-  "#3B82F6", "#8B5CF6", "#EC4899", "#EF4444",
-  "#F59E0B", "#10B981", "#06B6D4", "#6366F1"
-];
 
 const SEMESTERS = [
   "Semester 1", "Semester 2", "Semester 3", "Semester 4",
@@ -181,21 +177,7 @@ export const EditSubjectDialog = ({
 
           <div>
             <Label>Color</Label>
-            <div className="grid grid-cols-8 gap-2 mt-2">
-              {PRESET_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    formData.color === color
-                      ? "border-primary scale-110"
-                      : "border-transparent hover:scale-105"
-                  }`}
-                  style={{ backgroundColor: color }}
-                  onClick={() => setFormData({ ...formData, color })}
-                />
-              ))}
-            </div>
+            <SubjectColorPicker label="Subject color" value={formData.color} onChange={(color) => setFormData({ ...formData, color })} />
           </div>
 
           <div>

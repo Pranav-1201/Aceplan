@@ -1,3 +1,4 @@
+import { subjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
 import { Folder, FolderOpen, ChevronDown, ChevronRight, Trash2, Edit2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -82,11 +83,7 @@ const FolderView = ({
   return (
     <>
       <Card
-        className={`transition-all border-l-4 ${isDragOver ? 'ring-2 bg-primary/5' : ''}`}
-        style={{ 
-          borderLeftColor: folderColor,
-          ...(isDragOver && { borderColor: folderColor })
-        }}
+        className={isDragOver ? "ring-2 ring-ring" : undefined}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -103,9 +100,9 @@ const FolderView = ({
                 <ChevronRight className="h-4 w-4" />
               )}
               {isExpanded ? (
-                <FolderOpen className="h-5 w-5" style={{ color: folderColor }} />
+                <FolderOpen className="h-5 w-5" style={{ color: subjectColor(folderColor) }} />
               ) : (
-                <Folder className="h-5 w-5" style={{ color: folderColor }} />
+                <Folder className="h-5 w-5" style={{ color: subjectColor(folderColor) }} />
               )}
               <span className="text-lg font-semibold">{folderName}</span>
               <span className="text-sm text-muted-foreground">({materials.length})</span>

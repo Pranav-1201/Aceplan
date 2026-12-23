@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -50,20 +51,20 @@ const TodayTimetable = () => {
 
   return (
     <Card
-      className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30"
+      className="cursor-pointer hover:border-primary"
       onClick={() => navigate("/timetable")}
     >
       <CardHeader className="pb-3">
         <CardTitle className="text-lg flex items-center gap-2">
           <Calendar className="h-5 w-5 text-primary" />
-          Today's Timetable — {DAYS[today]}
+          Today's Timetable, {DAYS[today]}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <p className="text-sm text-muted-foreground">Loading...</p>
         ) : periods.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No classes scheduled for today 🎉</p>
+          <p className="text-sm text-muted-foreground">No classes scheduled for today</p>
         ) : (
           <div className="space-y-2">
             {periods.map((period) => (
@@ -71,10 +72,7 @@ const TodayTimetable = () => {
                 key={period.id}
                 className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/50 border"
               >
-                <div
-                  className="w-1 h-10 rounded-full shrink-0"
-                  style={{ backgroundColor: period.subjects?.color || "hsl(var(--primary))" }}
-                />
+                <SubjectSwatch color={period.subjects?.color} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">
                     {period.subjects?.name || "Unknown Subject"}
@@ -97,7 +95,7 @@ const TodayTimetable = () => {
           </div>
         )}
         <p className="text-xs text-muted-foreground mt-3 text-right">
-          Tap to view full timetable →
+          View full timetable
         </p>
       </CardContent>
     </Card>

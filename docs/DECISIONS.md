@@ -326,3 +326,18 @@ Recorded by claude-opus-5-6, 2026-12-23.
 - New developer-only packages, approved by the owner on 2026-12-23: `@playwright/test`,
   `@axe-core/playwright`.
 Recorded by claude-opus-5-6, 2026-12-23.
+
+## D24: One look, one token file
+- The owner chose these on 2026-12-24 from the second round of mock-ups: Barlow Semi Condensed for
+  headings and numbers with Barlow for everything else; both themes, with dark as the main one; and
+  the exam calendar chart as AcePlan's signature picture. The palette was chosen on 2026-11-13.
+- Every colour lives in `src/index.css`. Components use token names only. Citrus marks the main action
+  and "today", and sits only on ink or teal. A warning or an error always has words, never colour alone.
+- Eight fixed subject colours, checked for colour-blind readers and for 3 to 1 contrast in both themes.
+  The saved hex value picks the nearest one, so older subjects keep their data unchanged
+  (`src/lib/subjectColors.ts`).
+- Fonts are served by the app itself, Latin letters only; other scripts use the device's font. Their
+  licence is in `src/assets/fonts/OFL.txt`.
+- No gradients, sparkles, pulsing, growing on hover, or emoji as icons. One corner radius.
+- `src/test/contrast.test.ts` no longer has a list of exceptions.
+Recorded by claude-opus-5-6, 2026-12-24.

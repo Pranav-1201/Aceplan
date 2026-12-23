@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -178,10 +179,7 @@ const MySubjects = () => {
         <div className="flex items-start justify-between">
           <div className="flex-1">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <div
-                className="w-3 h-3 rounded-full flex-shrink-0"
-                style={{ backgroundColor: subject.color }}
-              />
+              <SubjectSwatch color={subject.color} />
               {subject.name}
             </CardTitle>
             {subject.semester && (

@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -100,7 +101,7 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
   const getExamStatus = () => {
     if (isExamPassed) {
       return (
-        <span className="text-green-600 dark:text-green-400 font-medium flex items-center gap-1">
+        <span className="text-success font-medium flex items-center gap-1">
           <CheckCircle className="h-3 w-3" />
           Exam done
         </span>
@@ -121,17 +122,14 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
   return (
     <>
       <Card 
-        className="hover:shadow-[var(--shadow-medium)] transition-all cursor-pointer"
+        className="transition-all cursor-pointer"
         onClick={() => navigate(`/subject/${subject.id}`)}
       >
         <CardHeader>
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <CardTitle className="flex items-center gap-2">
-                <div
-                  className="w-4 h-4 rounded-full"
-                  style={{ backgroundColor: subject.color }}
-                />
+                <SubjectSwatch color={subject.color} />
                 {subject.name}
               </CardTitle>
               {subject.exam_date && (

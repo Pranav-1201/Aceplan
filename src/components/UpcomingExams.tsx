@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -125,10 +126,7 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
                     <div className="space-y-1">
                       {exam.exam_subjects.map((examSubject) => (
                         <div key={examSubject.id} className="flex items-start gap-2 text-sm">
-                          <div
-                            className="w-3 h-3 rounded-full mt-0.5"
-                            style={{ backgroundColor: examSubject.subjects.color }}
-                          />
+                          <SubjectSwatch color={examSubject.subjects.color} />
                           <div className="flex-1">
                             <span className="font-medium">{examSubject.subjects.name}</span>
                             {examSubject.topics && (

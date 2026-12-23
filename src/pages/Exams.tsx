@@ -1,3 +1,5 @@
+import { subjectColor } from "@/lib/subjectColors";
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -675,10 +677,7 @@ const Exams = () => {
               key={es.id}
               className="flex items-center gap-1.5 text-sm bg-secondary/50 px-2 py-1 rounded"
             >
-              <div
-                className="w-2.5 h-2.5 rounded-full"
-                style={{ backgroundColor: es.subjects.color }}
-              />
+              <SubjectSwatch color={es.subjects.color} />
               <span>{es.subjects.name}</span>
             </div>
           ))}
@@ -812,7 +811,7 @@ const Exams = () => {
                   <CardDescription>Highest Score</CardDescription>
                   <CardTitle className="text-3xl flex items-center gap-2">
                     {stats.highest}
-                    <TrendingUp className="h-5 w-5 text-green-500" />
+                    <TrendingUp className="h-5 w-5 text-success" />
                   </CardTitle>
                 </CardHeader>
               </Card>
@@ -830,7 +829,7 @@ const Exams = () => {
                   <CardDescription>Exams with Scores</CardDescription>
                   <CardTitle className="text-3xl flex items-center gap-2">
                     {stats.total}
-                    <Award className="h-5 w-5 text-amber-500" />
+                    <Award className="h-5 w-5 text-warning" />
                   </CardTitle>
                 </CardHeader>
               </Card>
@@ -900,7 +899,7 @@ const Exams = () => {
                           <ChartTooltip content={<ChartTooltipContent />} />
                           <Bar dataKey="average" radius={[0, 4, 4, 0]}>
                             {subjectStats.map((entry, index) => (
-                              <Cell key={index} fill={entry.color} />
+                              <Cell key={index} fill={subjectColor(entry.color)} />
                             ))}
                           </Bar>
                         </BarChart>
@@ -997,10 +996,7 @@ const Exams = () => {
                           <tr key={index} className="border-b last:border-0">
                             <td className="py-3 px-4">
                               <div className="flex items-center gap-2">
-                                <div 
-                                  className="w-3 h-3 rounded-full" 
-                                  style={{ backgroundColor: subject.color }}
-                                />
+                                <SubjectSwatch color={subject.color} />
                                 {subject.name}
                               </div>
                             </td>
@@ -1011,10 +1007,10 @@ const Exams = () => {
                             <td className="text-center py-3 px-4">
                               <span className={`px-2 py-1 rounded text-sm ${
                                 subject.average >= 80 
-                                  ? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
+                                  ? "bg-success/15 text-success"
                                   : subject.average >= 60 
-                                    ? "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
-                                    : "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200"
+                                    ? "bg-warning/15 text-warning"
+                                    : "bg-destructive/15 text-destructive"
                               }`}>
                                 {subject.average >= 80 ? "Excellent" : subject.average >= 60 ? "Good" : "Needs Improvement"}
                               </span>
@@ -1130,7 +1126,7 @@ const Exams = () => {
                   ) : semesters.length > 0 && (
                     <>
                       {/* Current CGPA Card with Manual Option */}
-                      <div className="bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg p-4 border">
+                      <div className="bg-muted rounded-lg p-4 border">
                         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                           <div className="flex items-center gap-4">
                             <div>
@@ -1273,7 +1269,7 @@ const Exams = () => {
                       </div>
                       
                       <p className="text-xs text-muted-foreground">
-                        💡 Credits are optional. If provided, CGPA will be calculated as a weighted average.
+                        Credits are optional. If provided, CGPA will be calculated as a weighted average.
                       </p>
                     </>
                   )}
@@ -1330,24 +1326,24 @@ const Exams = () => {
                 {targetCGPA && (
                   <div className={`rounded-lg p-4 border ${
                     calculateRequiredGPA().possible 
-                      ? "bg-green-500/10 border-green-500/30" 
+                      ? "bg-success/10 border-success/30" 
                       : "bg-destructive/10 border-destructive/30"
                   }`}>
                     <div className="flex items-start gap-3">
                       {calculateRequiredGPA().possible ? (
-                        <TrendingUp className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
+                        <TrendingUp className="h-5 w-5 text-success mt-0.5 shrink-0" />
                       ) : (
                         <TrendingDown className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
                       )}
                       <div className="space-y-1">
                         <p className={`font-medium ${
-                          calculateRequiredGPA().possible ? "text-green-700 dark:text-green-400" : "text-destructive"
+                          calculateRequiredGPA().possible ? "text-success" : "text-destructive"
                         }`}>
                           {calculateRequiredGPA().required !== null && calculateRequiredGPA().possible && (
                             <>Required GPA: <span className="text-xl font-bold">{calculateRequiredGPA().required?.toFixed(2)}</span></>
                           )}
                           {calculateRequiredGPA().required === null && calculateRequiredGPA().possible && (
-                            <>Target Already Achieved! 🎉</>
+                            <>Target Already Achieved!</>
                           )}
                           {!calculateRequiredGPA().possible && (
                             <>Target Not Achievable</>

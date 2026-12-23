@@ -26,7 +26,6 @@ import {
   Download,
   FileText,
   FileDown,
-  Sparkles,
   Loader2,
 } from "lucide-react";
 import {
@@ -234,7 +233,7 @@ const NoteEditor = ({
             size="sm"
             onClick={() => setShowRefinement(true)}
           >
-            <Sparkles className="h-4 w-4 mr-1" /> Refine with AI
+            Refine with AI
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

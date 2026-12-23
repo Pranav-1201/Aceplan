@@ -3,18 +3,22 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
 
-## Session of 2026-12-23: B7, private file storage
+## Session of 2026-12-23: B7 (private file storage) and B18 (password rule)
 - Pushed the five commits that were waiting (B15, B13, B17, B22, B23). CI on pull request 2: `checks`,
   `audit` and `db` pass, so the B15 migration has now run on real Postgres 15; `lint` red as known.
 - B7 is done in code: resumes, certificates and materials are private and open through links that
   expire; profile pictures have their own public bucket (D20). Suite 207 passed in 17 files;
   `replay.sh` passes on Postgres 15 in Docker. Not tried live.
-- Next: B18 (password policy), the last Phase 1 item; it was missing from this file's list. Then
-  Phase 2 (end-to-end, layout, accessibility and isolation checks). Phase 0 (the live project) is
+- B18 is done in code: 10 characters for new passwords, any existing one can sign in (D21). CI on
+  pull request 2: 215 passed in 18 files; `checks`, `audit` and `db` pass, `lint` red as known. Its
+  planted-bug run was skipped for lack of memory. Owner step in Phase 0: set the same minimum in the
+  Supabase project (`docs/SUPABASE_SETUP.md`, section 3).
+- That completes Phase 1 in code. Next: Phase 2 (end-to-end, layout, accessibility and isolation checks). Phase 0 (the live project) is
   still the biggest blocker and needs the owner.
 - Watch out for: Docker works on this machine, so run `supabase/ci/replay.sh` in a `postgres:15`
-  container instead of PGlite. Memory is tight (about 1 GB free with Chrome and Docker open): cap
-  test workers with `npx vitest run --maxWorkers=3`.
+  container instead of PGlite. Memory is tight and the owner saw screen
+  glitches under load: check free memory first, run one job at a time with
+  `npx vitest run --maxWorkers=1`, and let CI run the full checks.
 
 ## Session of 2026-11-17 to 18: Phase 1 (truth and safety) started
 Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commits, trace in

@@ -163,6 +163,17 @@ profile page got its own test file.
 Not verified: a real upload, a real signed link and a real browser tab (no live project); that
 Supabase refuses the old public URL (added to the live checks in `docs/TEST_CHECKLIST.md`).
 
+## B18: a longer rule for new passwords (done in code; one project setting remains)
+Found: finding S10. The minimum was 6, and signing in shared the sign-up rule.
+Done: 10 characters for sign-up and reset, any existing password for sign-in, the rule shown on both
+forms, a clear message for Supabase's weak-password replies (`src/lib/auth.ts`, `Auth.tsx`,
+`ResetPassword.tsx`; new `Auth.test.tsx`). Decision record: D21.
+Verified: 9 tests failed before the change; after it the 43 tests in the three affected files passed
+on the owner's machine. The full checks ran in CI on `f0e74fb`: 215 passed in 18 files, typecheck,
+build and database jobs pass, lint 103 problems, unchanged.
+Not done: planted bugs, because the machine was short of memory; run them next time.
+Not verified: the forms in a browser, and Supabase's real wording for a weak password.
+
 ## Open items
-B18 remains. B7, B13, B15, B17, B22 and B23 are done in code and wait for a live project.
+All Phase 1 items are done in code. B7, B18, B13, B15, B17, B22 and B23 are done in code and wait for a live project.
 CI runs on this branch through pull request 2.

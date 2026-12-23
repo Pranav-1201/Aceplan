@@ -155,7 +155,7 @@ const AddSubjectWithDetailsDialog = ({ open, onOpenChange, onSuccess }: AddSubje
           <div className="space-y-2">
             <Label htmlFor="semester">Semester</Label>
             <Select value={semester} onValueChange={setSemester}>
-              <SelectTrigger>
+              <SelectTrigger id="semester">
                 <SelectValue placeholder="Select semester" />
               </SelectTrigger>
               <SelectContent>

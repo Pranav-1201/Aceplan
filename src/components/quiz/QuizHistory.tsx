@@ -36,7 +36,7 @@ const QuizHistory = ({ refreshTrigger }: { refreshTrigger: number }) => {
         };
 
         return (
-          <Card key={attempt.id} className="hover:shadow-md transition-shadow">
+          <Card key={attempt.id}>
             <CardContent className="flex items-center justify-between py-4">
               <div className="flex items-center gap-4">
                 <div className={`h-10 w-10 rounded-full flex items-center justify-center ${

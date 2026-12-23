@@ -67,7 +67,7 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
               </CardTitle>
               <CardDescription className="text-xs md:text-sm">Stay on track with your exam schedule</CardDescription>
             </div>
-            <Button onClick={() => setShowAddDialog(true)} size="sm" className="w-full sm:w-auto">
+            <Button onClick={() => setShowAddDialog(true)} variant="outline" size="sm" className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               <span className="sm:inline">Add Exam</span>
             </Button>
@@ -87,8 +87,8 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
                     key={exam.id}
                     className="p-3 md:p-4 rounded-lg border hover:bg-accent/50 transition-colors space-y-2"
                   >
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0">
-                      <div className="flex-1 w-full sm:w-auto">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
                           <p className="font-semibold text-base md:text-lg break-words">{exam.title}</p>
                           {exam.score && (
@@ -101,8 +101,8 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
                           {format(parseLocalDate(exam.exam_date), "MMM dd, yyyy")}
                         </p>
                       </div>
-                      <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                        <Button
+                      <div className="flex shrink-0 items-center gap-2">
+                        <Button aria-label={`Edit ${exam.title}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => {
@@ -126,7 +126,7 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
                     <div className="space-y-1">
                       {exam.exam_subjects.map((examSubject) => (
                         <div key={examSubject.id} className="flex items-start gap-2 text-sm">
-                          <SubjectSwatch color={examSubject.subjects.color} />
+                          <SubjectSwatch color={examSubject.subjects.color} className="mt-1" />
                           <div className="flex-1">
                             <span className="font-medium">{examSubject.subjects.name}</span>
                             {examSubject.topics && (

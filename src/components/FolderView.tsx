@@ -108,21 +108,19 @@ const FolderView = ({
               <span className="text-sm text-muted-foreground">({materials.length})</span>
             </button>
             <div className="flex gap-1">
-              <Button
+              <Button aria-label={`Add material to ${folderName}`}
                 variant="ghost"
                 size="icon"
                 onClick={() => onAddMaterial(folderName)}
-                title="Add material to folder"
               >
                 <Plus className="h-4 w-4" />
               </Button>
               {folderName !== "Uncategorized" && (
                 <>
-                  <Button
+                  <Button aria-label={`Edit folder ${folderName}`}
                     variant="ghost"
                     size="icon"
                     onClick={() => setShowEditDialog(true)}
-                    title="Edit folder"
                   >
                     <Edit2 className="h-4 w-4" />
                   </Button>
@@ -131,6 +129,7 @@ const FolderView = ({
                     size="icon"
                     onClick={() => setShowDeleteDialog(true)}
                     disabled={materials.length > 0}
+                    aria-label={`Delete folder ${folderName}`}
                     title={materials.length > 0 ? "Remove all materials first" : "Delete folder"}
                   >
                     <Trash2 className="h-4 w-4" />

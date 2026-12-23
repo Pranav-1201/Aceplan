@@ -140,7 +140,7 @@ const AddSubjectDialog = ({ open, onOpenChange, onSuccess }: AddSubjectDialogPro
           <div className="space-y-2">
             <Label htmlFor="semester">Semester</Label>
             <Select value={semester} onValueChange={setSemester}>
-              <SelectTrigger>
+              <SelectTrigger id="semester">
                 <SelectValue placeholder="Select semester" />
               </SelectTrigger>
               <SelectContent>

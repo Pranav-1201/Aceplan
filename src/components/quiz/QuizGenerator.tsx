@@ -284,7 +284,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
             }`}>
               {s}
             </div>
-            {s < 4 && <div className={`h-0.5 w-8 ${step > s ? "bg-primary" : "bg-muted"}`} />}
+            {s < 4 && <div className={`h-0.5 w-3 sm:w-8 ${step > s ? "bg-primary" : "bg-muted"}`} />}
           </div>
         ))}
         <span className="text-sm text-muted-foreground ml-2">
@@ -307,7 +307,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
             </div>
 
             {sourceType === "text" && (
-              <Textarea value={pastedText} onChange={(e) => setPastedText(e.target.value)} placeholder="Paste your study content here..." rows={10} />
+              <Textarea aria-label="Text to make a quiz from" value={pastedText} onChange={(e) => setPastedText(e.target.value)} placeholder="Paste your study content here..." rows={10} />
             )}
 
             {sourceType === "notes" && (
@@ -469,6 +469,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                   </CardHeader>
                   <CardContent>
                     <Textarea
+                      aria-label={`Answer to question ${mcqs.length + i + 1}`}
                       value={subjectiveAnswers[i] || ""}
                       onChange={(e) => setSubjectiveAnswers((prev) => ({ ...prev, [i]: e.target.value }))}
                       placeholder="Type your answer here..."

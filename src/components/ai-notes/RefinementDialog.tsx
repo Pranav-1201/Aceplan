@@ -167,6 +167,7 @@ const RefinementDialog = ({
             ))}
           </div>
           <Textarea
+            aria-label="What to change"
             value={instruction}
             onChange={(e) => setInstruction(e.target.value)}
             placeholder="Enter your refinement instruction..."

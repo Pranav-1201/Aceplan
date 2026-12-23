@@ -108,7 +108,7 @@ export const ManageSubjectsDialog = ({
                         <span className="font-medium">{subject.name}</span>
                       </div>
                       <div className="flex gap-1">
-                        <Button
+                        <Button aria-label={`Edit ${subject.name}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => {
@@ -119,7 +119,7 @@ export const ManageSubjectsDialog = ({
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button
+                        <Button aria-label={`Delete ${subject.name}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => setSubjectToDelete(subject)}

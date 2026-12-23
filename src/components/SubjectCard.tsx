@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { EditSubjectDialog } from "./EditSubjectDialog";
 
 interface SubjectCardProps {
@@ -37,7 +37,6 @@ interface SubjectCardProps {
 }
 
 const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
-  const navigate = useNavigate();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showScoreDialog, setShowScoreDialog] = useState(false);
@@ -121,16 +120,16 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
 
   return (
     <>
-      <Card 
-        className="transition-all cursor-pointer"
-        onClick={() => navigate(`/subject/${subject.id}`)}
-      >
+      <Card className="relative hover:border-primary">
         <CardHeader>
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <CardTitle className="flex items-center gap-2">
                 <SubjectSwatch color={subject.color} />
-                {subject.name}
+                {/* Covers the whole card; the other buttons sit above it. */}
+                <Link to={`/subject/${subject.id}`} className="rounded-sm after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {subject.name}
+                </Link>
               </CardTitle>
               {subject.exam_date && (
                 <CardDescription className="flex items-center gap-1 mt-2">
@@ -142,9 +141,8 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-6 px-2 ml-2 text-xs text-primary hover:text-primary"
-                      onClick={(e) => {
-                        e.stopPropagation();
+                      className="relative z-10 ml-2 h-6 px-2 text-xs text-primary hover:text-primary"
+                      onClick={() => {
                         setShowScoreDialog(true);
                       }}
                     >
@@ -155,22 +153,20 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
                 </CardDescription>
               )}
             </div>
-            <div className="flex gap-1">
-              <Button
+            <div className="relative z-10 flex gap-1">
+              <Button aria-label={`Edit ${subject.name}`}
                 variant="ghost"
                 size="icon"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   setShowEditDialog(true);
                 }}
               >
                 <Edit className="h-4 w-4" />
               </Button>
-              <Button
+              <Button aria-label={`Delete ${subject.name}`}
                 variant="ghost"
                 size="icon"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={() => {
                   setShowDeleteDialog(true);
                 }}
               >

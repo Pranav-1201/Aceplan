@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // Roadmap F27: every colour pair the design uses must be readable in both themes. Reads the real
 // tokens from src/index.css. The minimums are WCAG 2.2 level AA: 4.5 to 1 for text, 3 to 1 for the
@@ -92,4 +92,17 @@ it("has no unreadable pair", () => {
       .map(([front, back]) => `${theme}: ${front} on ${back}`),
   );
   expect(weak).toEqual([]);
+});
+
+// Roadmap F15: colours live in the token file and in the list of subject colours, nowhere else.
+describe("colour values", () => {
+  it("appear only where the tokens are defined", () => {
+    const sources = import.meta.glob("/src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+    const found = Object.entries(sources)
+      .filter(([file]) => !/\.test\.tsx?$|subjectColors\.ts$|\/ui\/chart\.tsx$/.test(file))
+      .filter(([, source]) => /["'`:[\s]#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})\b|\b(rgb|hsl)a?\(\s*\d/i.test(source))
+      .map(([file]) => file);
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    expect(found).toEqual([]);
+  });
 });

@@ -108,19 +108,17 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
               <CardDescription className="capitalize">{material.type}</CardDescription>
             </div>
             <div className="flex gap-1">
-              <Button
+              <Button aria-label={`Rename ${material.title}`}
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowEditDialog(true)}
-                title="Rename"
               >
                 <Edit2 className="h-4 w-4" />
               </Button>
-              <Button
+              <Button aria-label={`Delete ${material.title}`}
                 variant="ghost"
                 size="icon"
                 onClick={() => setShowDeleteDialog(true)}
-                title="Delete"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>

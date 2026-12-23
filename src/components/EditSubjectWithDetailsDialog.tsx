@@ -1,3 +1,4 @@
+import { SUBJECT_COLORS } from "@/lib/subjectColors";
 import { SubjectColorPicker } from "@/components/SubjectColorPicker";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,7 +46,7 @@ const EditSubjectWithDetailsDialog = ({
 }: EditSubjectWithDetailsDialogProps) => {
   const [formData, setFormData] = useState({
     name: "",
-    color: "#3B82F6",
+    color: SUBJECT_COLORS[0].value as string,
     exam_date: "",
     semester: "",
     location: "",
@@ -182,7 +183,7 @@ const EditSubjectWithDetailsDialog = ({
               value={formData.semester || "none"} 
               onValueChange={(value) => setFormData({ ...formData, semester: value === "none" ? "" : value })}
             >
-              <SelectTrigger>
+              <SelectTrigger id="semester">
                 <SelectValue placeholder="Select semester" />
               </SelectTrigger>
               <SelectContent>

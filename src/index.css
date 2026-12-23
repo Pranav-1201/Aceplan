@@ -162,6 +162,27 @@
   }
 }
 
+/* Paper: the page without the app around it. The timetable also switches to the light theme and shows
+   the whole week (src/pages/Timetable.tsx, TimetableGrid.tsx). */
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+  body {
+    background: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  aside, nav, [data-sonner-toaster] {
+    display: none !important;
+  }
+  .page {
+    max-width: none;
+    padding: 0;
+  }
+}
+
 /* TipTap Editor Styles */
 .tiptap {
   outline: none;

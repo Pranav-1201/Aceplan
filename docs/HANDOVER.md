@@ -27,7 +27,7 @@ Branch `phase-2/self-checks`, pull request 3 into the Phase 1 branch. Trace:
   `replay.sh` passes on Postgres 15 in Docker. Not tried live.
 - B18 is done in code: 10 characters for new passwords, any existing one can sign in (D21). CI on
   pull request 2: 215 passed in 18 files; `checks`, `audit` and `db` pass, `lint` red as known. Its
-  planted-bug run was skipped for lack of memory. Owner step in Phase 0: set the same minimum in the
+  planted-bug run is done: 10 of 10 caught. Owner step in Phase 0: set the same minimum in the
   Supabase project (`docs/SUPABASE_SETUP.md`, section 3).
 - That completes Phase 1 in code. Next: Phase 2 (end-to-end, layout, accessibility and isolation checks). Phase 0 (the live project) is
   still the biggest blocker and needs the owner.

@@ -9,8 +9,12 @@ Branch `phase-2/self-checks`, pull request 3 into the Phase 1 branch. Trace:
 - Built: table access for new Supabase projects, isolation test, browser journeys, page layout and
   accessibility, contrast, bundle budget, update schedule. CI: all jobs pass except `lint`, down from
   90 errors to 28.
-- Next: Phase 0 (live project) as soon as the owner sends the project ref, or Phase 3 (new identity),
-  which starts with mock-ups for the owner to approve.
+- Phase 3 mock-ups, round 2 (F26), are drawn and wait for the owner: typefaces, light theme and the
+  exam calendar chart. They are in the project folder outside this repository, in
+  `Mockups-Round-2-2026-12-23`, with the source and the checked subject colours. Do not start F11 or
+  F15 before the answers.
+- Next: Phase 0 (live project) as soon as the owner sends the project ref, or Phase 3 once the
+  mock-ups are approved.
 - Watch out for: a new table needs a grant and a row in `supabase/ci/94_isolation_test.sql`, or CI
   fails. Fixing a known fault also fails CI until it is taken off its list; that is intended.
 - Pull requests stack: 1 into `main`, 2 into 1, 3 into 2. Merge in that order.

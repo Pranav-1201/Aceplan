@@ -298,3 +298,17 @@ Recorded by claude-opus-5-6, 2026-12-23.
 - Supabase's own "weak password" replies now get a clear message instead of the generic one. Their
   wording is assumed, not seen on a live project.
 Recorded by claude-opus-5-6, 2026-12-23.
+
+## D22: Table access is written down, not left to Supabase's defaults
+- Every table in `public` now has explicit grants. Supabase is moving to granting nothing on new
+  tables (its guide "Securing your API", read 2026-12-23), so on a new project the app could have
+  been refused everywhere. On older projects the automatic grants also covered visitors.
+- Signed-in students get only the actions the policies allow; visitors get none; `ai_usage` stays
+  reachable only through `consume_ai_quota()`. A new table needs a grant in its own migration.
+- CI proves it on both kinds of project: Postgres 15 with the old automatic grants, and Postgres 17
+  without them. `supabase/ci/94_isolation_test.sql` takes its table list from the database, and
+  `planted_bugs.sh` proves on every run that the test can fail.
+- Edge functions use the new publishable key and fall back to the old `anon` key, which Supabase
+  supports only until the end of 2026 (its guide on migrating API keys, read 2026-12-23).
+- `cleanup_expired_verification_codes()` was dropped: its table was removed long ago.
+Recorded by claude-opus-5-6, 2026-12-23.

@@ -51,12 +51,22 @@ jobs:
       - run: npm run lint
 
   # Replays every migration on an empty Postgres against stubbed Supabase auth/storage schemas
-  # and checks that row level security is on for every public table.
+  # and checks that row level security is on for every public table and that no student can reach
+  # another's rows. Runs twice: as an older project (Postgres 15, new tables opened to every API
+  # role) and as a new one (Postgres 17, nothing opened by itself). See docs/DECISIONS.md D22.
   db:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - postgres: 15
+            auto_grants: 1
+          - postgres: 17
+            auto_grants: 0
     services:
       postgres:
-        image: postgres:15
+        image: postgres:${{ matrix.postgres }}
         env:
           POSTGRES_PASSWORD: postgres
         ports:
@@ -71,6 +81,8 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
       PGDATABASE: postgres
+      AUTO_GRANTS: ${{ matrix.auto_grants }}
     steps:
       - uses: actions/checkout@v4
       - run: bash supabase/ci/replay.sh
+      - run: bash supabase/ci/planted_bugs.sh

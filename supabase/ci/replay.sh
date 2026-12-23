@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Replays every migration, in filename order, on an EMPTY Postgres and then runs the checks.
 # Usage: PGHOST=... PGUSER=... PGPASSWORD=... PGDATABASE=... bash supabase/ci/replay.sh
+# AUTO_GRANTS=1 copies older Supabase projects (see ci/01_auto_grants.sql); the default copies new ones.
 # Used by the "db" job in .github/workflows/ci.yml.
 set -euo pipefail
 
@@ -8,6 +9,10 @@ supabase_dir="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "applying stubs"
 psql -v ON_ERROR_STOP=1 -q -f "$supabase_dir/ci/00_stubs.sql"
+if [ "${AUTO_GRANTS:-0}" = "1" ]; then
+  echo "applying the older automatic grants"
+  psql -v ON_ERROR_STOP=1 -q -f "$supabase_dir/ci/01_auto_grants.sql"
+fi
 
 for migration in "$supabase_dir"/migrations/*.sql; do
   # A file in ci/before/ with the migration's own name seeds old-shaped rows just before it runs,
@@ -20,6 +25,9 @@ for migration in "$supabase_dir"/migrations/*.sql; do
   echo "applying $(basename "$migration")"
   psql -v ON_ERROR_STOP=1 -q -f "$migration"
 done
+
+echo "running isolation checks"
+psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/94_isolation_test.sql"
 
 echo "running private storage checks"
 psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/96_private_storage_test.sql"

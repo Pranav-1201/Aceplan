@@ -1,18 +1,21 @@
-import { useState } from "react";
-import AppHeader from "@/components/AppHeader";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { lazy, Suspense, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import NotesList from "@/components/ai-notes/NotesList";
 import GenerateNotes from "@/components/ai-notes/GenerateNotes";
-import NoteEditor from "@/components/ai-notes/NoteEditor";
+import { PageSkeleton } from "@/components/PageSkeleton";
+
+// Loaded only when a note is opened, because the editor is large.
+const NoteEditor = lazy(() => import("@/components/ai-notes/NoteEditor"));
 
 const AINotes = () => {
+  usePageTitle("Notes");
   const [view, setView] = useState<"tabs" | "edit">("tabs");
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
 
   if (view === "edit" && editingNoteId) {
     return (
-      <div className="min-h-screen bg-background">
-        <AppHeader currentPage="ai-notes" />
+      <Suspense fallback={<PageSkeleton />}>
         <NoteEditor
           noteId={editingNoteId}
           onBack={() => {
@@ -20,15 +23,14 @@ const AINotes = () => {
             setEditingNoteId(null);
           }}
         />
-      </div>
+      </Suspense>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="ai-notes" />
-      <main className="container mx-auto px-4 py-6">
-        <h2 className="text-2xl font-bold mb-6">AI Notes</h2>
+    <>
+      <div className="page">
+        <h1 className="mb-6 text-3xl font-bold">AI Notes</h1>
         <Tabs defaultValue="my-notes">
           <TabsList>
             <TabsTrigger value="my-notes">My AI Notes</TabsTrigger>
@@ -51,8 +53,8 @@ const AINotes = () => {
             />
           </TabsContent>
         </Tabs>
-      </main>
-    </div>
+      </div>
+    </>
   );
 };
 

@@ -58,7 +58,7 @@ const QuizStats = () => {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="pt-6 text-center">
             <p className="text-3xl font-bold">{attempts.length}</p>
@@ -99,7 +99,7 @@ const QuizStats = () => {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {/* Bar chart - by level */}
         <Card>
           <CardHeader><CardTitle className="text-base">Avg Score by Level</CardTitle></CardHeader>
@@ -120,16 +120,20 @@ const QuizStats = () => {
         <Card>
           <CardHeader><CardTitle className="text-base">Overall Accuracy</CardTitle></CardHeader>
           <CardContent>
+            {/* The picture repeats this sentence, so it is hidden from screen readers. */}
+            <p className="sr-only">{pieData.map(({ name, value }) => `${name}: ${value}`).join(", ")}</p>
+            <div aria-hidden="true">
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
-                <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                <Pie rootTabIndex={-1} data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
                   {pieData.map((_, i) => (
-                    <Cell key={i} fill={i === 0 ? "hsl(142, 76%, 36%)" : "hsl(0, 84%, 60%)"} />
+                    <Cell key={i} fill={i === 0 ? "hsl(var(--success))" : "hsl(var(--destructive))"} />
                   ))}
                 </Pie>
                 <Tooltip />
               </PieChart>
             </ResponsiveContainer>
+            </div>
           </CardContent>
         </Card>
       </div>

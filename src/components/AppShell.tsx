@@ -1,0 +1,148 @@
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import {
+  BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogOut, Menu, User,
+  type LucideIcon,
+} from "lucide-react";
+import { toast } from "sonner";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { supabase } from "@/integrations/supabase/client";
+import { cn } from "@/lib/utils";
+
+type Destination = { to: string; label: string; icon: LucideIcon };
+
+// The first four are also the tabs of the phone bar; the others sit behind "More" there.
+const DESTINATIONS: Destination[] = [
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/timetable", label: "Timetable", icon: CalendarDays },
+  { to: "/exams", label: "Exams", icon: ClipboardList },
+  { to: "/my-subjects", label: "Subjects", icon: BookOpen },
+  { to: "/statistics", label: "Statistics", icon: BarChart3 },
+  { to: "/ai-notes", label: "Notes", icon: FileText },
+  { to: "/quiz", label: "Quiz", icon: ListChecks },
+];
+const PROFILE: Destination = { to: "/profile", label: "Profile", icon: User };
+const PHONE_TABS = 4;
+
+const isCurrent = (to: string, path: string) =>
+  path === to || (to === "/my-subjects" && path.startsWith("/subject/"));
+
+const row = "flex min-h-10 w-full items-center justify-start gap-3 rounded-md px-3 text-base font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring";
+const quiet = "text-sidebar-foreground hover:bg-sidebar-border hover:text-sidebar-accent";
+const current = "bg-sidebar-accent text-sidebar-accent-foreground";
+
+const RowLink = ({ to, label, icon: Icon, onClick }: Destination & { onClick?: () => void }) => {
+  const here = isCurrent(to, useLocation().pathname);
+  return (
+    <Link to={to} onClick={onClick} aria-current={here ? "page" : undefined} className={cn(row, here ? current : quiet)}>
+      <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+      {label}
+    </Link>
+  );
+};
+
+// The frame around every signed-in page (route layout in src/App.tsx): a side panel on wide screens,
+// a bar of tabs at the bottom on smaller ones, and the page between them. A page supplies only its own
+// content, inside an element with the class "page". Loading and failing pages keep this frame, so the
+// student can always go somewhere else.
+const AppShell = () => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const shownPath = useRef(pathname);
+
+  // A new page starts at its top, and keyboard and screen reader users start inside it instead of on
+  // the link they left behind. Not on the first load, where the browser already does the right thing.
+  useEffect(() => {
+    if (shownPath.current === pathname) return;
+    shownPath.current = pathname;
+    window.scrollTo(0, 0);
+    main.current?.focus({ preventScroll: true });
+  }, [pathname]);
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error("Failed to sign out");
+      return;
+    }
+    toast.success("Signed out");
+    navigate("/auth");
+  };
+
+  // Profile, theme and sign-out: at the foot of the side panel, and at the end of "More" on phones.
+  const account = (close?: () => void) => (
+    <>
+      <RowLink {...PROFILE} onClick={close} />
+      <ThemeToggle className={cn(row, quiet)} />
+      <button type="button" onClick={signOut} className={cn(row, quiet)}>
+        <LogOut aria-hidden="true" className="h-5 w-5 shrink-0" />
+        Sign out
+      </button>
+    </>
+  );
+
+  const inMore = [...DESTINATIONS.slice(PHONE_TABS), PROFILE].some(({ to }) => isCurrent(to, pathname));
+  const tab = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring";
+
+  return (
+    <div className="min-h-screen pb-20 lg:pb-0 lg:pl-56 print:p-0">
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
+
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-56 flex-col overflow-y-auto bg-sidebar px-4 py-6 lg:flex">
+        <Link to="/dashboard" className="mb-6 rounded-md px-3 font-display text-2xl font-bold text-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
+          AcePlan
+        </Link>
+        <nav aria-label="Main" className="space-y-1">
+          {DESTINATIONS.map((item) => <RowLink key={item.to} {...item} />)}
+        </nav>
+        <div className="mt-auto space-y-1 border-t border-sidebar-border pt-4">{account()}</div>
+      </aside>
+
+      <main ref={main} id="main" tabIndex={-1} className="focus:outline-none">
+        {/* The key clears a shown error when the student moves to another page. */}
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 gap-1 bg-sidebar p-2 lg:hidden">
+        {DESTINATIONS.slice(0, PHONE_TABS).map(({ to, label, icon: Icon }) => (
+          <Link key={to} to={to} aria-current={isCurrent(to, pathname) ? "page" : undefined} className={cn(tab, isCurrent(to, pathname) ? current : quiet)}>
+            <Icon aria-hidden="true" className="h-5 w-5" />
+            {label}
+          </Link>
+        ))}
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetTrigger className={cn(tab, inMore ? current : quiet)}>
+            <Menu aria-hidden="true" className="h-5 w-5" />
+            More
+          </SheetTrigger>
+          <SheetContent side="bottom" className="border-sidebar-border bg-sidebar text-sidebar-foreground">
+            <SheetHeader className="mb-2 text-left">
+              <SheetTitle className="text-sidebar-accent">More</SheetTitle>
+              <SheetDescription className="sr-only">Other pages, your profile, the theme and signing out</SheetDescription>
+            </SheetHeader>
+            <div className="space-y-1">
+              {DESTINATIONS.slice(PHONE_TABS).map((item) => <RowLink key={item.to} {...item} onClick={() => setMoreOpen(false)} />)}
+              {account(() => setMoreOpen(false))}
+            </div>
+          </SheetContent>
+        </Sheet>
+      </nav>
+    </div>
+  );
+};
+
+export default AppShell;

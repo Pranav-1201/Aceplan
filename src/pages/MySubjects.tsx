@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -30,7 +32,6 @@ import {
 } from "@/components/ui/select";
 import AddSubjectWithDetailsDialog from "@/components/AddSubjectWithDetailsDialog";
 import EditSubjectWithDetailsDialog from "@/components/EditSubjectWithDetailsDialog";
-import AppHeader from "@/components/AppHeader";
 
 interface Subject {
   id: string;
@@ -50,6 +51,7 @@ const SEMESTERS = [
 ];
 
 const MySubjects = () => {
+  usePageTitle("Subjects");
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -162,19 +164,10 @@ const MySubjects = () => {
     return grouped;
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <BookOpen className="h-12 w-12 animate-pulse text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading subjects...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   const SubjectCard = ({ subject }: { subject: Subject }) => (
-    <Card className="hover:shadow-md transition-all">
+    <Card>
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between">
           <div className="flex-1">
@@ -189,7 +182,7 @@ const MySubjects = () => {
             )}
           </div>
           <div className="flex gap-1">
-            <Button
+            <Button aria-label={`Edit ${subject.name}`}
               variant="ghost"
               size="icon"
               onClick={() => setEditingSubject(subject)}
@@ -200,11 +193,12 @@ const MySubjects = () => {
               variant="ghost"
               size="icon"
               onClick={() => handleArchive(subject)}
+              aria-label={`${subject.is_active ? "Archive" : "Restore"} ${subject.name}`}
               title={subject.is_active ? "Archive" : "Restore"}
             >
               {subject.is_active ? <Archive className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
             </Button>
-            <Button
+            <Button aria-label={`Delete ${subject.name}`}
               variant="ghost"
               size="icon"
               onClick={() => setDeletingSubject(subject)}
@@ -248,7 +242,7 @@ const MySubjects = () => {
     }
 
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {subjectList.map(subject => (
           <SubjectCard key={subject.id} subject={subject} />
         ))}
@@ -277,13 +271,13 @@ const MySubjects = () => {
       <div className="space-y-8">
         {sortedSemesters.map(semester => (
           <div key={semester}>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
               <Badge variant="outline">{semester}</Badge>
               <span className="text-muted-foreground text-sm">
                 ({grouped[semester].length} subject{grouped[semester].length !== 1 ? 's' : ''})
               </span>
-            </h3>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            </h2>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {grouped[semester].map(subject => (
                 <SubjectCard key={subject.id} subject={subject} />
               ))}
@@ -295,13 +289,11 @@ const MySubjects = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="my-subjects" />
-
-      <main className="container mx-auto px-4 sm:px-6 py-6 md:py-8 max-w-7xl">
+    <>
+      <div className="page">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold mb-2">Manage Subjects</h2>
+            <h1 className="text-3xl font-bold">Manage Subjects</h1>
             <p className="text-sm sm:text-base text-muted-foreground">
               Add, edit, and organize your subjects by semester
             </p>
@@ -324,7 +316,7 @@ const MySubjects = () => {
             </TabsList>
 
             <Select value={selectedSemester} onValueChange={setSelectedSemester}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger aria-label="Semester" className="w-[180px]">
                 <SelectValue placeholder="Filter by semester" />
               </SelectTrigger>
               <SelectContent>
@@ -344,7 +336,7 @@ const MySubjects = () => {
             {renderGroupedSubjects(getFilteredSubjects(archivedSubjects))}
           </TabsContent>
         </Tabs>
-      </main>
+      </div>
 
       <AddSubjectWithDetailsDialog
         open={showAddDialog}
@@ -377,7 +369,7 @@ const MySubjects = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 };
 

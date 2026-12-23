@@ -1,196 +1,69 @@
-import { useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { BookOpen, Calendar, Clock, FileText, Sparkles } from "lucide-react";
+import { Link } from "react-router-dom";
+import { SampleExamCalendar } from "@/components/SampleExamCalendar";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import heroImage from "@/assets/hero-image.jpg";
+import { Button } from "@/components/ui/button";
+import { usePageTitle } from "@/hooks/usePageTitle";
+
+// Only what the app does today (docs/DECISIONS.md D13). Roadmap F16 extends this page later.
+const FEATURES = [
+  { name: "Timetable", text: "Your week drawn to scale. Add classes by hand or read them from a photo, and print it." },
+  { name: "Exams", text: "Dates, topics and scores for every exam, with the days left until each one." },
+  { name: "Study timer", text: "Start it, pause it, close the tab. Your session is saved as you go." },
+  { name: "Subjects and materials", text: "Notes, files, videos and links, in folders under the subject they belong to." },
+  { name: "Statistics", text: "Where your study time went, by day, by week and by subject." },
+  { name: "Grades", text: "Your average for each semester, and what you need next to reach a target." },
+];
 
 const Index = () => {
-  const navigate = useNavigate();
-
+  usePageTitle(undefined);
   return (
-    <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <nav className="sticky top-0 z-50 backdrop-blur-lg bg-background/80 border-b border-border">
-        <div className="container mx-auto px-4 sm:px-6 py-4 flex justify-between items-center">
-          <div className="flex items-center space-x-2">
-            <Sparkles className="h-6 w-6 text-primary" />
-            <span className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              AcePlan
-            </span>
-          </div>
-          <ThemeToggle />
+    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <header className="flex items-center justify-between gap-2 py-6">
+        <span className="font-display text-2xl font-bold">AcePlan</span>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <ThemeToggle className="flex h-10 items-center gap-2 rounded-md px-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <Button asChild variant="outline">
+            <Link to="/auth">Sign in</Link>
+          </Button>
         </div>
-      </nav>
+      </header>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-accent/10 dark:from-primary/5 dark:to-accent/5" />
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.02]" />
-        
-        <div className="container relative mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-28">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-8 animate-fade-in">
-              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 animate-scale-in">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-primary">Smart Study Management</span>
-              </div>
-              
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-tight">
-                Master Your{" "}
-                <span className="bg-gradient-to-r from-primary via-primary to-accent bg-clip-text text-transparent animate-pulse">
-                  Studies
-                </span>
-                {" "}with AcePlan
-              </h1>
-              
-              <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl">
-                Your all-in-one study management platform. Organize materials, track time, 
-                manage your timetable, and keep your exam dates in one place.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Button
-                  size="lg"
-                  onClick={() => navigate("/auth")}
-                  className="group relative overflow-hidden bg-primary hover:bg-primary/90 text-primary-foreground shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-105"
-                >
-                  <span className="relative z-10">Get Started Free</span>
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary to-accent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={() => navigate("/auth")}
-                  className="border-2 hover:bg-accent/10 hover:border-accent transition-all duration-300 hover:scale-105"
-                >
-                  Sign In
-                </Button>
-              </div>
-
-            </div>
-
-            <div className="relative lg:block animate-fade-in animation-delay-200">
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-3xl blur-3xl animate-pulse" />
-              <img
-                src={heroImage}
-                alt="Study management dashboard showing organized timetable, subjects, and study materials"
-                className="relative rounded-3xl shadow-2xl border border-border/50 hover:scale-[1.02] transition-transform duration-500"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-20 sm:py-28 bg-muted/30">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="text-center mb-16 animate-fade-in">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
-              Everything You Need to{" "}
-              <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                Excel
-              </span>
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              Powerful features designed to help you study smarter, not harder
+      <main>
+        <section className="grid items-end gap-8 py-10 md:py-16 lg:grid-cols-[3fr_2fr]">
+          <h1 className="text-5xl font-bold leading-[0.95] tracking-tight sm:text-7xl lg:text-8xl">Every exam on one calendar.</h1>
+          <div>
+            <p className="mb-6 text-lg text-muted-foreground">
+              AcePlan keeps your timetable, exams, study time and course materials together, so you can see what is
+              coming and what you have already done.
             </p>
+            <Button asChild size="lg">
+              <Link to="/auth?new">Create an account</Link>
+            </Button>
           </div>
+        </section>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
-            {[
-              {
-                icon: BookOpen,
-                title: "Organize Subjects",
-                description: "Keep all your subjects and courses in one organized place with color coding",
-                color: "primary",
-                delay: "0"
-              },
-              {
-                icon: Calendar,
-                title: "Track Exam Dates",
-                description: "Keep every exam and its date in one place, next to the subject it belongs to",
-                color: "accent",
-                delay: "100"
-              },
-              {
-                icon: FileText,
-                title: "Manage Materials",
-                description: "Store notes, PDFs, videos, and links under the subject they belong to",
-                color: "primary",
-                delay: "200"
-              },
-              {
-                icon: Clock,
-                title: "Study Timer",
-                description: "Track your daily study hours, build streaks, and stay consistent",
-                color: "accent",
-                delay: "300"
-              }
-            ].map((feature, index) => (
-              <div
-                key={index}
-                className="group relative bg-card border border-border rounded-2xl p-6 hover:shadow-xl transition-all duration-300 hover:-translate-y-2 animate-fade-in"
-                style={{ animationDelay: `${feature.delay}ms` }}
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-accent/5 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                
-                <div className={`relative inline-flex p-4 rounded-2xl bg-${feature.color}/10 mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                  <feature.icon className={`h-8 w-8 text-${feature.color}`} />
-                </div>
-                
-                <h3 className="relative text-xl font-semibold mb-3">{feature.title}</h3>
-                <p className="relative text-muted-foreground">
-                  {feature.description}
-                </p>
+        <section aria-labelledby="example" className="rounded-lg bg-card p-4 sm:p-7">
+          <h2 id="example" className="mb-1 text-xl font-semibold">Three exams, one calendar</h2>
+          <p className="mb-6 text-sm text-muted-foreground">
+            An example with invented subjects. Each bar is a day; its height is the time studied.
+          </p>
+          <SampleExamCalendar />
+        </section>
+
+        <section aria-labelledby="features" className="py-16 md:py-24">
+          <h2 id="features" className="mb-8 text-3xl font-bold">What it keeps for you</h2>
+          <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURES.map(({ name, text }) => (
+              <div key={name}>
+                <dt className="mb-1 font-display text-xl font-semibold">{name}</dt>
+                <dd className="text-muted-foreground">{text}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      </section>
+          </dl>
+        </section>
+      </main>
 
-      {/* CTA Section */}
-      <section className="py-20 sm:py-28">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-primary to-accent p-12 sm:p-16 text-center animate-fade-in">
-            <div className="absolute inset-0 bg-grid-pattern opacity-10" />
-            
-            <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-              <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white">
-                Ready to Transform Your Study Habits?
-              </h2>
-              <p className="text-lg sm:text-xl text-white/90">
-                Plan your semester, track your study time and keep your exams in view with AcePlan
-              </p>
-              <Button
-                size="lg"
-                onClick={() => navigate("/auth")}
-                className="bg-white text-primary hover:bg-white/90 shadow-2xl hover:scale-105 transition-all duration-300 mt-4"
-              >
-                Start Your Journey
-              </Button>
-            </div>
-
-            {/* Decorative elements */}
-            <div className="absolute top-10 right-10 h-20 w-20 rounded-full bg-white/10 blur-xl animate-pulse" />
-            <div className="absolute bottom-10 left-10 h-32 w-32 rounded-full bg-white/10 blur-xl animate-pulse animation-delay-500" />
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-border bg-muted/30 py-8">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
-            <div className="flex items-center space-x-2">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <span className="font-semibold">AcePlan</span>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              © {new Date().getFullYear()} AcePlan
-            </p>
-          </div>
-        </div>
-      </footer>
+      <footer className="border-t py-8 text-sm text-muted-foreground">© {new Date().getFullYear()} AcePlan</footer>
     </div>
   );
 };

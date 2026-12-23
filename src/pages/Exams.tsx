@@ -1,6 +1,9 @@
+import { ExamCalendarCard } from "@/components/ExamCalendarCard";
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { subjectColor } from "@/lib/subjectColors";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { daysUntil as calendarDaysUntil, parseLocalDate, todayLocal } from "@/lib/localDate";
@@ -18,13 +21,9 @@ import {
 import { format } from "date-fns";
 import AddExamDialog from "@/components/AddExamDialog";
 import EditExamDialog from "@/components/EditExamDialog";
-import AppHeader from "@/components/AppHeader";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from "recharts";
+
+// The chart library is large, so it loads only when the Statistics tab is opened.
+const ExamCharts = lazy(() => import("@/components/ExamCharts"));
 
 interface Exam {
   id: string;
@@ -59,6 +58,7 @@ interface SemesterGPA {
 }
 
 const Exams = () => {
+  usePageTitle("Exams");
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -607,23 +607,7 @@ const Exams = () => {
   const scoreTrend = getScoreTrend();
   const gpaTrend = getGPATrend();
 
-  const chartConfig = {
-    score: { label: "Score", color: "hsl(var(--primary))" },
-    average: { label: "Average", color: "hsl(var(--primary))" },
-    gpa: { label: "GPA", color: "hsl(var(--primary))" },
-    cgpa: { label: "CGPA", color: "hsl(var(--chart-2))" },
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <ClipboardList className="h-12 w-12 animate-pulse text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading your exams...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   const renderExamCard = (exam: Exam, isPast: boolean) => {
     const daysUntil = calendarDaysUntil(exam.exam_date);
@@ -648,7 +632,7 @@ const Exams = () => {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button
+            <Button aria-label={`Edit ${exam.title}`}
               variant="ghost"
               size="sm"
               onClick={() => {
@@ -696,16 +680,13 @@ const Exams = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="exams" />
-
-      <main className="container mx-auto px-4 sm:px-6 py-6 md:py-8">
+    <>
+      <div className="page">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
-              <ClipboardList className="h-7 w-7" />
+            <h1 className="text-3xl font-bold">
               Exams
-            </h2>
+            </h1>
             <p className="text-sm sm:text-base text-muted-foreground">
               Track all your exams, scores, and performance
             </p>
@@ -716,8 +697,10 @@ const Exams = () => {
           </Button>
         </div>
 
+        {upcomingExams.length > 0 && <ExamCalendarCard exams={upcomingExams} />}
+
         <Tabs defaultValue="all" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="all">All Exams</TabsTrigger>
             <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
             <TabsTrigger value="past">Past</TabsTrigger>
@@ -729,7 +712,7 @@ const Exams = () => {
             <div className="flex items-center gap-2">
               <Label className="text-sm text-muted-foreground">Filter by:</Label>
               <Select value={semesterFilter} onValueChange={setSemesterFilter}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger aria-label="Semester" className="w-[180px]">
                   <SelectValue placeholder="All semesters" />
                 </SelectTrigger>
                 <SelectContent>
@@ -747,7 +730,7 @@ const Exams = () => {
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-12">
                   <ClipboardList className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No exams yet</h3>
+                  <h2 className="text-lg font-semibold mb-2">No exams yet</h2>
                   <p className="text-muted-foreground mb-4">Add your first exam to start tracking</p>
                   <Button onClick={() => setShowAddDialog(true)}>
                     <Plus className="h-4 w-4 mr-2" />
@@ -756,7 +739,7 @@ const Exams = () => {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {filterBySemester(exams).map(exam => renderExamCard(exam, exam.exam_date < today))}
               </div>
             )}
@@ -767,12 +750,12 @@ const Exams = () => {
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-12">
                   <Calendar className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No upcoming exams</h3>
+                  <h2 className="text-lg font-semibold mb-2">No upcoming exams</h2>
                   <p className="text-muted-foreground">You're all caught up!</p>
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {filterBySemester(upcomingExams).map(exam => renderExamCard(exam, false))}
               </div>
             )}
@@ -783,12 +766,12 @@ const Exams = () => {
               <Card>
                 <CardContent className="flex flex-col items-center justify-center py-12">
                   <ClipboardList className="h-12 w-12 text-muted-foreground mb-4" />
-                  <h3 className="text-lg font-semibold mb-2">No past exams</h3>
+                  <h2 className="text-lg font-semibold mb-2">No past exams</h2>
                   <p className="text-muted-foreground">Your exam history will appear here</p>
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {filterBySemester(pastExams).map(exam => renderExamCard(exam, true))}
               </div>
             )}
@@ -796,7 +779,7 @@ const Exams = () => {
 
           <TabsContent value="statistics" className="space-y-6">
             {/* Summary Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Card>
                 <CardHeader className="pb-2">
                   <CardDescription>Average Score</CardDescription>
@@ -835,143 +818,9 @@ const Exams = () => {
               </Card>
             </div>
 
-            {/* Charts in 2x2 grid */}
-            <div className="grid gap-6 lg:grid-cols-2">
-              {/* GPA Trend - always shown */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">GPA Trend</CardTitle>
-                  <CardDescription>Semester GPA & cumulative CGPA</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {gpaTrend.length > 0 ? (
-                    <ChartContainer config={chartConfig} className="h-[250px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={gpaTrend}>
-                          <XAxis dataKey="semester" fontSize={12} />
-                          <YAxis domain={[0, 10]} fontSize={12} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Line 
-                            type="monotone" 
-                            dataKey="gpa" 
-                            stroke="hsl(var(--primary))" 
-                            strokeWidth={2}
-                            dot={{ fill: "hsl(var(--primary))", r: 3 }}
-                            name="GPA"
-                          />
-                          <Line 
-                            type="monotone" 
-                            dataKey="cgpa" 
-                            stroke="hsl(var(--chart-2))" 
-                            strokeWidth={2}
-                            strokeDasharray="5 5"
-                            dot={{ fill: "hsl(var(--chart-2))", r: 3 }}
-                            name="CGPA"
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                  ) : (
-                    <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                      No GPA data available
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Subject-wise Performance */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">Subject-wise Performance</CardTitle>
-                  <CardDescription>Average score per subject</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {subjectStats.length === 0 ? (
-                    <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                      No scored exams to analyze
-                    </div>
-                  ) : (
-                    <ChartContainer config={chartConfig} className="h-[250px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={subjectStats} layout="vertical">
-                          <XAxis type="number" domain={[0, 100]} />
-                          <YAxis type="category" dataKey="name" width={100} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Bar dataKey="average" radius={[0, 4, 4, 0]}>
-                            {subjectStats.map((entry, index) => (
-                              <Cell key={index} fill={subjectColor(entry.color)} />
-                            ))}
-                          </Bar>
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Semester-wise Performance - always shown */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">Semester-wise Performance</CardTitle>
-                  <CardDescription>Average score per semester</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {semesterStats.length === 0 ? (
-                    <div className="h-[250px] flex items-center justify-center text-muted-foreground text-center">
-                      <div>
-                        <p className="mb-2">No semester data available</p>
-                        <p className="text-sm">
-                          Tip: Add subjects with semesters
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    <ChartContainer config={chartConfig} className="h-[250px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={semesterStats}>
-                          <XAxis dataKey="semester" fontSize={12} />
-                          <YAxis domain={[0, 100]} fontSize={12} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Bar dataKey="average" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Score Trend */}
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">Score Trend</CardTitle>
-                  <CardDescription>Your exam performance over time</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {scoreTrend.length > 1 ? (
-                    <ChartContainer config={chartConfig} className="h-[250px]">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart data={scoreTrend}>
-                          <XAxis dataKey="date" fontSize={12} />
-                          <YAxis domain={[0, 100]} fontSize={12} />
-                          <ChartTooltip content={<ChartTooltipContent />} />
-                          <Line 
-                            type="monotone" 
-                            dataKey="score" 
-                            stroke="hsl(var(--primary))" 
-                            strokeWidth={2}
-                            dot={{ fill: "hsl(var(--primary))", r: 3 }}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </ChartContainer>
-                  ) : (
-                    <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-                      Need at least 2 scored exams
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+            <Suspense fallback={<PageSkeleton />}>
+              <ExamCharts {...{ gpaTrend, subjectStats, semesterStats, scoreTrend }} />
+            </Suspense>
 
             {/* Subject breakdown table */}
             {subjectStats.length > 0 && (
@@ -981,7 +830,7 @@ const Exams = () => {
                   <CardDescription>Detailed performance by subject</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="overflow-x-auto">
+                  <div className="overflow-x-auto" role="region" aria-label="Results by subject" tabIndex={0}>
                     <table className="w-full">
                       <thead>
                         <tr className="border-b">
@@ -1027,7 +876,7 @@ const Exams = () => {
             {/* GPA & CGPA Section */}
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <CardTitle className="flex items-center gap-2">
                       <GraduationCap className="h-5 w-5" />
@@ -1053,7 +902,7 @@ const Exams = () => {
                   {showAddSemester && (
                     <div className="border rounded-lg p-4 bg-accent/30 space-y-4">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-medium">Add New Semester</h4>
+                        <h3 className="font-medium">Add New Semester</h3>
                         <Button 
                           variant="ghost" 
                           size="sm"
@@ -1141,6 +990,7 @@ const Exams = () => {
                           </div>
                           <div className="flex items-center gap-2 w-full sm:w-auto">
                             <Input
+                              aria-label="Your CGPA"
                               type="number"
                               step="0.01"
                               min="0"
@@ -1177,7 +1027,7 @@ const Exams = () => {
                       </div>
 
                       {/* Semester GPA Table */}
-                      <div className="overflow-x-auto">
+                      <div className="overflow-x-auto" role="region" aria-label="Grades by semester" tabIndex={0}>
                         <table className="w-full">
                           <thead>
                             <tr className="border-b">
@@ -1200,6 +1050,7 @@ const Exams = () => {
                                   <td className="text-center py-3 px-4">
                                     {isEditing ? (
                                       <Input
+                                        aria-label={`GPA for ${semester}`}
                                         type="number"
                                         step="0.01"
                                         min="0"
@@ -1221,6 +1072,7 @@ const Exams = () => {
                                   <td className="text-center py-3 px-4">
                                     {isEditing ? (
                                       <Input
+                                        aria-label={`Credits for ${semester}`}
                                         type="number"
                                         min="0"
                                         value={gpaInputs[semester]?.credits || ""}
@@ -1252,7 +1104,7 @@ const Exams = () => {
                                         Save
                                       </Button>
                                     ) : (
-                                      <Button
+                                      <Button aria-label={`Edit ${semester}`}
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setEditingGPA(semester)}
@@ -1287,7 +1139,7 @@ const Exams = () => {
                 <CardDescription>Calculate the GPA you need to achieve your target CGPA</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="space-y-2">
                     <Label htmlFor="target-cgpa">Target CGPA</Label>
                     <Input
@@ -1360,7 +1212,7 @@ const Exams = () => {
             </Card>
           </TabsContent>
         </Tabs>
-      </main>
+      </div>
 
       <AddExamDialog
         open={showAddDialog}
@@ -1378,7 +1230,7 @@ const Exams = () => {
           onSuccess={fetchData}
         />
       )}
-    </div>
+    </>
   );
 };
 

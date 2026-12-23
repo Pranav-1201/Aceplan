@@ -55,11 +55,13 @@ export async function signInByForm(page: Page, email: string, password: string) 
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
 }
 
-// The last button in the header. Found by position because it has no name on small screens yet
-// (known fault, roadmap Phase 3). Pressed with the keyboard because the header is wider than a phone
-// screen and a tap lands on the button beside it. Phase 3 must turn this back into a click.
+// In the sidebar on a desktop, behind "More" on a phone.
 export async function signOut(page: Page) {
-  await page.locator("header button:visible").last().press("Enter");
+  const more = page.getByRole("button", { name: "More" });
+  const direct = page.getByRole("button", { name: "Sign out" });
+  await expect(more.or(direct).first()).toBeVisible();
+  if (await more.isVisible()) await more.click();
+  await direct.click();
   await expect(page).toHaveURL(/\/auth$/);
 }
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { PASSWORD, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
 
 // Roadmap Q6: what a student actually does, on a phone and on a desktop, against a real Supabase.
@@ -94,8 +94,7 @@ test("add a class to the timetable", async ({ page }) => {
   await student.client.from("subjects").insert({ user_id: student.id, name: "Optics" }).throwOnError();
   await signInQuietly(page, student);
   await page.goto("/timetable");
-  // Found by its icon: the button has no name on small screens yet (known fault).
-  await page.locator("button:visible:has(svg.lucide-plus)").first().click();
+  await page.getByRole("button", { name: "Add a class" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator("#subject").click();
   await page.getByRole("option", { name: "Optics" }).click();
@@ -107,7 +106,12 @@ test("add a class to the timetable", async ({ page }) => {
   await expect(page.getByText("Period added successfully")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("cell", { name: /Optics/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Optics/ })).toBeVisible();
+
+  // Printing shows the timetable without the app around it.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("button", { name: /Optics/ })).toBeVisible();
+  await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
 test("run the study timer through a pause and a reload", async ({ page }) => {
@@ -132,4 +136,71 @@ test("run the study timer through a pause and a reload", async ({ page }) => {
   expect(data).toHaveLength(1);
   expect(data![0].status).toBe("completed");
   expect(data![0].duration).toBeGreaterThanOrEqual(2);
+});
+
+test("delete an exam, then undo it", async ({ page }) => {
+  const student = await createStudent();
+  const { data: subject } = await student.client
+    .from("subjects").insert({ user_id: student.id, name: "Optics" }).select("id").single().throwOnError();
+  const { data: exam } = await student.client
+    .from("exams").insert({ user_id: student.id, title: "Final Exam", exam_date: "2030-05-15" }).select("id").single().throwOnError();
+  await student.client.from("exam_subjects").insert({ exam_id: exam!.id, subject_id: subject!.id, topics: "Lenses" }).throwOnError();
+  await signInQuietly(page, student);
+  await page.goto("/exams");
+  await page.getByRole("button", { name: "Edit Final Exam" }).first().click();
+  await page.getByRole("button", { name: "Delete Exam" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Exam deleted")).toBeVisible();
+  await expect(page.getByText("Final Exam")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Restored")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Final Exam").first()).toBeVisible();
+  const { data: links } = await student.client.from("exam_subjects").select("topics").eq("exam_id", exam!.id).throwOnError();
+  expect(links).toEqual([{ topics: "Lenses" }]);
+});
+
+// Roadmap F12: the main path works without a mouse. Tab is pressed until the wanted control has focus,
+// so the test also fails when something cannot be reached at all.
+test("sign in, add a subject and open the timetable with the keyboard only", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones have no Tab key");
+  const { email } = await createStudent();
+  const tabTo = async (target: Locator) => {
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press("Tab");
+      if (await target.evaluate((element) => element === document.activeElement)) return;
+    }
+    throw new Error(`Tab never reached ${target}`);
+  };
+  await page.goto("/auth");
+  await tabTo(page.locator("#signin-email"));
+  await page.keyboard.type(email);
+  await tabTo(page.locator("#signin-password"));
+  await page.keyboard.type(PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
+
+  await tabTo(page.getByRole("button", { name: "Add Subject" }).first());
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  if (!(await dialog.getByLabel("Subject Name").evaluate((element) => element === document.activeElement))) {
+    await tabTo(dialog.getByLabel("Subject Name"));
+  }
+  await page.keyboard.type("Thermodynamics");
+  await tabTo(dialog.getByRole("combobox"));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await tabTo(dialog.getByRole("button", { name: "Add Subject" }));
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Subject added successfully!")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("Thermodynamics").first()).toBeVisible();
+  await tabTo(page.getByRole("link", { name: "Timetable", exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/timetable$/);
+  await expect(page.locator("main")).toBeFocused();
 });

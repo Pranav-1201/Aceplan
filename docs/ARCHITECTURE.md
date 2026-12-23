@@ -55,7 +55,8 @@ edit an existing one, add a new file).
 
 ## Quality gates (CI, `.github/workflows/ci.yml`)
 lint, typecheck, unit tests, build, and a from-scratch replay of every migration against a
-stubbed Supabase schema (`supabase/ci/`).
+stubbed Supabase schema (`supabase/ci/`) with an isolation test; and browser tests of
+student journeys and every page against a temporary real Supabase (`e2e/`).
 
 ## Known gaps (tracked, not hidden)
 See `docs/HANDOVER.md` and the private audit roadmap. Deployment target chosen: static

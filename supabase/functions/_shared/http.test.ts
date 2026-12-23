@@ -9,6 +9,7 @@ import {
   parseAllowedOrigins,
   parseImageType,
   parseLimit,
+  publicApiKey,
 } from "./http";
 
 describe("bearerToken", () => {
@@ -128,5 +129,23 @@ describe("jsonResponse", () => {
     expect(res.headers.get("Content-Type")).toBe("application/json");
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://a.app");
     expect(await res.json()).toEqual({ error: GENERIC_ERROR });
+  });
+});
+
+describe("publicApiKey", () => {
+  it("prefers the new publishable key over the old anon key", () => {
+    expect(publicApiKey('{"other":"x","default":"sb_publishable_1"}', "old")).toBe("sb_publishable_1");
+  });
+
+  it.each([undefined, "", "not json", "null", "{}", '{"default":""}', '{"default":5}'])(
+    "falls back to the anon key when the new keys are %j",
+    (raw) => {
+      expect(publicApiKey(raw, "old")).toBe("old");
+    },
+  );
+
+  it("returns null when there is no key at all", () => {
+    expect(publicApiKey(undefined, undefined)).toBeNull();
+    expect(publicApiKey("{}", "")).toBeNull();
   });
 });

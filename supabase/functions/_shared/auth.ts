@@ -1,11 +1,11 @@
 // Deno-only helper for the edge functions that spend money (AI). It proves the caller is a
-// real signed-in user. A valid JWT alone is not enough: the public anon key is itself a valid
-// JWT, so it must be rejected here. The pure parts live in ./http.ts and are unit tested.
+// real signed-in user. A valid JWT alone is not enough: the older public anon key is itself a
+// valid JWT, so it must be rejected here. The pure parts live in ./http.ts and are unit tested.
 // Pinned to an exact version (finding S14): "@2" floats, so a new release could change behaviour
 // with no change in this repository. Keep it equal to the version in package-lock.json; the
 // wiring test (../functions.wiring.test.ts) fails if they differ. Resolves on esm.sh (checked).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.78.0";
-import { bearerToken } from "./http.ts";
+import { bearerToken, publicApiKey } from "./http.ts";
 
 export type SignedInUser = {
   user: { id: string; email?: string };
@@ -19,7 +19,10 @@ export async function requireUser(req: Request): Promise<SignedInUser | null> {
   const token = bearerToken(req.headers.get("Authorization"));
   if (!token) return null;
 
-  const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const apiKey = publicApiKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"), Deno.env.get("SUPABASE_ANON_KEY"));
+  if (!apiKey) throw new Error("No public Supabase key is available to this function");
+
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, apiKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false },
   });

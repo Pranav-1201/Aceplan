@@ -1,8 +1,20 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-11-18, model claude-sonnet-5-5 (Phase 1 started). The section after this
-line is new; the 2026-11-13 section and everything below it are unchanged from earlier sessions.
+Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
+
+## Session of 2026-12-23: B7, private file storage
+- Pushed the five commits that were waiting (B15, B13, B17, B22, B23). CI on pull request 2: `checks`,
+  `audit` and `db` pass, so the B15 migration has now run on real Postgres 15; `lint` red as known.
+- B7 is done in code: resumes, certificates and materials are private and open through links that
+  expire; profile pictures have their own public bucket (D20). Suite 207 passed in 17 files;
+  `replay.sh` passes on Postgres 15 in Docker. Not tried live.
+- Next: B18 (password policy), the last Phase 1 item; it was missing from this file's list. Then
+  Phase 2 (end-to-end, layout, accessibility and isolation checks). Phase 0 (the live project) is
+  still the biggest blocker and needs the owner.
+- Watch out for: Docker works on this machine, so run `supabase/ci/replay.sh` in a `postgres:15`
+  container instead of PGlite. Memory is tight (about 1 GB free with Chrome and Docker open): cap
+  test workers with `npx vitest run --maxWorkers=3`.
 
 ## Session of 2026-11-17 to 18: Phase 1 (truth and safety) started
 Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commits, trace in
@@ -29,13 +41,11 @@ Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commi
   Suite: 132 passed in 11 files; typecheck clean; migrations replay on PGlite. Details and the
   planted-bug results are in the trace file; the decision is D15.
 
-Next, in this order: B7 (private storage split); reproduce C9 and C10 on the
-live project when one exists. Phase 2 (CI layout, accessibility and contrast checks, a cross-user
+Next (B7 since done, see the top): reproduce C9 and C10 on the live project when one exists. Phase 2 (CI layout, accessibility and contrast checks, a cross-user
 isolation test) can run beside these.
 
 Watch out for:
-- B15 changed the database. CI's real Postgres 15 `replay.sh` has not run it yet (only PGlite
-  here), and `types.ts` was hand-edited for two columns: regenerate it in Phase 0. Old
+- B15 changed the database (it passed CI's Postgres 15 on 2026-12-23), and `types.ts` was hand-edited for two columns: regenerate it in Phase 0. Old
   "[IN PROGRESS]" backup rows become `abandoned` (kept, not counted), not `paused` as first
   discussed; see D15 for why.
 - Never run a bare `npm audit fix`. It bumped dev-only rollup to 4.68.5, and Windows Application
@@ -138,7 +148,7 @@ Follow-ups Phase B leaves open:
   separate cleanup.
 - Public storage (avatars, resumes and certificates share one public bucket): the owner decided on
   2026-09-30 to split it NOW (avatars public; resumes and certificates private, opened by
-  short-lived links). NOT done yet; it is the next code task (D12).
+  short-lived links). Done in code on 2026-12-23 (B7, D20).
 - Live checks once a project exists: anon-key request to an AI function gets 401, signed-in works,
   the 51st call in a day gets 429, Google sign-in returns to `/dashboard`.
 
@@ -192,7 +202,7 @@ Groq free limits, the Supabase inactivity-pause threshold, host build settings. 
 deployed, no rollback or restore drill has been done, and no alerting exists.
 
 ## Next
-Code work the owner has approved, in this order (D12): 1) the private-storage split, 2) PDF and Word
+Code work the owner has approved, in this order (D12): 1) the private-storage split (done 2026-12-23), 2) PDF and Word
 reading for AI notes (two new dependencies; record their names in DECISIONS.md), 3) the `any` fixes,
 last and only once a live project exists so they can be tried. Everything else waits on the owner's
 accounts (see "Blocked on the owner"). The detailed audit roadmap and the plans are kept privately

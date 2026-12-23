@@ -64,4 +64,5 @@ put secrets in the repo. Before sharing the app publicly, complete the security 
 project roadmap.
 
 ## 5. Storage
-The `study-materials` bucket is created by the migrations.
+The migrations create both buckets: `study-materials` (private) and `avatars` (public). Check in the
+dashboard that `avatars` is the only one marked Public.

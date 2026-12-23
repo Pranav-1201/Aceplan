@@ -144,6 +144,25 @@ Not verified: `Deno.serve` and the pinned import under the real Supabase runtime
 project); that Groq's model accepts PNG and WebP; the friendly 400 message (the client shows a
 generic error, see D19).
 
+## B7: personal files are private (done in code; not tried live)
+Found: finding S6, approved as D12. Resumes and certificates shared one public bucket with avatars.
+Done: migration `20261223000000_private_file_storage.sql` (private `study-materials`, new public
+`avatars` bucket with own-folder policies, old URLs converted to paths); `src/lib/privateFiles.ts`
+(`openPrivateFile`); `Profile.tsx`, `AddCertificateDialog.tsx`, `CertificateCard.tsx` and
+`MaterialCard.tsx` use it. CI: `96_private_storage_test.sql` with its seed, grants in the stubs, and
+a standing check in `99_assert.sql` that `avatars` is the only public bucket. Decision record: D20.
+Verified (same session): 4 of the first 12 new tests failed on the old code (the other 8 cover the
+new helper, the file scan's own sanity check and an unchanged case); then `npx vitest run` 207 passed
+in 17 files (16 new); typecheck exit 0; build exit 0, 3579 modules; lint 103 problems, unchanged. The
+real `replay.sh` ran on Postgres 15 in Docker, the image CI uses: 18 migrations, `private storage
+checks passed`, exit 0. The storage checks run as the real roles and pair every refusal with the same
+action succeeding for the owner.
+Planted bugs, one per run: SQL 19 of 19 caught. Client 20 of 20 caught after five survivors were
+closed; the important one was a resume sent to the public bucket, which no test noticed until the
+profile page got its own test file.
+Not verified: a real upload, a real signed link and a real browser tab (no live project); that
+Supabase refuses the old public URL (added to the live checks in `docs/TEST_CHECKLIST.md`).
+
 ## Open items
-B7 (storage split) remains. B13, B15, B17, B22 and B23 are done in code and wait for a live project.
-A pull request is needed for CI to run on this branch.
+B18 remains. B7, B13, B15, B17, B22 and B23 are done in code and wait for a live project.
+CI runs on this branch through pull request 2.

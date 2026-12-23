@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Trash2, Edit2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { MATERIAL_LINK_SECONDS, openPrivateFile } from "@/lib/privateFiles";
 import { toast } from "sonner";
 import EditMaterialDialog from "./EditMaterialDialog";
 import {
@@ -82,15 +83,9 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
     }
   };
 
-  const handleViewFile = async () => {
+  const handleViewFile = () => {
     if (material.url) {
-      const { data } = await supabase.storage
-        .from('study-materials')
-        .createSignedUrl(material.url, 3600);
-      
-      if (data?.signedUrl) {
-        window.open(data.signedUrl, "_blank");
-      }
+      openPrivateFile(material.url, MATERIAL_LINK_SECONDS);
     }
   };
 

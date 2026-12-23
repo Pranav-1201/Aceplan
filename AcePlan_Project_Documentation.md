@@ -723,7 +723,7 @@ Built on **shadcn/ui** (Radix UI primitives):
 ### Backend 
 - **Database:** PostgreSQL with connection pooling
 - **Auth:** Built-in email/password + OAuth providers
-- **Storage:** `study-materials` bucket (public) for avatars, PDFs, resumes, certificates
+- **Storage:** `study-materials` bucket (private) for PDFs, resumes, certificates; `avatars` bucket (public) for profile pictures
 - **Edge Functions:** Deno-based serverless functions, auto-deployed on code change
 - **Secrets:** `RESEND_API_KEY`, `GROQ_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` managed securely
 
@@ -820,7 +820,7 @@ Profile page reads synced CGPA value
 | Chart Library | Recharts |
 | State Management | TanStack React Query + React useState |
 | Total Pages | 9 (+ NotFound) |
-| Storage Buckets | 1 (study-materials) |
+| Storage Buckets | 2 (study-materials, avatars) |
 
 ---
 

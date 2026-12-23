@@ -263,3 +263,23 @@ Recorded by claude-sonnet-5-5, 2026-11-18.
   friendly "Please upload a JPEG, PNG or WebP image." text is not shown. The narrowed file picker
   makes this rare; passing the response body through is a small later improvement.
 Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D20: Personal files are private; only profile pictures are public (roadmap B7, carries out D12)
+- `study-materials` is now a private bucket and holds study materials, resumes and certificates.
+  Profile pictures move to a new bucket, `avatars`, which anyone can read by URL. It accepts
+  only a JPEG up to 2 MB, and each student can write one file there, `avatar.jpg` in their own folder. Migration `20261223000000_private_file_storage.sql`.
+- Why one private bucket and not three: the own-folder policies already on `study-materials` cover
+  resumes and certificates where they are, so no file path changes and there are fewer rules to keep right.
+- `profiles.resume_url` and `certificates.file_url` now hold a path inside the private bucket, not a
+  URL, as `study_materials.url` always has. The names stay because renaming them would touch
+  `types.ts` and every reader for no gain; a column comment in the database says what they hold.
+- Links are made at the click by `openPrivateFile` (`src/lib/privateFiles.ts`) and last 5 minutes for
+  documents, 1 hour for study materials (a video keeps requesting its link while it plays). Anyone
+  holding a link can use it until it expires; that is how signed links work.
+- The helper opens the empty tab before it asks for the link, because browsers block a tab opened
+  after a wait. A blocked tab and a failed link both show a message; the material card used to fail silently.
+- Old public URLs in the two columns are converted to paths. An old picture cannot be moved between
+  buckets by SQL, so its URL is cleared and the student uploads it again. Real use so far: none.
+- Guard: the database checks fail if any bucket other than `avatars` is public.
+- Follow-ups: B20, B21.
+Recorded by claude-opus-5-6, 2026-12-23.

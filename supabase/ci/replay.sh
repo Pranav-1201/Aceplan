@@ -21,6 +21,9 @@ for migration in "$supabase_dir"/migrations/*.sql; do
   psql -v ON_ERROR_STOP=1 -q -f "$migration"
 done
 
+echo "running private storage checks"
+psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/96_private_storage_test.sql"
+
 echo "running session status checks"
 psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/97_session_status_test.sql"
 

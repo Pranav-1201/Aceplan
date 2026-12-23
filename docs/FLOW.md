@@ -52,6 +52,9 @@ Keeps the running timer in `localStorage` under `activeTimer`, saves progress to
 study per user per day.
 
 ## Files
-Materials upload to the `study-materials` bucket and are viewed with 1-hour signed URLs
-(`MaterialCard.tsx`). Avatars, resumes and certificates use public URLs
-(`Profile.tsx`, `AddCertificateDialog.tsx`).
+Materials, resumes and certificates upload to the private `study-materials` bucket, and the database
+stores only the path (`AddMaterialDialog.tsx`, `Profile.tsx`, `AddCertificateDialog.tsx`). Opening
+one goes through `openPrivateFile` in `src/lib/privateFiles.ts`: it opens an empty tab, asks for a
+link that expires (5 minutes, or 1 hour for materials) and sends the tab there. Avatars upload to the
+public `avatars` bucket and are shown by plain URL. The first folder of every path is the user id,
+which is what the storage policies check. See D20.

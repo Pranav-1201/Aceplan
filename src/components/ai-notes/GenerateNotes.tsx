@@ -257,7 +257,7 @@ const GenerateNotes = ({
         title.trim() || `AI Notes - ${new Date().toLocaleDateString()}`;
       const htmlContent = renderMarkdown(fullContent);
 
-      const { data: note, error } = (await (supabase as any)
+      const { data: note, error } = await supabase
         .from("ai_notes")
         .insert({
           user_id: user.id,
@@ -267,7 +267,7 @@ const GenerateNotes = ({
           refinement_history: [],
         })
         .select()
-        .single()) as { data: any; error: any };
+        .single();
 
       if (error) throw error;
       toast.success("Notes generated and saved!");

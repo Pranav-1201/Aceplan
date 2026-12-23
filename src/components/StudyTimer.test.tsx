@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -89,8 +90,14 @@ vi.mock("@/lib/badgeUtils", () => ({ checkStudySessionBadges: h.badges }));
 vi.mock("sonner", () => ({ toast: h.toast }));
 
 // Radix Select needs pointer APIs jsdom lacks; a native <select> keeps the test about the timer.
+type SelectProps = {
+  value?: string;
+  onValueChange?: (value: string) => void;
+  disabled?: boolean;
+  children?: ReactNode;
+};
 vi.mock("@/components/ui/select", () => ({
-  Select: ({ value, onValueChange, disabled, children }: any) => (
+  Select: ({ value, onValueChange, disabled, children }: SelectProps) => (
     <select aria-label="subject" value={value} disabled={disabled} onChange={(e) => onValueChange(e.target.value)}>
       <option value="" />
       {children}
@@ -98,8 +105,8 @@ vi.mock("@/components/ui/select", () => ({
   ),
   SelectTrigger: () => null,
   SelectValue: () => null,
-  SelectContent: ({ children }: any) => <>{children}</>,
-  SelectItem: ({ value, children }: any) => <option value={value}>{children}</option>,
+  SelectContent: ({ children }: SelectProps) => <>{children}</>,
+  SelectItem: ({ value, children }: SelectProps) => <option value={value}>{children}</option>,
 }));
 
 import StudyTimer from "@/components/StudyTimer";

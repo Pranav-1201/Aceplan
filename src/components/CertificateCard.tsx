@@ -35,7 +35,7 @@ export const CertificateCard = ({ certificate, onDelete }: CertificateCardProps)
 
       toast.success("Certificate deleted successfully");
       onDelete();
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to delete certificate");
     }
   };

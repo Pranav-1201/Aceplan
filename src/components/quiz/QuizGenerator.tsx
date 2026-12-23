@@ -40,29 +40,45 @@ interface AINote {
   content: string | null;
 }
 
-interface MCQ {
+type MCQ = {
   id: number;
   question: string;
   options: string[];
   correctAnswer: string;
   explanation: string;
-}
+};
 
-interface SubjectiveQ {
+type SubjectiveQ = {
   id: number;
   question: string;
   expectedAnswer: string;
   keywords: string[];
   maxMarks: number;
-}
+};
 
-interface GradingResult {
-  mcqResults: any[];
-  subjectiveResults: any[];
+// What the grade-ai-quiz function returns for one question. Written with `type`, not `interface`,
+// because only a type alias can be saved to a JSON column without a cast.
+type QuestionResult = {
+  question: string;
+  userAnswer?: string;
+  correctAnswer?: string;
+  expectedAnswer?: string;
+  isCorrect?: boolean;
+  explanation?: string;
+  feedback?: string;
+  keywordsMatched?: string[];
+  keywordsMissed?: string[];
+  marks: number;
+  maxMarks: number;
+};
+
+type GradingResult = {
+  mcqResults: QuestionResult[];
+  subjectiveResults: QuestionResult[];
   totalMarks: number;
   obtainedMarks: number;
   percentage: number;
-}
+};
 
 const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
   const [step, setStep] = useState(1);
@@ -220,7 +236,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
       // Save to DB
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await (supabase as any).from("quiz_attempts").insert({
+        await supabase.from("quiz_attempts").insert({
           user_id: user.id,
           quiz_level: quizLevel,
           source_material_reference: sourceType,
@@ -375,7 +391,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
             <CardDescription>Choose the difficulty and length of your quiz</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <RadioGroup value={quizLevel} onValueChange={(v) => setQuizLevel(v as any)} className="space-y-3">
+            <RadioGroup value={quizLevel} onValueChange={(v) => setQuizLevel(v as typeof quizLevel)} className="space-y-3">
               {[
                 { value: "quick", label: "🟢 Quick", desc: "10 MCQ questions • Fast review" },
                 { value: "detailed", label: "🟡 Detailed", desc: "15 MCQs + 5 Subjective • Thorough test" },
@@ -497,7 +513,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
           </Card>
 
           {/* MCQ Results */}
-          {results.mcqResults.map((r: any, i: number) => (
+          {results.mcqResults.map((r, i) => (
             <Card key={`mcq-r-${i}`} className={r.isCorrect ? "border-green-500/30" : "border-red-500/30"}>
               <CardHeader className="pb-2">
                 <div className="flex items-start gap-2">
@@ -517,7 +533,7 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
           ))}
 
           {/* Subjective Results */}
-          {results.subjectiveResults.map((r: any, i: number) => (
+          {results.subjectiveResults.map((r, i) => (
             <Card key={`sub-r-${i}`} className={r.marks === 2 ? "border-green-500/30" : r.marks === 1 ? "border-yellow-500/30" : "border-red-500/30"}>
               <CardHeader className="pb-2">
                 <div className="flex items-start gap-2">

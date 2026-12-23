@@ -115,20 +115,21 @@ const RefinementDialog = ({
       }
 
       // Store previous version in refinement_history
-      const { data: noteData } = (await (supabase as any)
+      const { data: noteData } = await supabase
         .from("ai_notes")
         .select("refinement_history, content")
         .eq("id", noteId)
-        .single()) as { data: any; error: any };
+        .single();
 
-      const history = noteData?.refinement_history || [];
+      const saved = noteData?.refinement_history;
+      const history = Array.isArray(saved) ? saved : [];
       history.push({
         content: noteData?.content,
         instruction: instruction.trim(),
         timestamp: new Date().toISOString(),
       });
 
-      await (supabase as any)
+      await supabase
         .from("ai_notes")
         .update({ refinement_history: history })
         .eq("id", noteId);

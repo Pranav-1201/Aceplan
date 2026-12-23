@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { parseLocalDate } from "@/lib/localDate";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,14 +15,14 @@ import MaterialCard from "@/components/MaterialCard";
 const SubjectDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [subject, setSubject] = useState<any>(null);
-  const [materials, setMaterials] = useState<any[]>([]);
-  const [foldersList, setFoldersList] = useState<any[]>([]);
+  const [subject, setSubject] = useState<Tables<"subjects"> | null>(null);
+  const [materials, setMaterials] = useState<Tables<"study_materials">[]>([]);
+  const [foldersList, setFoldersList] = useState<Tables<"folders">[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showCreateFolderDialog, setShowCreateFolderDialog] = useState(false);
   const [selectedFolder, setSelectedFolder] = useState("");
-  const [draggingMaterial, setDraggingMaterial] = useState<any>(null);
+  const [draggingMaterial, setDraggingMaterial] = useState<Tables<"study_materials"> | null>(null);
 
   useEffect(() => {
     fetchSubjectAndMaterials();
@@ -45,7 +46,7 @@ const SubjectDetail = () => {
       setSubject(subjectRes.data);
       setMaterials(materialsRes.data || []);
       setFoldersList(foldersRes.data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to load subject details");
       navigate("/dashboard");
     } finally {
@@ -86,7 +87,7 @@ const SubjectDetail = () => {
   const materialsWithFolders = materials.filter(m => m.folder);
   const materialsWithoutFolders = materials.filter(m => !m.folder);
 
-  const folderMaterials = materialsWithFolders.reduce((acc: Record<string, any[]>, material) => {
+  const folderMaterials = materialsWithFolders.reduce((acc: Record<string, Tables<"study_materials">[]>, material) => {
     const folder = material.folder!;
     if (!acc[folder]) acc[folder] = [];
     acc[folder].push(material);
@@ -111,7 +112,7 @@ const SubjectDetail = () => {
       await fetchSubjectAndMaterials();
       setSelectedFolder(folderName);
       setShowAddDialog(true);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to create folder");
       console.error("Create folder error:", error);
     }
@@ -161,7 +162,7 @@ const SubjectDetail = () => {
 
       toast.success(`Folder updated successfully`);
       await fetchSubjectAndMaterials();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to update folder");
       console.error("Edit folder error:", error);
     }
@@ -178,7 +179,7 @@ const SubjectDetail = () => {
 
       toast.success(`Material moved to ${targetFolder}`);
       fetchSubjectAndMaterials();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to move material");
     }
   };
@@ -203,7 +204,7 @@ const SubjectDetail = () => {
 
       toast.success(`Folder "${folderName}" deleted`);
       await fetchSubjectAndMaterials();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to delete folder");
       console.error("Delete folder error:", error);
     }

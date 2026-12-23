@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { ExternalLink, Trash2, Edit2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { MATERIAL_LINK_SECONDS, openPrivateFile } from "@/lib/privateFiles";
 import { toast } from "sonner";
 import EditMaterialDialog from "./EditMaterialDialog";
@@ -24,10 +25,10 @@ import {
 } from "@/components/ui/dialog";
 
 interface MaterialCardProps {
-  material: any;
+  material: Tables<"study_materials">;
   onUpdate: () => void;
   getTypeIcon: (type: string) => React.ReactNode;
-  onDragStart?: (material: any) => void;
+  onDragStart?: (material: Tables<"study_materials">) => void;
   isDragging?: boolean;
 }
 
@@ -75,7 +76,7 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
 
       toast.success("Material deleted successfully");
       onUpdate();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to delete material");
     } finally {
       setDeleting(false);
@@ -100,7 +101,7 @@ const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging
 
       toast.success("Material renamed successfully");
       onUpdate();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to rename material");
     }
   };

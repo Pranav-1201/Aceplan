@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Calendar, FileText, Trash2, Edit, CheckCircle, PlusCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { daysUntil, parseLocalDate } from "@/lib/localDate";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -30,7 +31,7 @@ import { useNavigate } from "react-router-dom";
 import { EditSubjectDialog } from "./EditSubjectDialog";
 
 interface SubjectCardProps {
-  subject: any;
+  subject: Tables<"subjects">;
   onUpdate: () => void;
 }
 
@@ -52,7 +53,7 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
 
       toast.success("Subject deleted successfully");
       onUpdate();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to delete subject");
     } finally {
       setDeleting(false);
@@ -82,7 +83,7 @@ const SubjectCard = ({ subject, onUpdate }: SubjectCardProps) => {
       setShowScoreDialog(false);
       setScore("");
       onUpdate();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to add score");
     } finally {
       setSavingScore(false);

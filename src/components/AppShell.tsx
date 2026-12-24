@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { deviceStore, guestCount } from "@/data/deviceStore";
 import { GUEST, forgetGuest, parkGuest } from "@/data/guest";
 import { offlineStore } from "@/data/offlineStore";
-import { forgetSession } from "@/data/savedCopies";
+import { forgetSession, storedAccount } from "@/data/savedCopies";
 import { StoreProvider } from "@/data/StoreProvider";
 import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
@@ -79,6 +79,14 @@ const AppShell = () => {
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
   }, [online, account, client]);
+  // Signing out without a connection (below) removes the session without the library, so the library does not tell
+  // the other open tabs. They see it here.
+  useEffect(() => {
+    if (guest) return;
+    const onStorage = () => { if (storedAccount() === null) window.location.assign("/auth"); };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [guest]);
   // Keeps the app itself for the time without a connection. Only here: a visitor of the public pages does not
   // need it. Written by scripts/prerender.mjs, so there is none while developing.
   useEffect(() => {

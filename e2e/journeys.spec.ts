@@ -494,8 +494,13 @@ test("sign out without a connection", async ({ page, context }) => {
   await page.reload();
   await expect(page.getByRole("heading", { name: "When do you study?" })).toBeVisible();
   await page.waitForLoadState("networkidle");
+  const otherTab = await context.newPage();
+  await otherTab.goto("/exams");
+  await expect(otherTab.getByRole("heading", { name: "Exams", exact: true })).toBeVisible();
+  await page.bringToFront();
   await context.setOffline(true);
   await signOut(page);
+  await expect(otherTab).toHaveURL(/\/auth$/);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /^(aceplan|sb)-/.test(key)))).toEqual([]);
   await context.setOffline(false);
   await page.goto("/dashboard");

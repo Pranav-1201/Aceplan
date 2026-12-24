@@ -359,7 +359,7 @@ test("start without an account, come back, and move the work into an account", a
   await page.getByRole("link", { name: "Start without an account" }).click();
   await page.getByLabel("Term (optional)").fill("Semester 3");
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("Subjects").fill("Optics\nAlgebra");
+  await page.getByRole("textbox", { name: "Subjects" }).fill("Optics\nAlgebra");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Exam name").fill("Midterm");
   await page.getByLabel("Date").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));

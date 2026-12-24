@@ -64,6 +64,15 @@ describe("readCalendar", () => {
     ]);
   });
 
+  it("reads a hostile line quickly, and a colon inside quotes", () => {
+    const began = performance.now();
+    const hostile = `DTSTART${';a=,""'.repeat(200_000)}`;
+    const { classes } = readCalendar(file(hostile, ...event(
+      hostile, 'DTSTART;X="a:b;c":20270302T090000', "DTEND:20270302T100000", "RRULE:FREQ=WEEKLY", "SUMMARY:Algebra")), TODAY);
+    expect(classes).toHaveLength(1);
+    expect(performance.now() - began).toBeLessThan(2000);
+  });
+
   it("converts times in UTC, together with their day", () => {
     const { classes } = readCalendar(file(...event("DTSTART:20270228T200000Z", "DTEND:20270228T210000Z", "RRULE:FREQ=WEEKLY;BYDAY=SU", "SUMMARY:Algebra")), TODAY);
     expect(classes).toMatchObject([{ day: 1, start: "01:30", end: "02:30" }]);

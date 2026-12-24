@@ -115,23 +115,40 @@ type Properties = Record<string, { value: string; date: boolean }>;
 
 const unescape = (text: string) => text.replace(/\\([\\;,nN])/g, (_, char: string) => (char === "n" || char === "N" ? "\n" : char)).trim();
 
+/**
+ * Splits NAME;PARAM="a:b":value at the first colon outside quotes. One pass and no pattern for the whole line:
+ * the file comes from anywhere, and a pattern can be made to try for ever.
+ */
+function property(line: string): { name: string; params: string; value: string } | null {
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === '"') quoted = !quoted;
+    else if (line[i] === ":" && !quoted) {
+      const head = line.slice(0, i).toUpperCase();
+      const cut = head.indexOf(";");
+      return { name: cut < 0 ? head : head.slice(0, cut), params: cut < 0 ? "" : head.slice(cut), value: line.slice(i + 1) };
+    }
+  }
+  return null;
+}
+
 function events(text: string): Properties[] {
-  const found: Properties[] = [];
+  const all: Properties[] = [];
   let current: Properties | null = null;
   let inside = 0; // Depth of parts inside an event, such as its alarms: they have a description of their own.
   for (const line of text.replace(/\r?\n[ \t]/g, "").split(/\r?\n/)) {
-    const match = /^([A-Za-z0-9-]+)((?:;[^=;:]+=(?:"[^"]*"|[^;:]*)(?:,"[^"]*")*)*):(.*)$/.exec(line);
-    if (!match) continue;
-    const [, name, params, value] = [match[0], match[1].toUpperCase(), match[2].toUpperCase(), match[3]];
+    const found = property(line);
+    if (!found) continue;
+    const { name, params, value } = found;
     if (name === "BEGIN" && value.toUpperCase() === "VEVENT") [current, inside] = [{}, 0];
     else if (name === "BEGIN" && current) inside++;
     else if (name === "END" && current && inside > 0) inside--;
     else if (name === "END" && current) {
-      found.push(current);
+      all.push(current);
       current = null;
     } else if (current && inside === 0) current[name] ??= { value, date: params.includes("VALUE=DATE") && !params.includes("VALUE=DATE-TIME") };
   }
-  return found;
+  return all;
 }
 
 // Times with a zone, or without one, are taken as written: nine o'clock at the university is nine o'clock in

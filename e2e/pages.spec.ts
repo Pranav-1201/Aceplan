@@ -8,6 +8,10 @@ import { addSampleData, createStudent, guestData, signInQuietly, type Student } 
 //
 // Phase 3 fixed everything on the old list of known faults, so there is no list any more.
 
+// Every page as it looked, for a person to go through: the "pictures" file of the CI run.
+const picture = (page: Page, name: string, width: number) =>
+  page.screenshot({ path: `pictures/${name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "start"}-${width}.png`, fullPage: true });
+
 type Faults = { sideways: number[]; axe: string[] };
 
 const WIDTHS = [320, 375, 768, 1024, 1440];
@@ -50,6 +54,7 @@ async function check(page: Page, route: string, path: string) {
     if (extra > 0) found.sideways.push(width);
 
     if (AXE_AT[width]) {
+      await picture(page, test.info().title, width);
       const { violations } = await new AxeBuilder({ page }).analyze();
       for (const { id, impact } of violations) {
         if (impact === "serious" || impact === "critical") rules.add(id);
@@ -141,6 +146,7 @@ for (const [name, path, open] of OPENED) {
       await page.waitForLoadState("networkidle");
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(extra, `${name} scrolls sideways at ${width}`).toBeLessThanOrEqual(0);
+      await picture(page, name, width);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id }) => id)).toEqual([]);
     }

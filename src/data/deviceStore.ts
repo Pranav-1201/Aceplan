@@ -20,7 +20,8 @@ export const isOpen = ({ status }: Session) => status === "running" || status ==
 // guest collects data that can never be moved into an account.
 const ONCE: { [T in TableName]?: (keyof Row<T> & string)[] } = {
   terms: ["name"], folders: ["subject_id", "name"], exam_subjects: ["exam_id", "subject_id"],
-  exam_topics: ["exam_id", "topic_id"], semester_gpas: ["semester"],
+  exam_topics: ["exam_id", "topic_id"], semester_gpas: ["semester"], week_plans: ["week_start", "subject_id"],
+  past_paper_topics: ["paper_id", "topic_id"],
 };
 
 /** Refuses what the database refuses, with the code that the screens know. */
@@ -29,6 +30,9 @@ function checkRules(table: TableName, store: ReturnType<typeof memoryStore>) {
   const refused = () => Object.assign(new Error(`${table}: there is one like this already`), { code: "23505" });
   const columns = ONCE[table] as string[] | undefined;
   if (columns && twice((store.rows(table) as object[]).map((row) => JSON.stringify(columns.map((column) => row[column as keyof typeof row]))))) throw refused();
+  // Not in the list above, because classes that left the timetable have no period and may share a day.
+  const marked = table === "attendance" ? store.rows("attendance").filter((row) => row.period_id !== null) : [];
+  if (twice(marked.map((row) => `${row.period_id} ${row.date}`))) throw refused();
   if (table !== "study_sessions") return;
   const sessions = store.rows("study_sessions");
   if (sessions.filter(isOpen).length > 1) throw refused();
@@ -67,6 +71,7 @@ const MOVES: Record<TableName, boolean> = {
   terms: true, subjects: true, topics: true, folders: true, exams: true, exam_subjects: true, exam_topics: true,
   assignments: true, timetable_periods: true, study_materials: true, qualifications: true, certificates: true,
   study_sessions: true, ai_notes: true, quiz_attempts: true, semester_gpas: true,
+  week_plans: true, attendance: true, past_papers: true, past_paper_topics: true, flashcards: true,
   profiles: false, // Exists already; see below.
   user_badges: false, // The database awards them for the moved rows.
 };
@@ -96,7 +101,7 @@ export function fitSessions(rows: Session[], there: Session[]): Session[] {
   });
 }
 
-const SETTINGS = ["grading_scale", "week_start", "time_format", "study_minutes", "weekly_goal_minutes", "setup_done_at"] as const;
+const SETTINGS = ["grading_scale", "week_start", "time_format", "study_minutes", "weekly_goal_minutes", "attendance_minimum", "setup_done_at"] as const;
 const PERSONAL = ["full_name", "profession", "school_name", "birthday"] as const;
 
 /**

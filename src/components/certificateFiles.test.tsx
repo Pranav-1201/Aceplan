@@ -94,7 +94,7 @@ describe("certificate files", () => {
 describe("study material files", () => {
   it("opens through the same helper, with the longer link that video needs", () => {
     const material = {
-      id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, subject_id: "s1", topic_id: null,
+      id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, subject_id: "s1", topic_id: null, exam_id: null, tags: [],
       user_id: "u1", created_at: "2026-01-01", updated_at: "2026-01-01",
     };
     renderWithStore(<MaterialCard material={material} onEdit={() => {}} />);

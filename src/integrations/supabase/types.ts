@@ -59,6 +59,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"attendance": {
+                  Row: {
+                    "created_at": string,"date": string,"id": string,"period_id": string | null,"status": string,"subject_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"date": string,"id"?: string,"period_id"?: string | null,"status": string,"subject_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"id"?: string,"period_id"?: string | null,"status"?: string,"subject_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "attendance_period_id_fkey"
+      columns: ["period_id"]
+isOneToOne: false
+      referencedRelation: "timetable_periods"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "attendance_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"certificates": {
                   Row: {
                     "created_at": string,"expires_on": string | null,"file_url": string | null,"id": string,"issue_date": string,"issuing_organization": string,"title": string,"updated_at": string,"user_id": string
@@ -139,6 +165,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"flashcards": {
+                  Row: {
+                    "back": string,"created_at": string,"due": string,"ease": number,"front": string,"id": string,"interval_days": number,"repetitions": number,"subject_id": string,"topic_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "back": string,"created_at"?: string,"due": string,"ease"?: number,"front": string,"id"?: string,"interval_days"?: number,"repetitions"?: number,"subject_id": string,"topic_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "back"?: string,"created_at"?: string,"due"?: string,"ease"?: number,"front"?: string,"id"?: string,"interval_days"?: number,"repetitions"?: number,"subject_id"?: string,"topic_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "flashcards_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "flashcards_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"folders": {
                   Row: {
                     "color": string,"created_at": string,"id": string,"name": string,"subject_id": string,"updated_at": string,"user_id": string
@@ -153,16 +205,62 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"profiles": {
+                },"past_paper_topics": {
                   Row: {
-                    "age": number | null,"avatar_url": string | null,"birthday": string | null,"created_at": string,"current_cgpa": number | null,"email": string,"full_name": string | null,"grading_scale": string,"id": string,"pg_college": string | null,"pg_course": string | null,"profession": string | null,"resume_url": string | null,"school_name": string | null,"setup_done_at": string | null,"study_minutes": (number)[],"tenth_percentage": number | null,"time_format": string,"twelfth_percentage": number | null,"ug_college": string | null,"ug_course": string | null,"updated_at": string,"username": string | null,"week_start": number,"weekly_goal_minutes": number | null
+                    "created_at": string,"id": string,"paper_id": string,"topic_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "age"?: number | null,"avatar_url"?: string | null,"birthday"?: string | null,"created_at"?: string,"current_cgpa"?: number | null,"email": string,"full_name"?: string | null,"grading_scale"?: string,"id": string,"pg_college"?: string | null,"pg_course"?: string | null,"profession"?: string | null,"resume_url"?: string | null,"school_name"?: string | null,"setup_done_at"?: string | null,"study_minutes"?: (number)[],"tenth_percentage"?: number | null,"time_format"?: string,"twelfth_percentage"?: number | null,"ug_college"?: string | null,"ug_course"?: string | null,"updated_at"?: string,"username"?: string | null,"week_start"?: number,"weekly_goal_minutes"?: number | null
+                    "created_at"?: string,"id"?: string,"paper_id": string,"topic_id": string
                   }
                   Update: {
-                    "age"?: number | null,"avatar_url"?: string | null,"birthday"?: string | null,"created_at"?: string,"current_cgpa"?: number | null,"email"?: string,"full_name"?: string | null,"grading_scale"?: string,"id"?: string,"pg_college"?: string | null,"pg_course"?: string | null,"profession"?: string | null,"resume_url"?: string | null,"school_name"?: string | null,"setup_done_at"?: string | null,"study_minutes"?: (number)[],"tenth_percentage"?: number | null,"time_format"?: string,"twelfth_percentage"?: number | null,"ug_college"?: string | null,"ug_course"?: string | null,"updated_at"?: string,"username"?: string | null,"week_start"?: number,"weekly_goal_minutes"?: number | null
+                    "created_at"?: string,"id"?: string,"paper_id"?: string,"topic_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "past_paper_topics_paper_id_fkey"
+      columns: ["paper_id"]
+isOneToOne: false
+      referencedRelation: "past_papers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "past_paper_topics_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"past_papers": {
+                  Row: {
+                    "created_at": string,"id": string,"max_score": number,"minutes": number | null,"score": number | null,"subject_id": string,"taken_on": string,"title": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"max_score"?: number,"minutes"?: number | null,"score"?: number | null,"subject_id": string,"taken_on": string,"title": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"max_score"?: number,"minutes"?: number | null,"score"?: number | null,"subject_id"?: string,"taken_on"?: string,"title"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "past_papers_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "age": number | null,"attendance_minimum": number | null,"avatar_url": string | null,"birthday": string | null,"created_at": string,"current_cgpa": number | null,"email": string,"full_name": string | null,"grading_scale": string,"id": string,"pg_college": string | null,"pg_course": string | null,"profession": string | null,"resume_url": string | null,"school_name": string | null,"setup_done_at": string | null,"study_minutes": (number)[],"tenth_percentage": number | null,"time_format": string,"twelfth_percentage": number | null,"ug_college": string | null,"ug_course": string | null,"updated_at": string,"username": string | null,"week_start": number,"weekly_goal_minutes": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "age"?: number | null,"attendance_minimum"?: number | null,"avatar_url"?: string | null,"birthday"?: string | null,"created_at"?: string,"current_cgpa"?: number | null,"email": string,"full_name"?: string | null,"grading_scale"?: string,"id": string,"pg_college"?: string | null,"pg_course"?: string | null,"profession"?: string | null,"resume_url"?: string | null,"school_name"?: string | null,"setup_done_at"?: string | null,"study_minutes"?: (number)[],"tenth_percentage"?: number | null,"time_format"?: string,"twelfth_percentage"?: number | null,"ug_college"?: string | null,"ug_course"?: string | null,"updated_at"?: string,"username"?: string | null,"week_start"?: number,"weekly_goal_minutes"?: number | null
+                  }
+                  Update: {
+                    "age"?: number | null,"attendance_minimum"?: number | null,"avatar_url"?: string | null,"birthday"?: string | null,"created_at"?: string,"current_cgpa"?: number | null,"email"?: string,"full_name"?: string | null,"grading_scale"?: string,"id"?: string,"pg_college"?: string | null,"pg_course"?: string | null,"profession"?: string | null,"resume_url"?: string | null,"school_name"?: string | null,"setup_done_at"?: string | null,"study_minutes"?: (number)[],"tenth_percentage"?: number | null,"time_format"?: string,"twelfth_percentage"?: number | null,"ug_college"?: string | null,"ug_course"?: string | null,"updated_at"?: string,"username"?: string | null,"week_start"?: number,"weekly_goal_minutes"?: number | null
                   }
                   Relationships: [
                     
@@ -211,17 +309,23 @@ isOneToOne: false
                   ]
                 },"study_materials": {
                   Row: {
-                    "content": string | null,"created_at": string,"folder": string | null,"id": string,"subject_id": string,"title": string,"topic_id": string | null,"type": string,"updated_at": string,"url": string | null,"user_id": string
+                    "content": string | null,"created_at": string,"exam_id": string | null,"folder": string | null,"id": string,"subject_id": string,"tags": (string)[],"title": string,"topic_id": string | null,"type": string,"updated_at": string,"url": string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "content"?: string | null,"created_at"?: string,"folder"?: string | null,"id"?: string,"subject_id": string,"title": string,"topic_id"?: string | null,"type": string,"updated_at"?: string,"url"?: string | null,"user_id": string
+                    "content"?: string | null,"created_at"?: string,"exam_id"?: string | null,"folder"?: string | null,"id"?: string,"subject_id": string,"tags"?: (string)[],"title": string,"topic_id"?: string | null,"type": string,"updated_at"?: string,"url"?: string | null,"user_id": string
                   }
                   Update: {
-                    "content"?: string | null,"created_at"?: string,"folder"?: string | null,"id"?: string,"subject_id"?: string,"title"?: string,"topic_id"?: string | null,"type"?: string,"updated_at"?: string,"url"?: string | null,"user_id"?: string
+                    "content"?: string | null,"created_at"?: string,"exam_id"?: string | null,"folder"?: string | null,"id"?: string,"subject_id"?: string,"tags"?: (string)[],"title"?: string,"topic_id"?: string | null,"type"?: string,"updated_at"?: string,"url"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "study_materials_exam_fkey"
+      columns: ["exam_id","user_id"]
+isOneToOne: false
+      referencedRelation: "exams"
+      referencedColumns: ["id","user_id"]
+    },{
       foreignKeyName: "study_materials_subject_id_fkey"
       columns: ["subject_id"]
 isOneToOne: false
@@ -354,6 +458,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"week_plans": {
+                  Row: {
+                    "created_at": string,"id": string,"minutes": number,"subject_id": string | null,"user_id": string,"week_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"minutes": number,"subject_id"?: string | null,"user_id": string,"week_start": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"minutes"?: number,"subject_id"?: string | null,"user_id"?: string,"week_start"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "week_plans_subject_id_fkey"
+      columns: ["subject_id"]
+isOneToOne: false
+      referencedRelation: "subjects"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }

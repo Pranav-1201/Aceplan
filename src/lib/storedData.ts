@@ -20,7 +20,7 @@ export const STORED_DATA: { [Table in keyof Tables]: Entry<Tables[Table]["Row"]>
       id: null, created_at: null, updated_at: null, setup_done_at: null,
       email: "email address", full_name: "name", username: "nickname", avatar_url: "address of your picture",
       profession: "what you do", birthday: "birthday", school_name: "school or college", resume_url: "resume file",
-      study_minutes: "hours free for study", weekly_goal_minutes: "weekly goal", grading_scale: "grading scale",
+      study_minutes: "hours free for study", weekly_goal_minutes: "weekly goal", attendance_minimum: "attendance you need", grading_scale: "grading scale",
       week_start: "first day of the week", time_format: "how times are shown",
       age: OLD, current_cgpa: OLD, tenth_percentage: OLD, twelfth_percentage: OLD,
       ug_college: OLD, ug_course: OLD, pg_college: OLD, pg_course: OLD,
@@ -65,7 +65,7 @@ export const STORED_DATA: { [Table in keyof Tables]: Entry<Tables[Table]["Row"]>
   },
   study_materials: {
     title: "Study materials",
-    fields: { ...changing, subject_id: null, topic_id: null, title: "name", type: "kind", content: "text or link", url: "uploaded file", folder: "folder" },
+    fields: { ...changing, subject_id: null, topic_id: null, title: "name", type: "kind", content: "text or link", url: "uploaded file", folder: "folder", tags: "tags", exam_id: "which exam it is for" },
   },
   folders: { title: "Folders", fields: { ...changing, subject_id: null, name: "name", color: "colour" } },
   qualifications: { title: "Qualifications", fields: { ...own, position: null, title: "name", institution: "school", result: "result", year: "year" } },
@@ -85,6 +85,20 @@ export const STORED_DATA: { [Table in keyof Tables]: Entry<Tables[Table]["Row"]>
     fields: {
       ...own, quiz_level: "level", questions_json: "questions", user_answers_json: "your answers", grading_result_json: "marks and comments",
       obtained_marks: "marks and comments", total_marks: "marks and comments", source_material_reference: "materials it came from",
+    },
+  },
+  week_plans: { title: "Weekly plans", fields: { ...own, subject_id: null, week_start: "week", minutes: "planned time" } },
+  attendance: { title: "Attendance", fields: { ...own, subject_id: null, period_id: null, date: "day", status: "whether you were there" } },
+  past_papers: {
+    title: "Past papers",
+    fields: { ...own, subject_id: null, title: "name", taken_on: "day", score: "score", max_score: "highest score", minutes: "time taken" },
+  },
+  past_paper_topics: { title: "Topics missed in a past paper", fields: { id: null, created_at: null, paper_id: null, topic_id: "which topics" } },
+  flashcards: {
+    title: "Flashcards",
+    fields: {
+      ...own, subject_id: null, topic_id: null, front: "question", back: "answer", due: "when it comes next",
+      ease: "how well you know it", interval_days: "how well you know it", repetitions: "how well you know it",
     },
   },
   ai_usage: { title: "Use of the AI tools", fields: { user_id: null, day: "day", used: "number of requests" } },

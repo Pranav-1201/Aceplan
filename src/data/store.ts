@@ -27,7 +27,7 @@ export interface Store {
 }
 
 // These rows belong to a student through another row, or are the student.
-const WITHOUT_OWNER: TableName[] = ["exam_subjects", "exam_topics", "profiles"];
+const WITHOUT_OWNER: TableName[] = ["exam_subjects", "exam_topics", "past_paper_topics", "profiles"];
 
 /** Adds what the caller should not have to think about. Exported for the in-memory store. */
 export function complete<T extends TableName>(table: T, rows: NewRow<T>[], account: string): TablesInsert<T>[] {

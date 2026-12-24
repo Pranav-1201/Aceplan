@@ -42,7 +42,7 @@ afterEach(() => {
 describe("certificate files", () => {
   it("stores the uploaded file's path in the student's own folder, not a URL", async () => {
     const store = renderWithStore(<CertificateDialog onClose={() => {}} />);
-    fillAndSubmit(new File(["x"], "aws.pdf", { type: "application/pdf" }));
+    fillAndSubmit(new File(["%PDF-1.7"], "aws.pdf", { type: "application/pdf" }));
     await waitFor(() => expect(store.rows("certificates")).toHaveLength(1));
     const [bucket, path] = h.upload.mock.calls[0];
     expect(bucket).toBe("study-materials");
@@ -62,7 +62,7 @@ describe("certificate files", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     h.upload.mockResolvedValue({ error: new Error("too large") });
     const store = renderWithStore(<CertificateDialog onClose={() => {}} />);
-    fillAndSubmit(new File(["x"], "aws.pdf"));
+    fillAndSubmit(new File(["%PDF-1.7"], "aws.pdf"));
     await waitFor(() => expect(h.toast.error).toHaveBeenCalledTimes(1));
     expect(store.rows("certificates")).toHaveLength(0);
   });
@@ -70,7 +70,7 @@ describe("certificate files", () => {
   it("deletes the old file after a new one replaced it", async () => {
     const store = renderWithStore(<CertificatesCard />, { certificates: [certificate] });
     fireEvent.click(await screen.findByRole("button", { name: "Edit Cloud" }));
-    fireEvent.change(screen.getByLabelText("Replace the file (optional)"), { target: { files: [new File(["x"], "new.pdf")] } });
+    fireEvent.change(screen.getByLabelText("Replace the file (optional)"), { target: { files: [new File(["%PDF-1.7"], "new.pdf")] } });
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(h.remove).toHaveBeenCalledWith("study-materials", ["u1/certificates/1.pdf"]));
     expect(store.rows("certificates")[0].file_url).toBe(h.upload.mock.calls[0][1]);

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { MAX_ACCOUNT_BYTES, UploadRefused, checkUpload } from "@/lib/uploads";
 
 // Personal files (study materials, resumes, certificates) live in a private bucket. The database
 // stores only the path inside it; a link is made at the moment of the click and then expires.
@@ -38,11 +39,19 @@ export async function openPrivateFile(path: string, seconds = DOCUMENT_LINK_SECO
   }
 }
 
-/** Uploads into the student's own folder and answers the path to store. The name is replaced, the ending kept. */
+/**
+ * Uploads into the student's own folder and answers the path to store. The name is replaced, the ending kept.
+ * Throws UploadRefused when the file is not allowed or the student's space is full.
+ */
 export async function uploadPrivateFile(account: string, file: File, folder = ""): Promise<string> {
-  const ending = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1].toLowerCase() ?? "bin";
+  const { ending, type } = await checkUpload(file);
   const path = `${account}/${folder}${crypto.randomUUID()}.${ending}`;
-  const { error } = await supabase.storage.from(PRIVATE_BUCKET).upload(path, file);
+  // supabase-js ignores contentType for a File and sends the type the browser gave it, so that is replaced.
+  const { error } = await supabase.storage.from(PRIVATE_BUCKET).upload(path, file.slice(0, file.size, type));
+  // The folder is the student's own, so the only rule that can refuse it is the one about space.
+  if (error?.message.includes("row-level security")) {
+    throw new UploadRefused(`Your ${MAX_ACCOUNT_BYTES / 1024 / 1024} MB for files are full. Delete some files first.`);
+  }
   if (error) throw error;
   return path;
 }

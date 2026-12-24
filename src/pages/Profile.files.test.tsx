@@ -50,7 +50,7 @@ describe("profile files", () => {
   it("uploads a resume to the private bucket and saves its path, not a URL", async () => {
     const store = await openPage();
     fireEvent.change(screen.getByLabelText("Upload resume"), {
-      target: { files: [new File(["x"], "cv.pdf", { type: "application/pdf" })] },
+      target: { files: [new File(["%PDF-1.7"], "cv.pdf", { type: "application/pdf" })] },
     });
     // The page can open the new file at once, without a reload.
     fireEvent.click(await screen.findByRole("button", { name: "Open resume" }));
@@ -64,7 +64,7 @@ describe("profile files", () => {
 
   it("deletes the resume that a new one replaces", async () => {
     await openPage("u1/resume.docx");
-    fireEvent.change(screen.getByLabelText("Replace"), { target: { files: [new File(["x"], "cv.pdf")] } });
+    fireEvent.change(screen.getByLabelText("Replace"), { target: { files: [new File(["%PDF-1.7"], "cv.pdf")] } });
     await waitFor(() => expect(h.remove).toHaveBeenCalledWith("study-materials", ["u1/resume.docx"]));
   });
 

@@ -427,3 +427,13 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - The export is one JSON file made in the browser. Uploaded files are only named in it, because packing
   them would need another library.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D31: Limits on uploaded files
+- 20 MB for a file and 100 MB for a student. The free plan had 1 GB for everyone when checked on
+  2026-09-29, so about ten students can fill their space. Both numbers are one line each in the migration
+  and in `src/lib/uploads.ts`; a test compares them.
+- The bucket enforces type and size, the upload policy enforces the space. The app checks too, so that the
+  student hears about it before a long upload, and looks at how the file begins: a renamed file is refused.
+- The policy does not know the size of the new file, so the last file may go over the limit by its size.
+- Private files can no longer be written over. The app never did, and it would get around the limit.
+Recorded by claude-opus-5-6, 2026-12-24.

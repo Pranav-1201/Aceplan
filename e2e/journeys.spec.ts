@@ -286,6 +286,42 @@ test("the next student on the same computer sees nothing of the previous one", a
   await expect(page.getByText("Optics")).toHaveCount(0);
 });
 
+// Roadmap B20: uploading through the page, and the limits of the bucket when someone goes around the page.
+test("upload a resume and a material, and be refused a wrong file", async ({ page }) => {
+  const student = await createStudent();
+  const { client, id } = student;
+  const subjectId = await addSampleData(student);
+  await signInQuietly(page, student);
+  const pdf = { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 sample") };
+
+  await page.goto("/profile");
+  await page.getByLabel("Upload resume").setInputFiles({ ...pdf, buffer: Buffer.from("<html>") });
+  await expect(page.getByText("is not really a .pdf file")).toBeVisible();
+  await page.getByLabel("Upload resume").setInputFiles(pdf);
+  await expect(page.getByText("Resume saved")).toBeVisible();
+
+  await page.goto(`/subject/${subjectId}`);
+  await page.getByRole("button", { name: "Add material" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("Week 2");
+  await dialog.getByLabel("Files (optional)").setInputFiles({ ...pdf, name: "week2.pdf" });
+  await dialog.getByRole("button", { name: "Add material" }).click();
+  await expect(page.getByText("Material added")).toBeVisible();
+
+  const files = client.storage.from("study-materials");
+  const { data: stored } = await files.list(id);
+  expect(stored!.map((file) => file.metadata?.mimetype)).toEqual(["application/pdf", "application/pdf"]);
+  const used = await client.rpc("storage_used");
+  expect(used.data).toBe(2 * pdf.buffer.length);
+
+  const html = await files.upload(`${id}/page.html`, new Blob(["<script>"], { type: "text/html" }));
+  expect(html.error?.message).toContain("mime type");
+  const large = await files.upload(`${id}/large.pdf`, new Blob([new Uint8Array(21 * 1024 * 1024)], { type: "application/pdf" }));
+  expect(large.error?.message).toContain("maximum allowed size");
+  const replaced = await files.update(`${id}/${stored![0].name}`, new Blob(["%PDF"], { type: "application/pdf" }));
+  expect(replaced.error).not.toBeNull();
+});
+
 // Roadmap B21. Looked up as the student: their token stays valid for a while after the account is gone.
 test("deleting the account removes every row and file", async ({ page }) => {
   const student = await createStudent();

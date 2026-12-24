@@ -11,7 +11,7 @@ import { overall, SCALES, showGrade } from "@/lib/grades";
 import { sortTerms } from "@/lib/terms";
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="mt-6 break-inside-avoid">
+  <section className="mt-6 break-inside-avoid first:mt-0">
     <h3 className="mb-2 border-b border-neutral-400 pb-1 text-lg font-bold">{title}</h3>
     <ul className="space-y-2">{children}</ul>
   </section>
@@ -60,10 +60,10 @@ const Portfolio = () => {
       </div>
       {!empty && (
         <article aria-label="Your portfolio" className="portrait mx-auto max-w-3xl rounded-md border bg-white p-6 text-black sm:p-10 print:max-w-none print:border-0 print:p-0">
-          <header>
+          {(name || about) && <header>
             {name && <h2 className="break-words text-3xl font-bold">{name}</h2>}
             {about && <p className="mt-1 break-words">{about}</p>}
-          </header>
+          </header>}
           {terms.length > 0 && (
             <Section title="Grades">
               {terms.map(({ id, name: term, gpa }) => <Entry key={id} title={term} result={showGrade(gpa!, scale)} />)}

@@ -99,7 +99,7 @@ export const TopicList = ({ subject }: { subject: Row<"subjects"> }) => {
         <ul className="divide-y divide-border">
           {topics.map((topic) => (
             <li key={topic.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
-              <div className="min-w-0 flex-1 basis-40">
+              <div className="min-w-0 flex-1 basis-28">
                 <p className="break-words font-medium">{topic.name}</p>
                 <p className="text-sm text-muted-foreground">{formatStudyTime(studied(topic.id))} of {formatStudyTime(topic.estimated_minutes * 60)} studied</p>
               </div>

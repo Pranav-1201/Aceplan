@@ -3,6 +3,20 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
 
+## Latest on 2026-12-24: Phase 5 (ready for the first deploy)
+Branch `phase-5/launch`, draft pull request 6 into `phase-4/product-loop`. Trace:
+`docs/work/phase-5-launch.md`; decisions D30 to D34.
+- Done in code: deleting and exporting an account, limits on uploads, privacy, terms, about and contact
+  pages, a landing page with the real planner, pages written into the HTML, security headers, real 404
+  answers, icons and share picture, switches for email sign-up and AI, crash reports with an hourly check.
+- Left, all for the owner: every open line of `docs/LAUNCH_CHECKLIST.md`.
+- Next without a live project: Phase 6 (guest mode, calendar file, import, offline).
+- Watch out for: a new address goes into `APP_ROUTES` in `scripts/prerender.mjs`; a new column needs its
+  words in `src/lib/storedData.ts`; both fail a check when forgotten. `vite preview` does not apply the
+  headers and redirects, `npx wrangler pages dev dist` does. Email sign-up and AI are off in a local build
+  unless `.env` turns them on (`docs/SUPABASE_SETUP.md`, section 4).
+- Merge pull requests in order: 1 into `main`, then 2, 3, 4, 5, 6.
+
 ## Later on 2026-12-24: Phase 4 (study planner, data layer, grades)
 Branch `phase-4/product-loop`, pull request 5 into `phase-3/identity`. Trace:
 `docs/work/phase-4-product-loop.md`; decisions D26 to D29.
@@ -12,7 +26,6 @@ Branch `phase-4/product-loop`, pull request 5 into `phase-3/identity`. Trace:
 - Watch out for: read and write tables only through `src/data`. A new table needs a grant, a row in
   `supabase/ci/94_isolation_test.sql`, and the regenerated `types.ts` from the CI artifact
   `database-types`. Settings load separately: wait for `useSettings().loading` before showing a scale.
-- Merge pull requests in order: 1 into `main`, then 2, 3, 4, 5.
 
 ## 2026-12-24: Phase 3 (new look, one frame, accessible pages)
 Branch `phase-3/identity`, pull request into `phase-2/self-checks`. Trace: `docs/work/phase-3-identity.md`;

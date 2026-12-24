@@ -30,3 +30,11 @@ How to undo work if it breaks something. Read before any large or risky change.
 - There are no automatic backups on the Free plan (checked in Supabase's documentation). Export
   with `npx supabase db dump -f backup-YYYY-MM-DD.sql` on a schedule and keep copies off-site.
 - Restore drill: load a dump into a scratch project before launch and note the result here.
+
+## Drills
+Both have to be done once before launch. Neither has been done.
+
+| Drill | Started | Finished | Who | Result |
+|---|---|---|---|---|
+| Restore a database backup into a scratch project | | | | |
+| Put back an earlier version of the site | | | | |

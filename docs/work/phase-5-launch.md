@@ -20,8 +20,13 @@ Everything the first public version needs that can be built and tested without t
 6. Switches: email sign-up and AI are off unless turned on. Verify: unit tests, and off on the server too.
 7. The launch checklist (Q12), with what only the owner can do marked open.
 
+8. Crash reports and an hourly check (Q10). Verify: a database test, and a browser test that forces an error.
+
 ## Tried
-Nothing abandoned yet.
+- Vite's own preview server for the browser tests: it knows nothing of `_headers`, `_redirects` and
+  `404.html`, so Cloudflare's local server replaced it.
+- Checking the space only before an upload: uploads side by side could pass it together. A trigger counts
+  again when the upload is written (D31).
 
 ## Verification
 See the CI runs of the pull request, and `docs/TEST_CHECKLIST.md`.

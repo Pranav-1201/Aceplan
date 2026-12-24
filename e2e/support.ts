@@ -80,7 +80,7 @@ export async function linkFromEmail(email: string): Promise<string> {
 // Fills the account with enough data for every page to show its real layout. Returns a subject id.
 export async function addSampleData({ client, id }: Student): Promise<string> {
   const save = async (table: string, rows: object | object[]) => {
-    const { data, error } = await client.from(table).insert(rows).select("id");
+    const { data, error } = await client.from(table).insert(rows, { defaultToNull: false }).select("id");
     if (error) throw new Error(`${table}: ${error.message}`);
     return data.map((row) => row.id as string);
   };

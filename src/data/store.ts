@@ -61,7 +61,9 @@ export function supabaseStore(client: SupabaseClient<Database>, account: string)
     },
     async insert(table, rows) {
       if (rows.length === 0) return [];
-      const { data, error } = await from(table).insert(complete(table, rows, account) as never).select();
+      // Without this option, a column that only some of the rows have is saved as null in the others,
+      // instead of the default of the table.
+      const { data, error } = await from(table).insert(complete(table, rows, account) as never, { defaultToNull: false }).select();
       if (error) throw error;
       return data as never;
     },

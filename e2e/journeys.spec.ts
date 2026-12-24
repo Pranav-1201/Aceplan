@@ -79,7 +79,7 @@ test("from the first visit to a plan, and from the plan to the timer", async ({ 
   await page.goto("/dashboard");
   await page.getByLabel("Term (optional)").fill("Semester 3");
   await page.getByRole("button", { name: "Next" }).click();
-  await page.getByLabel("Subjects").fill("Optics\nAlgebra");
+  await page.getByRole("textbox", { name: "Subjects" }).fill("Optics\nAlgebra");
   await page.getByRole("button", { name: "Next" }).click();
   // Ten days ahead by the browser's own calendar.
   const date = await page.evaluate(() => {
@@ -110,7 +110,7 @@ test("a finished assignment and its marks reach the grade", async ({ page }) => 
   await student.client.from("assignments").insert([
     { user_id: student.id, subject_id: subject!.id, title: "Lab report", due_date: "2026-01-10", score: 24, max_score: 30, weight: 40 },
     { user_id: student.id, subject_id: subject!.id, title: "Project", due_date: "2030-01-10", weight: 60 },
-  ]).throwOnError();
+  ], { defaultToNull: false }).throwOnError();
   await signInQuietly(page, student);
   await page.goto("/exams");
   await page.getByRole("tab", { name: "Grades" }).click();

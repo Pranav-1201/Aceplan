@@ -186,3 +186,24 @@ it("a guest who leaves is no guest any more, also not through a tab that is stil
   await expect(oldTab.insert("subjects", [{ name: "Late" }])).rejects.toThrow("no longer on this device");
   expect(guestCount()).toBeNull();
 });
+
+it("moves the study tools, and keeps the account's plan where both have one without a subject", async () => {
+  const { subject, topic } = await fillGuest();
+  const guest = deviceStore();
+  const [period] = await guest.insert("timetable_periods", [{ subject_id: subject.id, day_of_week: 1, start_time: "09:00", end_time: "10:00" }]);
+  const mark = { subject_id: subject.id, period_id: period.id, date: "2027-01-04", status: "present" };
+  await guest.insert("attendance", [mark]);
+  await expect(guest.insert("attendance", [mark])).rejects.toMatchObject({ code: "23505" });
+  const [paper] = await guest.insert("past_papers", [{ subject_id: subject.id, title: "2025", taken_on: "2027-01-04" }]);
+  await guest.insert("past_paper_topics", [{ paper_id: paper.id, topic_id: topic.id }]);
+  await guest.insert("flashcards", [{ subject_id: subject.id, front: "Q", back: "A", due: "2027-01-04" }]);
+  await guest.insert("week_plans", [{ week_start: "2027-01-04", minutes: 30 }, { week_start: "2027-01-04", minutes: 60, subject_id: subject.id }]);
+
+  const account = newAccount();
+  await account.insert("week_plans", [{ week_start: "2027-01-04", minutes: 45 }]);
+  await moveToAccount(account);
+  expect(account.rows("week_plans").map(({ subject_id, minutes }) => [subject_id, minutes])).toEqual([[null, 45], [subject.id, 60]]);
+  for (const table of ["attendance", "past_papers", "past_paper_topics", "flashcards"] as const) expect(account.rows(table)).toHaveLength(1);
+  // The move copies; it does not lower a missed topic a second time (D43).
+  expect(account.rows("topics")[0].confidence).toBe("shaky");
+});

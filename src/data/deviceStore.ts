@@ -132,6 +132,11 @@ export async function moveToAccount(account: Store): Promise<void> {
     if (table === "subjects") {
       rows = rows.map((row) => ({ ...row, term_id: termIds.get((row as Row<"subjects">).term_id ?? "") ?? null }));
     }
+    if (table === "week_plans") {
+      // Subjects arrive with ids of their own, but "without a subject" can be there already. The account's stays.
+      const weeks = new Set((await account.list("week_plans")).filter((row) => row.subject_id === null).map((row) => row.week_start));
+      rows = (rows as Row<"week_plans">[]).filter((row) => row.subject_id !== null || !weeks.has(row.week_start)) as typeof rows;
+    }
     if (table === "study_sessions") rows = fitSessions(rows as Session[], await account.list("study_sessions")) as typeof rows;
     for (let i = 0; i < rows.length; i += AT_ONCE) {
       await account.insert(table, rows.slice(i, i + AT_ONCE).map(withoutOwner) as never);

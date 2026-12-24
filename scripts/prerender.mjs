@@ -67,6 +67,8 @@ const policy = [
   // blob: is the picture being cropped. Pictures from other sites stay out of notes, so that text from an AI
   // cannot make the browser call an address of its choice.
   `img-src 'self' data: blob: ${supabase}`,
+  // A PDF of the student, shown by the browser's own viewer (src/components/MaterialViewer.tsx).
+  "frame-src blob:",
   `connect-src 'self' ${supabase}`,
   "manifest-src 'self'",
   "worker-src 'self'",

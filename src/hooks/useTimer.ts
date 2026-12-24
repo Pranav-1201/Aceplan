@@ -48,7 +48,8 @@ export function useTimer() {
     busy: busy || loading,
     start: (about: StudyTarget) =>
       run((store) => store.insert("study_sessions", [startInsert(about, Date.now(), todayLocal())]), "Could not start the timer"),
-    pause: () => run((store) => store.update("study_sessions", session!.id, fit(pauseUpdate(session!, Date.now()))), "Could not pause the timer"),
+    /** At a moment in the past when focus mode notices late that a block is over. */
+    pause: (at = Date.now()) => run((store) => store.update("study_sessions", session!.id, fit(pauseUpdate(session!, at))), "Could not pause the timer"),
     resume: () => run((store) => store.update("study_sessions", session!.id, resumeUpdate(session!, Date.now())), "Could not resume the timer"),
     /** Finishes the session, whether it is running or paused. */
     save: async (name: string) => {

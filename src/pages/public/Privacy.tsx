@@ -44,7 +44,8 @@ const Privacy = () => (
     <section>
       <h2>In your browser</h2>
       <p>
-        AcePlan keeps you signed in and remembers the light or dark theme in your browser's storage. Without an account,
+        AcePlan keeps you signed in and remembers the light or dark theme and your focus mode settings in your browser's
+        storage. Without an account,
         everything you enter is kept there too and is not sent to us. It moves to our database only if you sign in and
         choose to move it. With an account, the app keeps a copy of your lists there, so that it opens without a connection.
         Signing out deletes the copy; study time that could not be sent yet stays until you sign in again. Clearing the

@@ -104,6 +104,16 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
     await page.reload();
     await page.getByRole("button", { name: "Move into my account" }).waitFor();
   }],
+  ["focus mode", "/dashboard", async (page) => {
+    const resume = page.getByRole("button", { name: "Focus mode" });
+    if (!(await resume.isVisible())) {
+      await page.getByLabel("Subject", { exact: true }).click();
+      await page.getByRole("option", { name: "Physics" }).click();
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+    }
+    await resume.click();
+    await page.getByRole("button", { name: "Leave focus mode" }).waitFor();
+  }],
   ["searching", "/exams", async (page) => {
     await page.keyboard.press("Control+k");
     await page.getByRole("searchbox", { name: "Search your planner" }).fill("eigen");

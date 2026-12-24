@@ -558,3 +558,12 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - Rules as published by SuperMemo: 1 day, 6 days, then the interval times the ease, rounded up. A failed card
   starts again without changing its ease. The ease never goes below 1.3.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D45: Files inside the app
+- PDFs are shown by the browser's own viewer in a frame, so there is no library for it. The page policy allows frames
+  only from `blob:`, which are files the app itself has loaded. Checked in Edge on 2026-12-24.
+- The type of a shown file is set by us from its ending. The type from the server is ignored, so that an uploaded
+  file can never run as a page of this site.
+- Browsers without such a viewer, most phones, get a button that opens the file in a new tab. Word, PowerPoint, video
+  and sound open that way everywhere.
+Recorded by claude-opus-5-6, 2026-12-24.

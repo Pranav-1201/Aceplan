@@ -80,7 +80,7 @@ describe("study material files", () => {
   it("opens through the same helper, with the longer link that video needs", () => {
     render(
       <MaterialCard
-        material={{ id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, subject_id: "s1", user_id: "u1", created_at: "", updated_at: "" }}
+        material={{ id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, topic_id: null, subject_id: "s1", user_id: "u1", created_at: "", updated_at: "" }}
         onUpdate={() => {}}
         getTypeIcon={() => null}
       />,

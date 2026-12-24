@@ -62,11 +62,13 @@ begin
   for t in select tablename from pg_tables where schemaname = 'public' order by tablename loop
     owner_is := case t
       when 'profiles' then 'id = %L'
-      when 'exam_subjects', 'exam_topics' then 'exam_id in (select id from public.exams where user_id = %L)'
+      when 'exam_subjects' then 'exam_id in (select id from public.exams where user_id = %L)'
+      when 'exam_topics' then 'exam_id in (select id from public.exams where user_id = %L)'
       else 'user_id = %L' end;
     give_away := case t
       when 'profiles' then format('id = %L', b)
-      when 'exam_subjects', 'exam_topics' then format('exam_id = %L', b_exam)
+      when 'exam_subjects' then format('exam_id = %L', b_exam)
+      when 'exam_topics' then format('exam_id = %L', b_exam)
       else format('user_id = %L', b) end;
     expected := case t
       when 'profiles' then 'SELECT INSERT UPDATE'

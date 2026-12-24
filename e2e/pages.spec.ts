@@ -72,7 +72,7 @@ for (const route of SIGNED_IN) {
   });
 }
 
-for (const route of ["/dashboard", "/profile", "/quiz"]) {
+for (const route of ["/dashboard", "/profile", "/portfolio", "/quiz"]) {
   test(`${route} (without an account)`, async ({ page }) => {
     await page.addInitScript((text) => localStorage.setItem("aceplan-guest", text), guestData());
     await check(page, route, route);
@@ -94,6 +94,11 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   }],
   ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
   ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
+  ["adding a past paper", "/subject/:id", (page) => page.getByRole("button", { name: "Add a paper" }).click()],
+  ["reviewing flashcards", "/subject/:id", async (page) => {
+    await page.getByRole("button", { name: "Review 1" }).click();
+    await page.getByRole("button", { name: "Show the answer" }).click();
+  }],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
   ["cropping a picture", "/profile", async (page) => {
     await page.locator("input[type=file][accept='image/*']").first().setInputFiles("public/icon-512.png");

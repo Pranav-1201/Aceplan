@@ -520,3 +520,92 @@ test("print the portfolio on one page", async ({ page }) => {
   const [, width, height] = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/.exec(pdf)!.map(Number);
   expect([Math.round(width), Math.round(height)]).toEqual([595, 842]);
 });
+
+// Phase 7, one journey for each study tool. What was saved is read from the database, not from the page.
+test("study in focus mode and leave it with the session going on", async ({ page }) => {
+  const student = await createStudent();
+  await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: /^Start / }).first().click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Focus" })).toBeVisible();
+  await page.getByRole("button", { name: "Leave focus mode" }).click();
+  await expect(page.getByRole("button", { name: "Focus mode" })).toBeVisible();
+  const { data } = await student.client.from("study_sessions").select("status").eq("status", "running").throwOnError();
+  expect(data).toHaveLength(1);
+});
+
+test("accept next week's plan", async ({ page }) => {
+  const student = await createStudent();
+  await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/statistics");
+  const plans = async () => (await student.client.from("week_plans").select("minutes").throwOnError()).data!.length;
+  const before = await plans();
+  await page.getByRole("button", { name: "Accept the plan for next week" }).click();
+  await expect(page.getByText("Accepted", { exact: true })).toBeVisible();
+  expect(await plans()).toBeGreaterThan(before);
+});
+
+test("mark a missed class", async ({ page }) => {
+  const student = await createStudent();
+  await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/timetable");
+  const attendance = page.getByRole("region", { name: "Attendance" });
+  await expect(attendance.getByText("75.0%, 3 of 4")).toBeVisible();
+  await expect(attendance.getByText("You cannot miss the next class")).toBeVisible();
+  const absent = attendance.getByRole("button", { name: "Absent" });
+  const open = await absent.count();
+  expect(open).toBeGreaterThan(0);
+  await absent.first().click();
+  await expect(absent).toHaveCount(open - 1);
+  const { data } = await student.client.from("attendance").select("status").eq("status", "absent").throwOnError();
+  expect(data).toHaveLength(2);
+});
+
+test("a topic missed in a past paper is lowered, and a card is reviewed", async ({ page }) => {
+  const student = await createStudent();
+  const subjectId = await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto(`/subject/${subjectId}`);
+  await page.getByRole("button", { name: "Edit Final 2025" }).click();
+  await page.getByRole("checkbox", { name: "Eigenvalues and eigenvectors" }).check();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/^Went wrong: .*Eigenvalues/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Add a paper" }).click();
+  await page.getByLabel("Paper", { exact: true }).fill("Final 2024");
+  await page.getByRole("checkbox", { name: "Gaussian elimination" }).check();
+  await page.getByRole("button", { name: "Add paper" }).click();
+  await expect(page.getByText("Final 2024")).toBeVisible();
+  const { data: topics } = await student.client.from("topics").select("confidence").eq("name", "Gaussian elimination").throwOnError();
+  expect(topics).toEqual([{ confidence: "new" }]);
+
+  await page.getByRole("button", { name: "Review 1" }).click();
+  await page.getByRole("button", { name: "Show the answer" }).click();
+  await page.getByRole("button", { name: "Good" }).click();
+  await expect(page.getByRole("heading", { name: "All done" })).toBeVisible();
+  const { data: cards } = await student.client.from("flashcards").select("interval_days, repetitions").eq("repetitions", 1).throwOnError();
+  expect(cards).toEqual([{ interval_days: 1, repetitions: 1 }]);
+});
+
+test("tag a material, filter by the tag, and view its file in the app", async ({ page }) => {
+  const student = await createStudent();
+  const subjectId = await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto(`/subject/${subjectId}`);
+  await page.getByRole("button", { name: "Add material" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("Formulas");
+  await dialog.getByLabel("Tags (optional)").fill("sheet");
+  await dialog.locator("input[type=file]").setInputFiles({ name: "f.txt", mimeType: "text/plain", buffer: Buffer.from("E equals m c squared") });
+  await dialog.getByRole("button", { name: "Add material" }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByLabel("Show", { exact: true }).click();
+  await page.getByRole("option", { name: "sheet", exact: true }).click();
+  await expect(page.getByText("Lecture notes, week 1")).toHaveCount(0);
+  await page.getByRole("button", { name: "View" }).click();
+  await expect(page.getByText("E equals m c squared")).toBeVisible();
+});

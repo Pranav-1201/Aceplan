@@ -69,7 +69,7 @@ export async function signOut(page: Page) {
 export function guestData() {
   const id = () => crypto.randomUUID();
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
-  const [term, subject, topic, exam, assignment] = [id(), id(), id(), id(), id()];
+  const [term, subject, topic, exam, assignment, period, paper] = [id(), id(), id(), id(), id(), id(), id()];
   return JSON.stringify({ tables: {
     profiles: [{ id: "guest", email: "", setup_done_at: new Date().toISOString(), full_name: "Sample Guest" }],
     terms: [{ id: term, name: "Semester 3", position: 1 }],
@@ -80,8 +80,13 @@ export function guestData() {
     exam_subjects: [{ id: id(), exam_id: exam, subject_id: subject }],
     exam_topics: [{ id: id(), exam_id: exam, topic_id: topic }],
     assignments: [{ id: assignment, subject_id: subject, title: "Sheet 1", due_date: day(4) }],
-    timetable_periods: [{ id: id(), subject_id: subject, day_of_week: 1, start_time: "09:00", end_time: "10:00" }],
-    study_materials: [{ id: id(), subject_id: subject, topic_id: topic, title: "Week 1", type: "notes", content: "Light", folder: "Slides" }],
+    timetable_periods: [{ id: period, subject_id: subject, day_of_week: 1, start_time: "09:00", end_time: "10:00" }],
+    study_materials: [{ id: id(), subject_id: subject, topic_id: topic, title: "Week 1", type: "notes", content: "Light", folder: "Slides", exam_id: exam, tags: ["lab"] }],
+    week_plans: [{ id: id(), week_start: day(-7), subject_id: subject, minutes: 90 }, { id: id(), week_start: day(-7), minutes: 30 }],
+    attendance: [{ id: id(), subject_id: subject, period_id: period, date: day(-7), status: "present" }],
+    past_papers: [{ id: paper, subject_id: subject, title: "Final 2025", taken_on: day(-2), score: 60 }],
+    past_paper_topics: [{ id: id(), paper_id: paper, topic_id: topic }],
+    flashcards: [{ id: id(), subject_id: subject, topic_id: topic, front: "What bends light?", back: "A lens", due: day(-1) }],
     qualifications: [{ id: id(), title: "Class 12" }],
     certificates: [{ id: id(), title: "First aid", issuing_organization: "Sample Academy", issue_date: day(-30) }],
     study_sessions: [
@@ -139,13 +144,24 @@ export async function addSampleData({ client, id }: Student): Promise<string> {
     { exam_id: exams[1], subject_id: subjects[1] },
   ]);
   await save("exam_topics", { exam_id: exams[0], topic_id: topics[0] });
-  await save("timetable_periods", [1, 2, 3, 4, 5].map((weekday) => ({
-    user_id: id, subject_id: subjects[weekday % 3], day_of_week: weekday, start_time: "09:00", end_time: "11:00", location: "Room 101",
+  const periods = await save("timetable_periods", [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+    user_id: id, subject_id: subjects[weekday % 3], day_of_week: weekday, created_at: new Date(Date.now() - 30 * 86_400_000).toISOString(), start_time: "09:00", end_time: "11:00", location: "Room 101",
   })));
   await save("study_sessions", [0, -1, -2, -5].map((offset, i) => ({
     user_id: id, subject_id: subjects[i % 3], duration: 3600 + i * 900, date: day(offset),
   })));
-  await save("study_materials", { user_id: id, subject_id: subjects[0], title: "Lecture notes, week 1", type: "notes", content: "Vectors" });
+  await save("study_materials", { user_id: id, subject_id: subjects[0], title: "Lecture notes, week 1", type: "notes", content: "Vectors", exam_id: exams[0], tags: ["lab", "formula sheet"] });
+  await client.from("profiles").update({ attendance_minimum: 75 }).eq("id", id).throwOnError();
+  await save("attendance", [1, 2, 3, 4].map((n) => ({
+    user_id: id, subject_id: subjects[0], period_id: periods[0], date: day(-7 * n - 7), status: n === 1 ? "absent" : "present",
+  })));
+  const [paper] = await save("past_papers", { user_id: id, subject_id: subjects[0], title: "Final 2025", taken_on: day(-3), score: 61, minutes: 120 });
+  await save("past_paper_topics", { paper_id: paper, topic_id: topics[1] });
+  await save("flashcards", [
+    { user_id: id, subject_id: subjects[0], topic_id: topics[0], front: "What is an eigenvector?", back: "A direction that a matrix only stretches", due: day(-1) },
+    { user_id: id, subject_id: subjects[0], front: "What is a pivot?", back: "The first number of a row that is not zero", due: day(9) },
+  ]);
+  await save("week_plans", { user_id: id, week_start: day(-7), subject_id: subjects[0], minutes: 240 });
   await save("certificates", { user_id: id, title: "Sample Course", issuing_organization: "Sample Academy", issue_date: day(-90), expires_on: day(20) });
   await save("qualifications", { user_id: id, title: "Class 12", institution: "Sample School", result: "92%" });
   return subjects[0];

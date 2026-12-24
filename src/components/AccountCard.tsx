@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -12,6 +13,8 @@ import { useForm } from "@/hooks/useForm";
 import { deleteAccount, exportAccount } from "@/lib/account";
 import { downloadText } from "@/lib/download";
 import { todayLocal } from "@/lib/localDate";
+import { storageUsed } from "@/lib/privateFiles";
+import { MAX_ACCOUNT_BYTES } from "@/lib/uploads";
 
 const WORD = "delete";
 const confirmation = z.object({
@@ -46,9 +49,14 @@ const DeleteAccountDialog = ({ onClose }: { onClose: () => void }) => {
   );
 };
 
+// Rounded up, so that a small file does not read as nothing.
+const megabytes = (bytes: number) => Math.ceil(bytes / 1024 / 1024);
+
 /** Taking everything out, and leaving (roadmap B21). */
 export const AccountCard = () => {
   const store = useStore();
+  // Asked again on every visit; without an answer the line is left out.
+  const { data: used } = useQuery({ queryKey: ["storage-used", store.account], queryFn: storageUsed, staleTime: 0 });
   const [working, setWorking] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -71,6 +79,7 @@ export const AccountCard = () => {
           One file with everything you entered, in a format other programs can read (JSON). Files you uploaded are only
           named in it; open them from their subject to keep a copy.
         </p>
+        {used !== undefined && <p className="text-sm">Your files use {megabytes(used)} of {megabytes(MAX_ACCOUNT_BYTES)} MB.</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={download} disabled={working}>
             <Download className="mr-2 h-4 w-4" />{working ? "Collecting" : "Download my data"}

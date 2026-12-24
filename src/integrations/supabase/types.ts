@@ -369,6 +369,9 @@ isOneToOne: false
                            },
 "session_badges":
 { Args: { "p_day": string,"p_duration": number,"p_user": string }; Returns: (string)[]
+                           },
+"storage_used":
+{ Args: Record<PropertyKey, never>; Returns: number
                            }
           }
           Enums: {

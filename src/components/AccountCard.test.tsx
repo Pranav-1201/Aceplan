@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithStore } from "@/test/renderWithStore";
 
-const h = vi.hoisted(() => ({ invoke: vi.fn(), signOut: vi.fn(), download: vi.fn() }));
+const h = vi.hoisted(() => ({ invoke: vi.fn(), signOut: vi.fn(), download: vi.fn(), rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { functions: { invoke: h.invoke }, auth: { signOut: h.signOut } },
+  supabase: { rpc: h.rpc, functions: { invoke: h.invoke }, auth: { signOut: h.signOut } },
 }));
 vi.mock("@/lib/download", () => ({ downloadText: h.download }));
 
@@ -20,9 +20,16 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   h.signOut.mockResolvedValue({ error: null });
+  h.rpc.mockResolvedValue({ data: 1_200_000, error: null });
 });
 
 describe("AccountCard", () => {
+  it("says how much space the files take", async () => {
+    renderWithStore(<AccountCard />);
+    expect(await screen.findByText("Your files use 2 of 100 MB.")).toBeInTheDocument();
+    expect(h.rpc).toHaveBeenCalledWith("storage_used");
+  });
+
   it("puts the rows of every table in the file", async () => {
     renderWithStore(<AccountCard />, { subjects: [{ id: "s1", name: "Physics" }], qualifications: [{ id: "q1", title: "Class 10" }] });
     fireEvent.click(screen.getByRole("button", { name: "Download my data" }));

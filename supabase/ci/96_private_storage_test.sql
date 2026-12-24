@@ -58,7 +58,7 @@ begin
     update storage.objects set owner = d where bucket_id = bucket;
     get diagnostics n = row_count;
     -- A picture is replaced in place. A private file never is: that would get around the space limit.
-    if n <> case bucket when 'avatars' then 1 else 0 end then
+    if n <> (case bucket when 'avatars' then 1 else 0 end) then
       raise exception '%: the owner replaced % file(s)', bucket, n;
     end if;
 

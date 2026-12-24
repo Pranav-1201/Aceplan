@@ -56,6 +56,13 @@ export async function uploadPrivateFile(account: string, file: File, folder = ""
   return path;
 }
 
+/** The bytes the student's private files take up, of MAX_ACCOUNT_BYTES. */
+export async function storageUsed(): Promise<number> {
+  const { data, error } = await supabase.rpc("storage_used");
+  if (error) throw error;
+  return data;
+}
+
 /** Deletes files whose rows are gone. A failure is only logged: the student can do nothing about it. */
 export async function removePrivateFiles(paths: (string | null)[]): Promise<void> {
   const files = paths.filter((path): path is string => !!path);

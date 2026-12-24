@@ -352,3 +352,34 @@ test("deleting the account removes every row and file", async ({ page }) => {
   expect(await left()).toEqual([0, 0, 0, 0, 0, 0, 0]);
   expect((await client.auth.signInWithPassword({ email, password: PASSWORD })).error?.code).toBe("invalid_credentials");
 });
+
+// Roadmap ST5: a visitor works without an account, and later takes everything along.
+test("start without an account, come back, and move the work into an account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Start without an account" }).click();
+  await page.getByLabel("Term (optional)").fill("Semester 3");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Subjects").fill("Optics\nAlgebra");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Exam name").fill("Midterm");
+  await page.getByLabel("Date").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Make my plan" }).click();
+  const start = page.getByRole("button", { name: "Start Optics" });
+  await expect(start).toBeVisible();
+  await page.reload();
+  await expect(start).toBeVisible();
+
+  const { email, client, id } = await createStudent();
+  await signInByForm(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Move into my account" }).click();
+  await expect(page.getByText("Your work is in your account now")).toBeVisible();
+  await expect(start).toBeVisible();
+
+  const subjects = await client.from("subjects").select("name, user_id, terms(name)").order("name");
+  expect(subjects.data).toEqual(["Algebra", "Optics"].map((name) => ({ name, user_id: id, terms: { name: "Semester 3" } })));
+  expect((await client.from("exam_subjects").select("id")).data).toHaveLength(1);
+  // Nothing stays behind for the next person at this computer.
+  await page.reload();
+  await expect(start).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("aceplan-guest"))).toBeNull();
+});

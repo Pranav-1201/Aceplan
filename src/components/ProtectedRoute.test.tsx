@@ -24,9 +24,9 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import ProtectedRoute from "@/components/ProtectedRoute";
 
-function renderApp() {
+function renderApp(address = "/secret") {
   return render(
-    <MemoryRouter initialEntries={["/secret"]}>
+    <MemoryRouter initialEntries={[address]}>
       <Routes>
         <Route path="/auth" element={<div>sign in page</div>} />
         <Route element={<ProtectedRoute />}>
@@ -40,6 +40,7 @@ function renderApp() {
 beforeEach(() => {
   vi.clearAllMocks();
   h.emit = null;
+  localStorage.clear();
 });
 
 describe("ProtectedRoute", () => {
@@ -68,6 +69,23 @@ describe("ProtectedRoute", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Loading...");
     expect(screen.queryByText("secret page")).not.toBeInTheDocument();
     expect(screen.queryByText("sign in page")).not.toBeInTheDocument();
+  });
+
+  it("lets a visitor in as a guest from the link for it, and again on the next visit", async () => {
+    h.getSession.mockResolvedValue({ data: { session: null } });
+    const { unmount } = renderApp("/secret?guest");
+    expect(await screen.findByText("secret page")).toBeInTheDocument();
+    unmount();
+    renderApp();
+    expect(await screen.findByText("secret page")).toBeInTheDocument();
+  });
+
+  it("sends the visitor to the sign-in page when the browser cannot keep anything", async () => {
+    h.getSession.mockResolvedValue({ data: { session: null } });
+    const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+    renderApp("/secret?guest");
+    expect(await screen.findByText("sign in page")).toBeInTheDocument();
+    refuse.mockRestore();
   });
 
   it("returns to the sign-in page when the user signs out later", async () => {

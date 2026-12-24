@@ -1,0 +1,40 @@
+# Phase 6: reach
+
+- Type: feature
+- Status: in progress
+- Owner and model: Pranav Upadhyay / claude-opus-5-6
+- Started: 2026-12-24
+
+## Found or scoped
+Roadmap Phase 6: a visitor can use the app before signing up, take a calendar along, find things, and keep
+working without a connection. Decision: D35.
+
+## Plan
+1. ST5: use the app without an account, and move the work into one later. Done in code.
+2. ST7: calendar file out and in, private feed.
+3. F22: search over subjects, topics, exams and materials.
+4. ST9: the app opens and the timer works without a connection.
+5. ST8: reminders. F24: one place that formats dates and times.
+6. ST22: import of a timetable from Excel or PDF. Needs a new dependency: the owner decides.
+
+## Tried
+- ST5: the in-memory store of the tests already had the behaviour of the database, so the guest store only
+  adds saving, the rule of one open study session, and the order of rows.
+- Reading the change again showed that a second tab could bring back an empty guest after the data was deleted
+  or moved. Writing is now refused then, with a test.
+
+## Verification
+- `npx vitest run`: 40 files, 381 tests passed (before the fix for the second tab, which has its own run).
+- The move is tested with a failure at each of its seven inserts, followed by a second attempt.
+- The browser test "start without an account, come back, and move the work into an account" runs in CI against
+  a real database.
+
+## Files touched
+`src/data/guest.ts`, `src/data/deviceStore.ts`, `src/data/memoryStore.ts`, `src/data/hooks.ts`,
+`src/components/MoveGuestData.tsx`, `src/components/ProtectedRoute.tsx`, `src/components/AppShell.tsx`,
+`src/components/AccountCard.tsx`, `src/components/PersonalCard.tsx`, `src/hooks/useAiTools.ts`,
+`src/lib/privateFiles.ts`, `src/pages/{Auth,Index,Profile,Timetable}.tsx`, `src/pages/public/Privacy.tsx`,
+`e2e/journeys.spec.ts`
+
+## Open items
+- The Google sign-in between working as a guest and moving is not tested; it needs the live project.

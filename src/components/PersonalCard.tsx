@@ -7,6 +7,7 @@ import { SelectField, TextField } from "@/components/Fields";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { GUEST } from "@/data/guest";
 import { useChange } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { useForm } from "@/hooks/useForm";
@@ -30,6 +31,8 @@ export const fileButton = "inline-flex cursor-pointer items-center gap-2 rounded
 
 // Name, picture and the like. The picture is the one public file (D20), so the card says so.
 export const PersonalCard = ({ profile }: { profile: Row<"profiles"> }) => {
+  // A picture needs an account to be kept in.
+  const guest = profile.id === GUEST;
   const change = useChange();
   const [picture, setPicture] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -80,10 +83,10 @@ export const PersonalCard = ({ profile }: { profile: Row<"profiles"> }) => {
     <Card>
       <CardHeader>
         <CardTitle className="text-xl">About you</CardTitle>
-        <CardDescription>All of it is optional. Only you see the details, but your picture opens for anyone who has its address.</CardDescription>
+        <CardDescription>All of it is optional.{!guest && " Only you see the details, but your picture opens for anyone who has its address."}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex items-center gap-4">
+        {!guest && <div className="flex items-center gap-4">
           <Avatar className="h-20 w-20">
             <AvatarImage src={profile.avatar_url ?? undefined} alt="" />
             <AvatarFallback className="text-2xl">{initial}</AvatarFallback>
@@ -93,9 +96,9 @@ export const PersonalCard = ({ profile }: { profile: Row<"profiles"> }) => {
             {uploading ? "Uploading" : "Change picture"}
             <input type="file" accept="image/*" className="sr-only" onChange={choosePicture} disabled={uploading} />
           </label>
-        </div>
+        </div>}
         <form onSubmit={save} noValidate className="space-y-4">
-          <p className="break-words text-sm text-muted-foreground">You sign in as {profile.email}.</p>
+          {!guest && <p className="break-words text-sm text-muted-foreground">You sign in as {profile.email}.</p>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label="Full name" autoComplete="name" field={form.field("full_name")} />
             <TextField label="Nickname" autoComplete="nickname" field={form.field("username")} />

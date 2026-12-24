@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { GUEST } from "./guest";
 import type { Row, Store, TableName } from "./store";
 import { useStore } from "./StoreProvider";
 
@@ -17,6 +18,8 @@ export function useRows<T extends TableName[]>(...tables: T): { rows: RowsOf<T>;
     queries: tables.map((table) => ({
       queryKey: key(store, table),
       queryFn: () => store.list(table),
+      // A guest's data is on the device, so it is read without a connection too.
+      networkMode: store.account === GUEST ? "always" as const : "online" as const,
       // Changes show up by themselves; this only picks up edits made on another device. The running timer
       // can be stopped in another tab, so sessions are read again whenever the student comes back.
       staleTime: table === "study_sessions" ? 0 : 60_000,

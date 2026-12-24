@@ -17,7 +17,7 @@ const Privacy = () => (
 
     <section>
       <h2>What is stored</h2>
-      <p>Only your email address is required. Everything else is there because you entered it or used that part of the app.</p>
+      <p>This is about accounts. Only your email address is required. Everything else is there because you entered it or used that part of the app.</p>
       <dl className="divide-y divide-border">
         {storedDataList().map(({ title, holds }) => (
           <div key={title} className="grid gap-x-6 py-3 sm:grid-cols-[12rem_minmax(0,1fr)]">
@@ -44,8 +44,9 @@ const Privacy = () => (
     <section>
       <h2>In your browser</h2>
       <p>
-        AcePlan keeps you signed in and remembers the light or dark theme with two entries in your browser's storage. It
-        sets no cookies for advertising or for measuring visits.
+        AcePlan keeps you signed in and remembers the light or dark theme in your browser's storage. Without an account,
+        everything you enter is kept there too and is not sent to us. It moves to our database only if you sign in and
+        choose to move it. Clearing the browser's data deletes it. AcePlan sets no cookies for advertising or for measuring visits.
       </p>
     </section>
 

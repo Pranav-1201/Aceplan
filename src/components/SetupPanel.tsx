@@ -5,9 +5,9 @@ import { SelectField, TextAreaField, TextField } from "@/components/Fields";
 import { Button } from "@/components/ui/button";
 import { useChange } from "@/data/hooks";
 import type { Row } from "@/data/store";
+import { useAiTools } from "@/hooks/useAiTools";
 import { useForm } from "@/hooks/useForm";
 import { date, optionalNumber } from "@/lib/formValues";
-import { AI_TOOLS } from "@/lib/site";
 import { SUBJECT_COLORS } from "@/lib/subjectColors";
 import { termId } from "@/lib/terms";
 
@@ -29,6 +29,7 @@ const first = z.object({ subject: z.string(), title: z.string().trim().min(1, "G
 // a plan on the same page. Everything is saved at the end, and nothing here is required.
 export const SetupPanel = ({ profile }: { profile: Row<"profiles"> }) => {
   const change = useChange();
+  const aiTools = useAiTools();
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
   const timeForm = useForm(time, { term: "", weekday: "2", weekend: "2" });
@@ -81,7 +82,7 @@ export const SetupPanel = ({ profile }: { profile: Row<"profiles"> }) => {
         {step === 2 && (
           <>
             <TextAreaField autoFocus label="Subjects" rows={5} placeholder={"Mathematics\nPhysics"} field={listForm.field("subjects")} />
-            {AI_TOOLS && (
+            {aiTools && (
               <p className="text-sm text-muted-foreground">
                 Or <Link to="/timetable" className="underline underline-offset-4">read them from a photo of your timetable</Link>.
               </p>

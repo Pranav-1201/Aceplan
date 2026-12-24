@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useSearchParams } from "react-router-dom";
 import { PageSkeleton } from "@/components/PageSkeleton";
+import { GUEST, isGuest, startGuest } from "@/data/guest";
 import { supabase } from "@/integrations/supabase/client";
 
 // The id of the signed-in student, null when signed out, undefined while that is being looked up.
 type Account = string | null | undefined;
 
-// Wraps the routes that need a signed-in user (see src/App.tsx). While the session is being
+// Wraps the routes of the app itself (see src/App.tsx). They need a signed-in user, or a guest who uses
+// the app without an account: links to /dashboard?guest begin that. While the session is being
 // looked up it shows the outline of a page, then it either renders the page or sends the
 // visitor to /auth. It also reacts to later changes, so signing out anywhere returns to /auth.
 // Row level security still protects the data itself; this only stops signed-out visitors from
 // seeing empty pages.
 const ProtectedRoute = () => {
   const [account, setAccount] = useState<Account>();
+  const [params] = useSearchParams();
 
   useEffect(() => {
     const {
@@ -31,6 +34,7 @@ const ProtectedRoute = () => {
   if (account === undefined) return <PageSkeleton />;
 
   if (account === null) {
+    if (isGuest() || (params.has("guest") && startGuest())) return <Outlet context={GUEST} />;
     return <Navigate to="/auth" replace />;
   }
 

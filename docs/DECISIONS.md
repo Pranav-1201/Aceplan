@@ -472,3 +472,16 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - `.github/workflows/watch.yml` asks every hour whether the site and the database answer and whether there
   were reports. A failed run makes GitHub send an email. A crash can therefore take an hour to be noticed.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D35: Using the app without an account
+- A guest's data is one text in the browser's storage, behind the same `Store` interface as the database, so
+  no screen has a second version. Anonymous Supabase accounts were rejected: every curious visitor would
+  leave a row on the server, and the data would be lost with the browser anyway.
+- Each action reads, changes and writes the text in one go, so two open tabs cannot undo each other.
+- Files, badges and the AI tools need an account. The browser's storage is too small for files, and badges are
+  awarded by the database.
+- After signing in the student is asked whether to move the work. It is not moved by itself, because on a
+  shared computer it can be somebody else's.
+- A move deletes the copy on the device only after everything has arrived. Rows keep their ids, so a move that
+  failed can be repeated without doubles. Settings of an account that is already in use stay as they are.
+Recorded by claude-opus-5-6, 2026-12-24.

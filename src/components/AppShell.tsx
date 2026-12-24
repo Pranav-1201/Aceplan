@@ -1,15 +1,18 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import {
-  BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogOut, Menu, User,
+  BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogIn, LogOut, Menu, User,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BadgeAnnouncer } from "@/components/BadgeAnnouncer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { MoveGuestData } from "@/components/MoveGuestData";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { deviceStore } from "@/data/deviceStore";
+import { GUEST } from "@/data/guest";
 import { StoreProvider } from "@/data/StoreProvider";
 import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,10 +28,12 @@ const DESTINATIONS: Destination[] = [
   { to: "/exams", label: "Exams", icon: ClipboardList },
   { to: "/my-subjects", label: "Subjects", icon: BookOpen },
   { to: "/statistics", label: "Statistics", icon: BarChart3 },
-  ...(AI_TOOLS
-    ? [{ to: "/ai-notes", label: "Notes", icon: FileText }, { to: "/quiz", label: "Quiz", icon: ListChecks }]
-    : []),
 ];
+// Only when they are on, and only with an account.
+const AI_DESTINATIONS: Destination[] = AI_TOOLS
+  ? [{ to: "/ai-notes", label: "Notes", icon: FileText }, { to: "/quiz", label: "Quiz", icon: ListChecks }]
+  : [];
+const SIGN_IN: Destination = { to: "/auth", label: "Sign in", icon: LogIn };
 const PROFILE: Destination = { to: "/profile", label: "Profile", icon: User };
 const PHONE_TABS = 4;
 
@@ -56,7 +61,9 @@ const RowLink = ({ to, label, icon: Icon, onClick }: Destination & { onClick?: (
 const AppShell = () => {
   const navigate = useNavigate();
   const account = useOutletContext<string>();
-  const store = useMemo(() => supabaseStore(supabase, account), [account]);
+  const store = useMemo(() => (account === GUEST ? deviceStore() : supabaseStore(supabase, account)), [account]);
+  const guest = account === GUEST;
+  const destinations = guest ? DESTINATIONS : [...DESTINATIONS, ...AI_DESTINATIONS];
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -86,14 +93,16 @@ const AppShell = () => {
     <>
       <RowLink {...PROFILE} onClick={close} />
       <ThemeToggle className={cn(row, quiet)} />
-      <button type="button" onClick={signOut} className={cn(row, quiet)}>
-        <LogOut aria-hidden="true" className="h-5 w-5 shrink-0" />
-        Sign out
-      </button>
+      {guest ? <RowLink {...SIGN_IN} onClick={close} /> : (
+        <button type="button" onClick={signOut} className={cn(row, quiet)}>
+          <LogOut aria-hidden="true" className="h-5 w-5 shrink-0" />
+          Sign out
+        </button>
+      )}
     </>
   );
 
-  const inMore = [...DESTINATIONS.slice(PHONE_TABS), PROFILE].some(({ to }) => isCurrent(to, pathname));
+  const inMore = [...destinations.slice(PHONE_TABS), PROFILE].some(({ to }) => isCurrent(to, pathname));
   const tab = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring";
 
   return (
@@ -111,7 +120,7 @@ const AppShell = () => {
           AcePlan
         </Link>
         <nav aria-label="Main" className="space-y-1">
-          {DESTINATIONS.map((item) => <RowLink key={item.to} {...item} />)}
+          {destinations.map((item) => <RowLink key={item.to} {...item} />)}
         </nav>
         <div className="mt-auto space-y-1 border-t border-sidebar-border pt-4">{accountRows()}</div>
       </aside>
@@ -120,6 +129,7 @@ const AppShell = () => {
         {/* The key clears a shown error when the student moves to another page. */}
         <ErrorBoundary key={pathname}>
           <BadgeAnnouncer />
+          {!guest && <MoveGuestData />}
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
@@ -127,7 +137,7 @@ const AppShell = () => {
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 gap-1 bg-sidebar p-2 lg:hidden">
-        {DESTINATIONS.slice(0, PHONE_TABS).map(({ to, label, icon: Icon }) => (
+        {destinations.slice(0, PHONE_TABS).map(({ to, label, icon: Icon }) => (
           <Link key={to} to={to} aria-current={isCurrent(to, pathname) ? "page" : undefined} className={cn(tab, isCurrent(to, pathname) ? current : quiet)}>
             <Icon aria-hidden="true" className="h-5 w-5" />
             {label}
@@ -144,7 +154,7 @@ const AppShell = () => {
               <SheetDescription className="sr-only">Other pages, your profile, the theme and signing out</SheetDescription>
             </SheetHeader>
             <div className="space-y-1">
-              {DESTINATIONS.slice(PHONE_TABS).map((item) => <RowLink key={item.to} {...item} onClick={() => setMoreOpen(false)} />)}
+              {destinations.slice(PHONE_TABS).map((item) => <RowLink key={item.to} {...item} onClick={() => setMoreOpen(false)} />)}
               {accountRows(() => setMoreOpen(false))}
             </div>
           </SheetContent>

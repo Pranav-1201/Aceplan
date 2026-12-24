@@ -12,10 +12,11 @@ import { useById, useDelete, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useSettings } from "@/hooks/useSettings";
-import { AI_TOOLS } from "@/lib/site";
+import { useAiTools } from "@/hooks/useAiTools";
 
 const Timetable = () => {
   usePageTitle("Timetable");
+  const aiTools = useAiTools();
   const { rows: [periods, subjects], loading } = useRows("timetable_periods", "subjects");
   const { settings: { clock, weekStart }, loading: loadingSettings } = useSettings();
   const subjectOf = useById(subjects);
@@ -51,7 +52,7 @@ const Timetable = () => {
           <h1 className="text-3xl font-bold">Timetable</h1>
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button onClick={() => setDialog("add")}>Add a class</Button>
-            {AI_TOOLS && <Button onClick={() => setDialog("photo")} variant="outline">Read from a photo</Button>}
+            {aiTools && <Button onClick={() => setDialog("photo")} variant="outline">Read from a photo</Button>}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More timetable actions">
@@ -80,8 +81,8 @@ const Timetable = () => {
             <h2 className="mb-1 text-xl font-semibold">No classes yet</h2>
             <p className="text-muted-foreground">
               {subjects.length === 0
-                ? `Add your subjects first and then your classes${AI_TOOLS ? ", or read your timetable from a photo" : ""}.`
-                : `Add your first class${AI_TOOLS ? ", or read your whole timetable from a photo" : ""}.`}
+                ? `Add your subjects first and then your classes${aiTools ? ", or read your timetable from a photo" : ""}.`
+                : `Add your first class${aiTools ? ", or read your whole timetable from a photo" : ""}.`}
             </p>
           </div>
         ) : (

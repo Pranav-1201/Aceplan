@@ -3,7 +3,16 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
 
-## Latest on 2026-12-24: Phase 5 (ready for the first deploy)
+## Latest on 2026-12-24: Phase 6 (reach), in progress
+Branch `phase-6/reach`, draft pull request into `phase-5/launch`. Trace: `docs/work/phase-6-reach.md`; decision D35.
+- Done in code: using the app without an account, and moving that work into an account later.
+- Next: calendar file (ST7), search (F22), offline (ST9), reminders (ST8), one formatter (F24). Importing a
+  timetable from Excel (ST22) needs a new dependency, so ask the owner first.
+- Watch out for: a new table has to be placed in `MOVES` in `src/data/deviceStore.ts`, after the tables it
+  points to. A new empty column needs its default in `src/data/memoryStore.ts`. Both are type errors when
+  forgotten. A screen that needs the server asks `useStore().account !== GUEST` first.
+
+## Earlier on 2026-12-24: Phase 5 (ready for the first deploy)
 Branch `phase-5/launch`, draft pull request 6 into `phase-4/product-loop`. Trace:
 `docs/work/phase-5-launch.md`; decisions D30 to D34.
 - Done in code: deleting and exporting an account, limits on uploads, privacy, terms, about and contact

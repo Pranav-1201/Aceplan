@@ -22,9 +22,11 @@ const Index = () => (
           Add your exams and the hours you have free. AcePlan works out what to study each day, and works it out again
           when a day goes wrong.
         </p>
-        <Button asChild size="lg">
-          <Link to="/auth?new">Create an account</Link>
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button asChild size="lg"><Link to="/dashboard?guest">Start without an account</Link></Button>
+          <Button asChild size="lg" variant="outline"><Link to="/auth?new">Create an account</Link></Button>
+        </div>
+        <p className="mt-3 text-sm text-muted-foreground">Without an account your work stays in this browser. You can move it into one later.</p>
       </div>
     </section>
 

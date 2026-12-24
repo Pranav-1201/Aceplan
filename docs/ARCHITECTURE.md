@@ -21,7 +21,7 @@ Browser (SPA)
                          the planner, the grades, the timetable, the statistics and the exam calendar
   src/hooks/*            forms, settings, the timer and today's plan
   src/data/*             the only way to the student's tables: store.ts (Supabase), memoryStore.ts
-                         (tests, later guest mode), hooks.ts (useRows, useChange, useDelete)
+                         (tests), deviceStore.ts (guests, D35), hooks.ts (useRows, useChange, useDelete)
   src/integrations/supabase/client.ts   the single Supabase client (anon key)
         |
         | supabase-js (tables, storage, auth) and HTTPS to edge functions
@@ -43,7 +43,7 @@ The app: `/auth`, `/reset-password`, `/dashboard`, `/profile`, `/statistics`, `/
 `/my-subjects`, `/ai-notes`, `/quiz`, `/subject/:id`, `*` not found.
 Every page is loaded on demand (`React.lazy`), so a first visit downloads only the code for the
 page it opens. All routes except the public ones, `/auth`, `/reset-password` and the not-found page sit under
-`src/components/ProtectedRoute.tsx`, which sends signed-out visitors to `/auth`. Inside it,
+`src/components/ProtectedRoute.tsx`, which sends signed-out visitors to `/auth`, unless they use the app without an account (D35). Inside it,
 `AppShell` draws the sidebar or the bottom tabs, moves focus to the new page, and shows the loading
 and error states, and opens the data store for the account that `ProtectedRoute` found.
 

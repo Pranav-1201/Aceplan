@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { GUEST } from "@/data/guest";
 import { MAX_ACCOUNT_BYTES, UploadRefused, checkUpload } from "@/lib/uploads";
 
 // Personal files (study materials, resumes, certificates) live in a private bucket. The database
@@ -44,6 +45,7 @@ export async function openPrivateFile(path: string, seconds = DOCUMENT_LINK_SECO
  * Throws UploadRefused when the file is not allowed or the student's space is full.
  */
 export async function uploadPrivateFile(account: string, file: File, folder = ""): Promise<string> {
+  if (account === GUEST) throw new UploadRefused("Files need an account. Sign in to add them; your work here can come along.");
   const { ending, type } = await checkUpload(file);
   const path = `${account}/${folder}${crypto.randomUUID()}.${ending}`;
   // supabase-js ignores contentType for a File and sends the type the browser gave it, so that is replaced.

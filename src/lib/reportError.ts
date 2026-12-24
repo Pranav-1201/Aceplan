@@ -15,8 +15,15 @@ export const withoutDetails = (text: string) => text
   .replace(/[0-9a-f]{8}-[0-9a-f-]{27}/gi, "[id]")
   .replace(/=\([^)]*\)/g, "=(...)");
 
+// Supabase answers a failure with a plain object, which would read as "[object Object]".
+function describe(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  const { message, code } = (error ?? {}) as { message?: unknown; code?: unknown };
+  return typeof message === "string" ? [code, message].filter(Boolean).join(": ") : String(error);
+}
+
 export async function reportError(error: unknown, report = crypto.randomUUID().slice(0, 8)) {
-  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  const message = describe(error);
   if (NOT_OURS.test(message) || sent >= MOST_PER_VISIT) return;
   sent += 1;
   try {
@@ -36,5 +43,7 @@ export function reportUncaught() {
   window.addEventListener("error", (event) => {
     if (event.filename.startsWith(window.location.origin)) void reportError(event.error ?? event.message);
   });
-  window.addEventListener("unhandledrejection", (event) => void reportError(event.reason));
+  window.addEventListener("unhandledrejection", ({ reason }) => {
+    if (!/-extension:\/\//.test(String(reason?.stack))) void reportError(reason);
+  });
 }

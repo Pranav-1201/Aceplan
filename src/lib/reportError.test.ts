@@ -21,6 +21,13 @@ describe("reportError", () => {
     });
   });
 
+  it("reads the failures of Supabase, which are plain objects", async () => {
+    await module.reportError({ message: "TypeError: Failed to fetch", details: "", hint: "", code: "" });
+    expect(rpc).not.toHaveBeenCalled();
+    await module.reportError({ message: "permission denied for table exams", details: null, hint: null, code: "42501" });
+    expect(rpc).toHaveBeenCalledWith("report_error", expect.objectContaining({ p_message: "42501: permission denied for table exams" }));
+  });
+
   it("leaves out lost connections and replaced files", async () => {
     for (const message of ["Failed to fetch", "Failed to fetch dynamically imported module: /assets/a.js", "NetworkError when attempting to fetch"]) {
       await module.reportError(new TypeError(message));
@@ -37,6 +44,8 @@ describe("reportError", () => {
   it("hears uncaught errors of the app, not those of browser extensions", async () => {
     module.reportUncaught();
     window.dispatchEvent(new ErrorEvent("error", { message: "theirs", filename: "chrome-extension://x/a.js" }));
+    const rejected = (reason: unknown) => window.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason }));
+    rejected(Object.assign(new Error("theirs"), { stack: "Error: theirs at chrome-extension://x/a.js:1:1" }));
     window.dispatchEvent(new ErrorEvent("error", { message: "ours", filename: `${window.location.origin}/assets/a.js` }));
     await vi.waitFor(() => expect(rpc).toHaveBeenCalledTimes(1));
     expect(rpc).toHaveBeenCalledWith("report_error", expect.objectContaining({ p_message: "ours" }));

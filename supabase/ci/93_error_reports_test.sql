@@ -29,6 +29,12 @@ begin
   end if;
   update private.error_reports set created_at = now() - interval '31 days';
   set local role anon;
+  perform public.recent_error_count();
+  reset role;
+  if exists (select 1 from private.error_reports) then
+    raise exception 'asking for the count should delete reports older than 30 days';
+  end if;
+  set local role anon;
   for i in 1..55 loop
     perform public.report_error('n', '/', 'again');
   end loop;

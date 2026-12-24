@@ -25,7 +25,6 @@ begin
   if p_report is null or p_page is null or p_message is null then
     return;
   end if;
-  delete from private.error_reports where created_at < now() - interval '30 days';
   if (select count(*) from private.error_reports where created_at > now() - interval '1 hour') >= 50 then
     return;
   end if;
@@ -36,10 +35,14 @@ $$;
 revoke all on function public.report_error(text, text, text) from public;
 grant execute on function public.report_error(text, text, text) to anon, authenticated;
 
--- How many reports came in during the last two hours. Only the number, so it may be public.
+-- How many reports came in during the last two hours. Only the number, so it may be public. It also deletes
+-- old reports: the hourly check calls it, so they go after 30 days even when no new report arrives.
 create function public.recent_error_count()
-returns integer language sql stable security definer set search_path = '' as $$
-  select count(*)::integer from private.error_reports where created_at > now() - interval '2 hours';
+returns integer language plpgsql security definer set search_path = '' as $$
+begin
+  delete from private.error_reports where created_at < now() - interval '30 days';
+  return (select count(*) from private.error_reports where created_at > now() - interval '2 hours');
+end;
 $$;
 revoke all on function public.recent_error_count() from public;
 grant execute on function public.recent_error_count() to anon, authenticated;

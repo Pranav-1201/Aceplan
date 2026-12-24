@@ -81,6 +81,19 @@ describe("ProtectedRoute", () => {
     expect(await screen.findByText("secret page")).toBeInTheDocument();
   });
 
+  it("stays open without a connection, when an old session cannot be renewed", async () => {
+    vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.co");
+    localStorage.setItem("sb-project-auth-token", JSON.stringify({ user: { id: "student" } }));
+    h.getSession.mockResolvedValue({ data: { session: null }, error: new Error("Failed to fetch") });
+    renderApp();
+    expect(await screen.findByText("secret page")).toBeInTheDocument();
+    // supabase-js deletes the session before it says that it is over.
+    localStorage.removeItem("sb-project-auth-token");
+    act(() => h.emit?.("SIGNED_OUT", null));
+    expect(await screen.findByText("sign in page")).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
   // Otherwise a student whose session ended would see somebody's guest planner in place of their own.
   it("does not fall back to a guest's work once an account was open here, until it is asked for", async () => {
     startGuest();

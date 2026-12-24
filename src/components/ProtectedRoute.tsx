@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet, useSearchParams } from "react-router-dom";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { GUEST, isGuest, startGuest } from "@/data/guest";
+import { storedAccount } from "@/data/savedCopies";
 import { supabase } from "@/integrations/supabase/client";
 
 // The id of the signed-in student, null when signed out, undefined while that is being looked up.
@@ -18,14 +19,16 @@ const ProtectedRoute = () => {
   const [params] = useSearchParams();
 
   useEffect(() => {
+    // Without a connection the answer below can take half a minute, when the session is old.
+    if (!navigator.onLine) setAccount(storedAccount() ?? undefined);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAccount(session?.user.id ?? null);
+      setAccount(session?.user.id ?? storedAccount());
     });
 
     supabase.auth.getSession().then(({ data }) => {
-      setAccount(data.session?.user.id ?? null);
+      setAccount(data.session?.user.id ?? storedAccount());
     });
 
     return () => subscription.unsubscribe();

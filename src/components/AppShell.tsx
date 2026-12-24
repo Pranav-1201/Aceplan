@@ -4,15 +4,18 @@ import {
   BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogIn, LogOut, Menu, Search, User,
   type LucideIcon,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { BadgeAnnouncer } from "@/components/BadgeAnnouncer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MoveGuestData } from "@/components/MoveGuestData";
+import { OfflineNotice } from "@/components/OfflineNotice";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { deviceStore, guestCount } from "@/data/deviceStore";
 import { GUEST, forgetGuest, parkGuest } from "@/data/guest";
+import { offlineStore } from "@/data/offlineStore";
 import { StoreProvider } from "@/data/StoreProvider";
 import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,8 +67,22 @@ const RowLink = ({ to, label, icon: Icon, onClick }: Destination & { onClick?: (
 const AppShell = () => {
   const navigate = useNavigate();
   const account = useOutletContext<string>();
-  const store = useMemo(() => (account === GUEST ? deviceStore() : supabaseStore(supabase, account)), [account]);
+  const client = useQueryClient();
   const guest = account === GUEST;
+  const online = useMemo(() => (guest ? null : offlineStore(supabaseStore(supabase, account))), [guest, account]);
+  const store = useMemo(() => online ?? deviceStore(), [online]);
+  // Sends study time that was recorded without a connection, and reads everything again.
+  useEffect(() => {
+    if (!online) return;
+    const back = () => void online.send().then(() => client.invalidateQueries({ queryKey: ["rows", account] }));
+    window.addEventListener("online", back);
+    return () => window.removeEventListener("online", back);
+  }, [online, account, client]);
+  // Keeps the app itself for the time without a connection. Only here: a visitor of the public pages does not
+  // need it. Written by scripts/prerender.mjs, so there is none while developing.
+  useEffect(() => {
+    if (import.meta.env.PROD) navigator.serviceWorker?.register("/sw.js").catch((error) => console.error("No offline use:", error));
+  }, []);
   // Once an account is open here, a guest's work waits until somebody asks for it. An empty one just goes.
   useEffect(() => {
     if (guest) return;
@@ -101,6 +118,7 @@ const AppShell = () => {
   }, []);
 
   const signOut = async () => {
+    await online?.send();
     const { error } = await supabase.auth.signOut();
     if (error) {
       toast.error("Failed to sign out");
@@ -152,6 +170,7 @@ const AppShell = () => {
       </aside>
 
       <main ref={main} id="main" tabIndex={-1} className="focus:outline-none">
+        {!guest && <OfflineNotice />}
         {/* Outside the part that starts afresh on every page, so that "Not now" holds and a move is not begun twice. */}
         {!guest && <MoveGuestData key={account} />}
         {/* The key clears a shown error when the student moves to another page. */}

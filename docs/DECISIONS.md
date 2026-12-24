@@ -504,3 +504,15 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - The private feed, which a calendar app reads by itself, is not built. It needs an address that answers without
   a sign-in, and that is the owner's decision.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D37: Without a connection
+- Everything can be read as it was loaded last, and the study timer works. All other changes need a connection
+  and say so. Editing everything offline would need rules for every kind of conflict; a timer needs few.
+- Timer changes wait in the browser, one entry for each session, and are sent when the connection is back. A
+  session gets its id before the first try, so one whose answer was lost is not counted twice. If another device
+  has started a timer meanwhile, that one goes on and this one ends with its time.
+- Materials, notes and quizzes are not copied: long texts would fill the browser's storage.
+- Signing out deletes the copies. Study time that could not be sent stays, because it exists nowhere else.
+- The service worker is written by `scripts/prerender.mjs`, without a library. Pages come from the network first,
+  so a release shows at once. It is registered only inside the app, not on the public pages.
+Recorded by claude-opus-5-6, 2026-12-24.

@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { forgetCopies, storedAccount } from "@/data/savedCopies";
 import type { AuthChangeEvent, Session } from "@supabase/supabase-js";
 
 interface AuthEvents {
@@ -12,7 +13,9 @@ interface AuthEvents {
 export function forgetDataOnAccountChange(queryClient: QueryClient, auth: AuthEvents) {
   let account: string | null = null;
   auth.onAuthStateChange((_event, session) => {
-    const next = session?.user.id ?? null;
+    const next = session?.user.id ?? storedAccount();
+    // Also what the browser keeps for the time without a connection.
+    if (next !== account || !next) forgetCopies(next ?? undefined);
     if (next === account) return;
     if (account !== null) queryClient.clear();
     account = next;

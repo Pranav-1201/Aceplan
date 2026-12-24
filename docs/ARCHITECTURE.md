@@ -21,7 +21,7 @@ Browser (SPA)
                          the planner, the grades, the timetable, the statistics and the exam calendar
   src/hooks/*            forms, settings, the timer and today's plan
   src/data/*             the only way to the student's tables: store.ts (Supabase), memoryStore.ts
-                         (tests), deviceStore.ts (guests, D35), hooks.ts (useRows, useChange, useDelete)
+                         (tests), deviceStore.ts (guests, D35), offlineStore.ts (around store.ts, D37), hooks.ts (useRows, useChange, useDelete)
   src/integrations/supabase/client.ts   the single Supabase client (anon key)
         |
         | supabase-js (tables, storage, auth) and HTTPS to edge functions

@@ -14,7 +14,7 @@ interface Saved {
 const read = (): Saved => JSON.parse(readGuest() ?? '{"tables":{}}');
 
 type Session = Row<"study_sessions">;
-const isOpen = ({ status }: Session) => status === "running" || status === "paused";
+export const isOpen = ({ status }: Session) => status === "running" || status === "paused";
 
 // Names and pairs the database allows only once. What it would refuse must be refused here too: otherwise a
 // guest collects data that can never be moved into an account.
@@ -84,7 +84,7 @@ export function guestCount(): number | null {
 }
 
 /** Sessions the way the account can take them, next to those it has. */
-function fitSessions(rows: Session[], there: Session[]): Session[] {
+export function fitSessions(rows: Session[], there: Session[]): Session[] {
   const all = [...there];
   return rows.map((row) => {
     // Only one timer can be open. The one in the account goes on, this one ends now with the time it has.

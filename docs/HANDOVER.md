@@ -4,14 +4,16 @@ Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
 
 ## Latest on 2026-12-24: Phase 6 (reach), in progress
-Branch `phase-6/reach`, draft pull request into `phase-5/launch`. Trace: `docs/work/phase-6-reach.md`; decisions D35 and D36.
+Branch `phase-6/reach`, draft pull request into `phase-5/launch`. Trace: `docs/work/phase-6-reach.md`; decisions D35 to D37.
 - Done in code: using the app without an account, and moving that work into an account later; calendar
-  files, saved and opened from the Timetable menu; search (Ctrl+K).
-- Next: offline (ST9), reminders (ST8), one formatter (F24). Importing a
+  files, saved and opened from the Timetable menu; search (Ctrl+K); reading and the timer
+  without a connection.
+- Next: reminders (ST8), one formatter (F24). Importing a
   timetable from Excel (ST22) needs a new dependency, so ask the owner first.
 - Watch out for: a new table has to be placed in `MOVES` in `src/data/deviceStore.ts`, after the tables it
   points to. A new empty column needs its default in `src/data/memoryStore.ts`. Both are type errors when
-  forgotten. A screen that needs the server asks `useStore().account !== GUEST` first.
+  forgotten. A screen that needs the server asks `useStore().account !== GUEST` first. The
+  service worker exists only in a build; to get rid of an old one while testing, unregister it in the browser.
 
 ## Earlier on 2026-12-24: Phase 5 (ready for the first deploy)
 Branch `phase-5/launch`, draft pull request 6 into `phase-4/product-loop`. Trace:

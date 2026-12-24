@@ -14,7 +14,7 @@ working without a connection. Decision: D35.
 2. ST7: calendar file out and in. Done in code (D36). The private feed waits for the owner's decision.
 3. F22: search over subjects, topics, exams and materials. Done in code: Ctrl+K, or Search in the side panel
    and under "More". It runs in the browser over the student's own lists.
-4. ST9: the app opens and the timer works without a connection.
+4. ST9: the app opens and the timer works without a connection. Done in code (D37).
 5. ST8: reminders. F24: one place that formats dates and times.
 6. ST22: import of a timetable from Excel or PDF. Needs a new dependency: the owner decides.
 
@@ -33,8 +33,14 @@ working without a connection. Decision: D35.
   Lines are now split in one pass, with a test.
 - The guest page check found a fault that accounts have too: while a timer ran, the button in today's plan was
   announced with other words than it shows. Fixed. No page check had looked at a running timer before.
+- ST9: a test in which only the answer of the server gets lost showed the session twice, because the second try
+  made a new id. The id is now given before the first try.
+- supabase-js answers "nobody" when an old session cannot be renewed, after trying for up to 30 seconds. The app
+  now looks at the stored session, which the library deletes only when the session is really over.
 
 ## Verification
+- On `3fa952c` (guest mode, calendar files, search): all six CI jobs passed, 78 browser tests.
+- With ST9, `npx vitest run`: 44 files, 415 tests passed.
 - Calendar file: 9 tests, among them writing and reading back. A file for New York was also read with Python's
   `dateutil`: the clock change and all nine lessons were right. Not tried yet: opening one in Google Calendar.
 - `npx vitest run` on `ba90417`: 40 files, 381 tests passed. The fixes after it: 52 tests in the four files they
@@ -49,6 +55,9 @@ working without a connection. Decision: D35.
 `src/components/AccountCard.tsx`, `src/components/PersonalCard.tsx`, `src/hooks/useAiTools.ts`,
 `src/lib/privateFiles.ts`, `src/pages/{Auth,Index,Profile,Timetable}.tsx`, `src/pages/public/Privacy.tsx`,
 `e2e/journeys.spec.ts`
+
+ST9: `src/data/offlineStore.ts`, `src/data/savedCopies.ts`, `src/components/OfflineNotice.tsx`,
+`src/lib/accountCache.ts`, `scripts/prerender.mjs`, `e2e/site.spec.ts`
 
 F22: `src/lib/search.ts`, `src/components/SearchDialog.tsx`, `src/components/AppShell.tsx`
 

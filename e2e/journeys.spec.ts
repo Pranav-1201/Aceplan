@@ -447,3 +447,40 @@ test("find a topic and go to its subject", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/subject/${subject}$`));
   await expect(page.getByRole("searchbox")).toHaveCount(0);
 });
+
+// Roadmap ST9. The service worker takes over with the second visit.
+test("open the app and use the timer without a connection", async ({ page, context }) => {
+  const student = await createStudent();
+  await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/dashboard");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Study timer" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  await context.setOffline(true);
+  await page.goto("/timetable");
+  await expect(page.getByText("You are offline.")).toBeVisible();
+  await expect(page.getByText("Physics").locator("visible=true").first()).toBeVisible();
+  await page.goto("/dashboard");
+  await page.getByLabel("Subject", { exact: true }).click();
+  await page.getByRole("option", { name: "Physics" }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Physics session saved/)).toBeVisible();
+  const sessions = async () => (await student.client.from("study_sessions").select("id")).data!.length;
+  expect(await sessions()).toBe(4);
+
+  await context.setOffline(false);
+  await expect.poll(sessions).toBe(5);
+  await page.reload();
+  await expect(page.getByText("You are offline.")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("aceplan-outbox")))).toEqual([]);
+  // Nothing of the student stays after signing out.
+  await signOut(page);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("aceplan-")))).toEqual([]);
+});

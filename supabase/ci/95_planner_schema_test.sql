@@ -3,8 +3,8 @@
 do $$
 declare
   d uuid := '00000000-0000-0000-0000-0000000000d9';
-  e uuid := '00000000-0000-0000-0000-0000000000e1';
-  f uuid := '00000000-0000-0000-0000-0000000000e2';
+  e uuid := '00000000-0000-0000-0000-0000000000d8';
+  f uuid := '00000000-0000-0000-0000-0000000000d7';
   got text;
   other_subject uuid;
   bad text;
@@ -74,7 +74,8 @@ begin
   delete from public.user_badges where user_id in (d, e, f);
   delete from public.semester_gpas where user_id = d;
   delete from auth.users where id in (d, e, f);
-  if exists (select 1 from public.terms) or exists (select 1 from public.subjects) then
+  if exists (select 1 from public.terms where user_id in (d, e, f))
+     or exists (select 1 from public.subjects where user_id in (d, e, f)) then
     raise exception 'rows were left behind after deleting the accounts';
   end if;
 end

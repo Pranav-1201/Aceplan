@@ -75,6 +75,11 @@ export function writeCalendar({ periods, subjects, exams, assignments, from, unt
   ];
   // The day after the last one: that is how the standard writes a whole day.
   const wholeDay = (date: string) => [`DTSTART;VALUE=DATE:${compact(date)}`, `DTEND;VALUE=DATE:${compact(addDays(date, 1))}`, "TRANSP:TRANSPARENT"];
+  // Reminders (roadmap ST8), counted from the midnight at which a whole day begins: six in the evening before.
+  const alarm = (trigger: string, title: string) =>
+    ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escape(title)}`, `TRIGGER:${trigger}`, "END:VALARM"];
+  const EVENING_BEFORE = "-PT6H";
+  const WEEK_BEFORE = "-P6DT6H";
   const classes = periods.flatMap((period) => {
     const first = addDays(from, (period.day_of_week - parseLocalDate(from).getDay() + 7) % 7);
     if (first > until) return [];
@@ -91,9 +96,11 @@ export function writeCalendar({ periods, subjects, exams, assignments, from, unt
     ...(classes.length > 0 ? timeZone(zone, from, until) : []),
     ...classes,
     ...exams.flatMap((exam) => event("EXAM", exam.id, exam.title,
-      [...(exam.subjects.length > 0 ? [`Subjects: ${exam.subjects.map(({ name }) => name).join(", ")}`] : []), ...exam.covers], wholeDay(exam.date))),
+      [...(exam.subjects.length > 0 ? [`Subjects: ${exam.subjects.map(({ name }) => name).join(", ")}`] : []), ...exam.covers],
+      [...wholeDay(exam.date), ...alarm(WEEK_BEFORE, exam.title), ...alarm(EVENING_BEFORE, exam.title)])),
     ...assignments.flatMap((work) => event("ASSIGNMENT", work.id, work.title,
-      nameOf(work.subject_id) ? [`Subjects: ${nameOf(work.subject_id)}`] : [], wholeDay(work.due_date))),
+      nameOf(work.subject_id) ? [`Subjects: ${nameOf(work.subject_id)}`] : [],
+      [...wholeDay(work.due_date), ...alarm(EVENING_BEFORE, work.title)])),
     "END:VCALENDAR",
   ].map((line) => `${fold(line)}\r\n`).join("");
 }

@@ -524,3 +524,10 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - The app's words are not collected in one place for translation yet. That is worth doing when a second language
   is decided.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D39: Reminders
+- They are part of the calendar file: the student's own calendar app does the reminding, also when AcePlan is
+  closed. Each app decides whether it takes reminders from a file.
+- Reminders sent by AcePlan are not built. Email needs a domain and a sending service, and notifications to a
+  closed app need a server that sends them on time. Both need the live project and a decision of the owner.
+Recorded by claude-opus-5-6, 2026-12-24.

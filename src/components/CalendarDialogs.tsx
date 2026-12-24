@@ -45,6 +45,10 @@ export const ExportCalendarDialog = ({ onClose }: { onClose: () => void }) => {
       onClose={onClose}
     >
       <TextField label="Last day of classes" type="date" field={form.field("until")} />
+      <p className="text-sm text-muted-foreground">
+        The file asks for a reminder a week and an evening before each exam, and the evening before an assignment is due.
+        Some calendar apps use their own reminders instead.
+      </p>
     </FormDialog>
   );
 };

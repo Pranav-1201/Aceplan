@@ -16,7 +16,8 @@ working without a connection. Decision: D35.
    and under "More". It runs in the browser over the student's own lists.
 4. ST9: the app opens and the timer works without a connection. Done in code (D37).
 5. F24: one place that formats dates and numbers. Done: `src/lib/format.ts`, guarded by a test. The words are not
-   extracted for a second language yet. ST8: reminders.
+   extracted for a second language yet. ST8: reminders are in the calendar file (D39); sending them ourselves waits
+   for the live project.
 6. ST22: import of a timetable from Excel or PDF. Needs a new dependency: the owner decides.
 
 ## Tried

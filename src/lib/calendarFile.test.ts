@@ -45,6 +45,14 @@ describe("writeCalendar", () => {
     expect(text.match(/TZOFFSETTO:\+0530/g)).toHaveLength(1);
   });
 
+  it("reminds of exams a week and an evening before, and of assignments the evening before", () => {
+    const parts = writeCalendar(contents).split("BEGIN:VEVENT");
+    const triggers = (uid: string) => parts.find((part) => part.includes(uid))!.match(/TRIGGER:\S+/g);
+    expect(triggers("exam-e1")).toEqual(["TRIGGER:-P6DT6H", "TRIGGER:-PT6H"]);
+    expect(triggers("assignment-a1")).toEqual(["TRIGGER:-PT6H"]);
+    expect(triggers("class-p1")).toBeNull();
+  });
+
   it("describes the change to summer time", () => {
     process.env.TZ = "America/New_York";
     const text = writeCalendar(contents);

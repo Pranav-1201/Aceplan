@@ -57,7 +57,7 @@ export async function signInByForm(page: Page, email: string, password: string) 
 
 // In the sidebar on a desktop, behind "More" on a phone.
 export async function signOut(page: Page) {
-  const more = page.getByRole("button", { name: "More" });
+  const more = page.getByRole("button", { name: "More", exact: true });
   const direct = page.getByRole("button", { name: "Sign out" });
   await expect(more.or(direct).first()).toBeVisible();
   if (await more.isVisible()) await more.click();

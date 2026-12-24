@@ -73,7 +73,7 @@ export const TodayPlan = ({ plan, blocks }: { plan: Plan; blocks: PlannedBlock[]
                   className="w-24"
                   variant={running ? "secondary" : "default"}
                   disabled={busy || !!session}
-                  aria-label={running ? `The timer is on ${block.title}` : `Start ${block.title}`}
+                  aria-label={running ? `Started, the timer is on ${block.title}` : `Start ${block.title}`}
                   onClick={() => start({ subject_id: block.subjectId, topic_id: block.topicId, assignment_id: block.assignmentId })}
                 >
                   {running ? "Started" : <><Play className="mr-2 h-4 w-4" />Start</>}

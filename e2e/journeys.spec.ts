@@ -506,3 +506,17 @@ test("sign out without a connection", async ({ page, context }) => {
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/auth$/);
 });
+
+test("print the portfolio on one page", async ({ page }) => {
+  const student = await createStudent();
+  await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/profile");
+  await page.getByRole("link", { name: "Portfolio as PDF" }).click();
+  await expect(page.getByRole("article")).toContainText("Sample Academy");
+  const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  // Upright A4, in points.
+  const [, width, height] = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/.exec(pdf)!.map(Number);
+  expect([Math.round(width), Math.round(height)]).toEqual([595, 842]);
+});

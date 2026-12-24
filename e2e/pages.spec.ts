@@ -14,7 +14,7 @@ const WIDTHS = [320, 375, 768, 1024, 1440];
 const AXE_AT: Record<number, "light" | "dark"> = { 375: "light", 1440: "dark" };
 
 const SIGNED_OUT = ["/", "/about", "/contact", "/privacy", "/terms", "/auth", "/reset-password", "/no-such-page"];
-const SIGNED_IN = ["/dashboard", "/profile", "/statistics", "/timetable", "/exams", "/my-subjects", "/ai-notes", "/quiz", "/subject/:id"];
+const SIGNED_IN = ["/dashboard", "/profile", "/portfolio", "/statistics", "/timetable", "/exams", "/my-subjects", "/ai-notes", "/quiz", "/subject/:id"];
 
 // One student with sample data per worker, shared by its tests: these tests only look.
 const test = base.extend<object, { seeded: { student: Student; subjectId: string } }>({

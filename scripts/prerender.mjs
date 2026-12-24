@@ -52,7 +52,7 @@ write("404.html", shell);
 
 // Every address the app itself answers. src/lib/routes.test.ts compares this with src/App.tsx.
 const APP_ROUTES = [
-  "/auth", "/reset-password", "/dashboard", "/profile", "/statistics", "/timetable", "/exams", "/my-subjects",
+  "/auth", "/reset-password", "/dashboard", "/profile", "/portfolio", "/statistics", "/timetable", "/exams", "/my-subjects",
   "/ai-notes", "/quiz", "/subject/*",
 ];
 write("_redirects", APP_ROUTES.map((route) => `${route} /app 200\n`).join(""));

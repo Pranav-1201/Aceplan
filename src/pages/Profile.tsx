@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AccountCard } from "@/components/AccountCard";
 import BadgeCard from "@/components/BadgeCard";
 import { CertificatesCard } from "@/components/CertificatesCard";
@@ -8,6 +8,7 @@ import { PersonalCard } from "@/components/PersonalCard";
 import { PlanningCard } from "@/components/PlanningCard";
 import { QualificationsCard } from "@/components/QualificationsCard";
 import { ResumeCard } from "@/components/ResumeCard";
+import { Button } from "@/components/ui/button";
 import { GUEST } from "@/data/guest";
 import { useRows } from "@/data/hooks";
 import { useStore } from "@/data/StoreProvider";
@@ -34,7 +35,10 @@ const Profile = () => {
   const earned = new Map(badges.map((badge) => [badge.badge_type, badge.earned_at]));
   return (
     <div className="page">
-      <h1 className="mb-6 text-3xl font-bold">Profile</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">Profile</h1>
+        <Button asChild variant="outline"><Link to="/portfolio">Portfolio as PDF</Link></Button>
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <PersonalCard profile={profile} />

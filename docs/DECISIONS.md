@@ -434,6 +434,8 @@ Recorded by claude-opus-5-6, 2026-12-24.
   and in `src/lib/uploads.ts`; a test compares them.
 - The bucket enforces type and size, the upload policy enforces the space. The app checks too, so that the
   student hears about it before a long upload, and looks at how the file begins: a renamed file is refused.
-- The policy does not know the size of the new file, so the last file may go over the limit by its size.
+- The space is counted twice. The upload policy refuses early but does not know the size of the new file.
+  A trigger counts again when the finished upload is written, one upload of a student at a time, so
+  uploads that run side by side cannot go over the limit together.
 - Private files can no longer be written over. The app never did, and it would get around the limit.
 Recorded by claude-opus-5-6, 2026-12-24.

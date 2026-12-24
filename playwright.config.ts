@@ -22,6 +22,7 @@ export default defineConfig({
   projects: [
     { name: "desktop", testMatch: /journeys/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "phone", testMatch: /journeys/, use: { ...devices["Pixel 7"] } },
+    { name: "api", testMatch: /api/ },
     // Sets its own screen sizes.
     { name: "pages", testMatch: /pages/, use: { ...devices["Desktop Chrome"] } },
   ],

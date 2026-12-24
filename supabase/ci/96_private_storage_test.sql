@@ -133,6 +133,14 @@ begin
   if public.storage_used() <> 104857599 then raise exception 'storage_used should count both folders and no picture, says %', public.storage_used(); end if;
   insert into storage.objects (bucket_id, name) values ('study-materials', d || '/3.pdf');
   reset role;
+  -- When its real size arrives, it has to fit: one byte too many is refused, the last byte is not.
+  refused := false;
+  begin
+    update storage.objects set metadata = '{"size": 2}' where name = d || '/3.pdf';
+  exception when insufficient_privilege then
+    refused := true;
+  end;
+  if not refused then raise exception 'a file larger than the space left should be refused'; end if;
   update storage.objects set metadata = '{"size": 1}' where name = d || '/3.pdf';
   set local role authenticated;
   refused := false;

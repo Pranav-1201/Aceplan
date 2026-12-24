@@ -313,13 +313,6 @@ test("upload a resume and a material, and be refused a wrong file", async ({ pag
   expect(stored!.map((file) => file.metadata?.mimetype)).toEqual(["application/pdf", "application/pdf"]);
   const used = await client.rpc("storage_used");
   expect(used.data).toBe(2 * pdf.buffer.length);
-
-  const html = await files.upload(`${id}/page.html`, new Blob(["<script>"], { type: "text/html" }));
-  expect(html.error?.message).toContain("mime type");
-  const large = await files.upload(`${id}/large.pdf`, new Blob([new Uint8Array(21 * 1024 * 1024)], { type: "application/pdf" }));
-  expect(large.error?.message).toContain("maximum allowed size");
-  const replaced = await files.update(`${id}/${stored![0].name}`, new Blob(["%PDF"], { type: "application/pdf" }));
-  expect(replaced.error).not.toBeNull();
 });
 
 // Roadmap B21. Looked up as the student: their token stays valid for a while after the account is gone.
@@ -358,13 +351,4 @@ test("deleting the account removes every row and file", async ({ page }) => {
 
   expect(await left()).toEqual([0, 0, 0, 0, 0, 0, 0]);
   expect((await client.auth.signInWithPassword({ email, password: PASSWORD })).error?.code).toBe("invalid_credentials");
-});
-
-test("nobody can delete an account without being signed in", async ({ request }) => {
-  const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
-  const address = `${process.env.VITE_SUPABASE_URL}/functions/v1/delete-account`;
-  const attempts: Record<string, string>[] = [{ apikey: key }, { apikey: key, Authorization: `Bearer ${key}` }];
-  for (const headers of attempts) {
-    expect((await request.post(address, { headers })).status()).toBe(401);
-  }
 });

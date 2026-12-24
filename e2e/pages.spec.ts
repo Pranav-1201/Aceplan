@@ -13,7 +13,7 @@ type Faults = { sideways: number[]; axe: string[] };
 const WIDTHS = [320, 375, 768, 1024, 1440];
 const AXE_AT: Record<number, "light" | "dark"> = { 375: "light", 1440: "dark" };
 
-const SIGNED_OUT = ["/", "/auth", "/reset-password", "/no-such-page"];
+const SIGNED_OUT = ["/", "/about", "/contact", "/privacy", "/terms", "/auth", "/reset-password", "/no-such-page"];
 const SIGNED_IN = ["/dashboard", "/profile", "/statistics", "/timetable", "/exams", "/my-subjects", "/ai-notes", "/quiz", "/subject/:id"];
 
 // One student with sample data per worker, shared by its tests: these tests only look.
@@ -31,6 +31,9 @@ const test = base.extend<object, { seeded: { student: Student; subjectId: string
 async function check(page: Page, route: string, path: string) {
   const found: Faults = { sideways: [], axe: [] };
   const rules = new Set<string>();
+  // Anything the security headers stop is reported here (roadmap S12).
+  const blocked: string[] = [];
+  page.on("console", (message) => { if (/Content Security Policy/i.test(message.text())) blocked.push(message.text()); });
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -55,6 +58,7 @@ async function check(page: Page, route: string, path: string) {
   }
   found.axe = [...rules].sort();
   expect(found, route).toEqual({ sideways: [], axe: [] });
+  expect(blocked, route).toEqual([]);
 }
 
 for (const route of SIGNED_OUT) {

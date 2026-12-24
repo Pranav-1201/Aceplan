@@ -2,11 +2,14 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#04100c" />
+    <script src="/theme.js"></script>
     <title>AcePlan</title>
     <meta name="description" content="AcePlan keeps a student's timetable, exams, study time and course materials in one place." />
     <meta name="author" content="AcePlan" />
@@ -14,15 +17,13 @@
     <meta property="og:title" content="AcePlan" />
     <meta property="og:description" content="Your timetable, exams, study time and course materials in one place." />
     <meta property="og:type" content="website" />
-    <!-- No share image yet: the banner these tags used to point at was never added to public/.
-         When one exists, add og:image and twitter:image with its absolute https URL and switch
-         twitter:card back to summary_large_image. -->
-
+    <!-- scripts/prerender.mjs fills in the title, description, address and share image of each page. -->
     <meta name="twitter:card" content="summary" />
   </head>
 
   <body>
     <div id="root"></div>
+    <noscript>The planner needs JavaScript. Please switch it on for this site.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

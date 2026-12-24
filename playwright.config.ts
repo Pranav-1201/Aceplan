@@ -22,13 +22,18 @@ export default defineConfig({
   projects: [
     { name: "desktop", testMatch: /journeys/, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "phone", testMatch: /journeys/, use: { ...devices["Pixel 7"] } },
-    { name: "api", testMatch: /api/ },
+    // Requests without a page.
+    { name: "api", testMatch: /(api|site)\.spec/ },
     // Sets its own screen sizes.
     { name: "pages", testMatch: /pages/, use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: "npm run preview -- --port 8080 --strictPort",
+    // The host's own local server, so that _headers, _redirects and 404.html are tested as they will be
+    // served. It is not installed with the project: only this job needs it.
+    command: "npx --yes wrangler@4.177.0 pages dev dist --port 8080",
+    env: { WRANGLER_SEND_METRICS: "false" },
     url: "http://localhost:8080",
+    timeout: 120_000,
     reuseExistingServer: false,
   },
 });

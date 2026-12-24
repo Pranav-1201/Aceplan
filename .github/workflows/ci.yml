@@ -20,7 +20,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # The security headers name the Supabase address, so a build needs one. This one leads nowhere.
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: http://localhost:9999
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test
       - run: node scripts/bundle-budget.mjs
 
   # Fails the build if a production dependency has a CRITICAL advisory. The level is "critical",
@@ -114,6 +118,7 @@ jobs:
         run: |
           eval "$(supabase status -o env)"
           echo "VITE_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SITE_URL=http://localhost:8080" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
       # The table types come from the migrations, never from a person's edit. When this fails, take the
       # file from the "database-types" artifact and commit it.

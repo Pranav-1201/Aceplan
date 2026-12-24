@@ -199,6 +199,10 @@ const Auth = () => {
                 {loading ? "Creating account..." : "Sign Up"}
               </Button>
               {google}
+              <p className="text-sm text-muted-foreground">
+                By creating an account you agree to the <Link to="/terms" className="underline underline-offset-4">terms</Link>. The{" "}
+                <Link to="/privacy" className="underline underline-offset-4">privacy page</Link> says what is stored.
+              </p>
             </form>
           </TabsContent>
         </Tabs>

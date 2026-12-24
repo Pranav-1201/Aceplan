@@ -35,8 +35,8 @@ const ExamCharts = ({ gpaTrend, subjectStats, scoreTrend, max }: ExamChartsProps
     {gpaTrend.length > 1 && (
       <Chart title="Grade by term">
         <LineChart data={gpaTrend} margin={{ right: 16 }}>
-          <XAxis dataKey="term" fontSize={12} />
-          <YAxis domain={[0, max]} fontSize={12} width={36} />
+          <XAxis dataKey="term" fontSize={12} padding={{ left: 32, right: 16 }} />
+          <YAxis domain={[0, max]} tickCount={max === 10 ? 6 : 5} fontSize={12} width={36} />
           <ChartTooltip content={<ChartTooltipContent />} />
           <ChartLegend content={<ChartLegendContent />} />
           <Line {...line} dataKey="gpa" stroke="hsl(var(--primary))" dot={{ fill: "hsl(var(--primary))", r: 4 }} />
@@ -60,7 +60,7 @@ const ExamCharts = ({ gpaTrend, subjectStats, scoreTrend, max }: ExamChartsProps
     {scoreTrend.length > 1 && (
       <Chart title="Exam scores over time">
         <LineChart data={scoreTrend} margin={{ right: 16 }}>
-          <XAxis dataKey="date" fontSize={12} />
+          <XAxis dataKey="date" fontSize={12} padding={{ left: 32, right: 16 }} />
           <YAxis domain={[0, 100]} fontSize={12} width={36} />
           <ChartTooltip content={<ChartTooltipContent labelFormatter={(_label, items) => items[0]?.payload.title} />} />
           <Line {...line} dataKey="score" stroke="hsl(var(--primary))" dot={{ fill: "hsl(var(--primary))", r: 4 }} />

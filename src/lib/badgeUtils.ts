@@ -33,7 +33,7 @@ export const BADGE_INFO: Record<BadgeType, { name: string; description: string; 
   },
   profile_complete: {
     name: "Profile Pro",
-    description: "Complete all personal information",
+    description: "Fill in every field about you",
     icon: UserCheck
   },
   study_1_hour: {

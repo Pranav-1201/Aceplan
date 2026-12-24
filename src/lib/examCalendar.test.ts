@@ -36,4 +36,12 @@ describe("exam calendar", () => {
     expect(rows[0].studied.reduce((x, y) => x + y)).toBe(900);
     expect(longest).toBe(900);
   });
+
+  it("puts planned study on its own exam only", () => {
+    const plan = [{ examId: "a", date: "2026-12-26", duration: 1800 }, { examId: "a", date: "2026-12-26", duration: 1800 }];
+    const { rows, longest } = examCalendar([exam("a", "2026-12-30"), exam("b", "2026-12-31", "a")], [], today, plan);
+    expect(rows[0].planned[DAYS_BACK + 2]).toBe(3600);
+    expect(rows[1].planned.every((seconds) => seconds === 0)).toBe(true);
+    expect(longest).toBe(3600);
+  });
 });

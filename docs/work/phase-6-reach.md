@@ -11,7 +11,7 @@ working without a connection. Decision: D35.
 
 ## Plan
 1. ST5: use the app without an account, and move the work into one later. Done in code.
-2. ST7: calendar file out and in, private feed.
+2. ST7: calendar file out and in. Done in code (D36). The private feed waits for the owner's decision.
 3. F22: search over subjects, topics, exams and materials.
 4. ST9: the app opens and the timer works without a connection.
 5. ST8: reminders. F24: one place that formats dates and times.
@@ -30,6 +30,8 @@ working without a connection. Decision: D35.
   stopped, because the database refuses its length. It is now cut to what its day has left.
 
 ## Verification
+- Calendar file: 9 tests, among them writing and reading back. A file for New York was also read with Python's
+  `dateutil`: the clock change and all nine lessons were right. Not tried yet: opening one in Google Calendar.
 - `npx vitest run` on `ba90417`: 40 files, 381 tests passed. The fixes after it: 52 tests in the four files they
   touch. The whole suite runs in CI.
 - The move is tested with a failure at each of its seven inserts, followed by a second attempt.
@@ -43,5 +45,9 @@ working without a connection. Decision: D35.
 `src/lib/privateFiles.ts`, `src/pages/{Auth,Index,Profile,Timetable}.tsx`, `src/pages/public/Privacy.tsx`,
 `e2e/journeys.spec.ts`
 
+ST7: `src/lib/calendarFile.ts`, `src/lib/addClasses.ts`, `src/components/CalendarDialogs.tsx`,
+`src/components/UploadTimetableDialog.tsx`, `src/pages/Timetable.tsx`, `e2e/pages.spec.ts`
+
 ## Open items
+- Owner: open a saved file in Google Calendar, and decide about the private feed.
 - The Google sign-in between working as a guest and moving is not tested; it needs the live project.

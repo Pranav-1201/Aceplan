@@ -85,6 +85,13 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   ["grades", "/exams", (page) => page.getByRole("tab", { name: "Grades" }).click()],
   ["editing an exam", "/exams", (page) => page.getByRole("button", { name: "Edit Midterm" }).first().click()],
   ["adding a class", "/timetable", (page) => page.getByRole("button", { name: "Add a class" }).click()],
+  ["opening a calendar file", "/timetable", async (page) => {
+    await page.getByRole("button", { name: "More timetable actions" }).click();
+    await page.getByRole("menuitem", { name: "Open a calendar file" }).click();
+    await page.getByLabel("File ending in .ics").setInputFiles({ name: "a.ics", mimeType: "text/calendar", buffer: Buffer.from(
+      "BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20260105T090000\nDTEND:20260105T100000\nRRULE:FREQ=WEEKLY\nSUMMARY:Optics\nEND:VEVENT\nEND:VCALENDAR") });
+    await page.getByRole("button", { name: "Add 1" }).waitFor();
+  }],
   ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
   ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],

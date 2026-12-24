@@ -490,3 +490,17 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - A move deletes the copy on the device only after everything has arrived. Rows keep their ids, so a move that
   failed can be repeated without doubles. Settings of an account that is already in use stay as they are.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D36: Calendar files
+- Written and read by our own code (`src/lib/calendarFile.ts`), without a library: the app needs a small part
+  of the format, and a new dependency needs the owner's approval.
+- Class times are written with the student's time zone and its rules in the file. Times without a zone would be
+  shorter, but reports differ on what calendar apps make of them.
+- When reading, a time with a zone is taken as written: nine o'clock at the university is nine o'clock in the
+  timetable. Only times in UTC are converted.
+- The app does not know when a term ends, so it asks for the last day of classes when saving a file.
+- Nothing is added before the student has seen the list. Exams and assignments are recognised by words in the
+  title; other appointments are listed but not chosen.
+- The private feed, which a calendar app reads by itself, is not built. It needs an address that answers without
+  a sign-in, and that is the owner's decision.
+Recorded by claude-opus-5-6, 2026-12-24.

@@ -36,7 +36,7 @@ const ExamCharts = ({ gpaTrend, subjectStats, scoreTrend, max }: ExamChartsProps
       <Chart title="Grade by term">
         <LineChart data={gpaTrend} margin={{ right: 16 }}>
           <XAxis dataKey="term" fontSize={12} padding={{ left: 32, right: 16 }} />
-          <YAxis domain={[0, max]} tickCount={max === 10 ? 6 : 5} fontSize={12} width={36} />
+          <YAxis domain={[0, max]} tickCount={max === 10 ? 6 : 5} interval={0} fontSize={12} width={36} />
           <ChartTooltip content={<ChartTooltipContent />} />
           <ChartLegend content={<ChartLegendContent />} />
           <Line {...line} dataKey="gpa" stroke="hsl(var(--primary))" dot={{ fill: "hsl(var(--primary))", r: 4 }} />

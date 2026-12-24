@@ -38,8 +38,7 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=critical
 
-  # Separate job so lint results are visible on their own. Lint currently fails on the
-  # no-explicit-any rule (101 errors, docs/DECISIONS.md D3); that is a known, tracked gap.
+  # Separate job so lint results are visible on their own.
   lint:
     runs-on: ubuntu-latest
     steps:

@@ -18,8 +18,8 @@ nothing. Long AI responses are streamed by the Supabase edge functions, not by t
    plus `http://localhost:8080` for local work, comma-separated), and optionally `AI_DAILY_LIMIT`
    (default 50) and `GROQ_TEXT_MODEL` / `GROQ_VISION_MODEL`.
 3. Regenerate `src/integrations/supabase/types.ts` from the project.
-4. Push the repository (the owner decides when; it is public) and let CI run: the `checks`,
-   `lint` and `db` jobs. `lint` is known to fail until the `any` types are removed (D3).
+4. Push the repository (the owner decides when; it is public) and let CI run. Every
+   job has to pass.
 
 ## Frontend: Cloudflare Pages
 1. Connect the GitHub repository in the Cloudflare dashboard (Workers and Pages, create, Pages).

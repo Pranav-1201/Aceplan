@@ -187,7 +187,10 @@ describe("StudyTimer", () => {
     await mount();
     await chooseSubject("maths");
     await click(/^start$/i);
+    // The screen is loaded when it is first opened.
+    await act(async () => { await import("./FocusMode"); });
     await click(/focus mode/i);
+    await settle();
     expect(screen.getByText("Focus")).toBeTruthy();
     await tick(25 * 60 + 40); // Noticed 40 seconds late, as in a tab in the background.
     await settle();
@@ -200,6 +203,9 @@ describe("StudyTimer", () => {
     await tick(60);
     await click(/^save$/i);
     expect(rows()[0]).toMatchObject({ status: "completed", duration: 1560 });
+    expect(screen.queryByText("Focus")).toBeNull();
+    // The next session does not open it again by itself.
+    await click(/^start$/i);
     expect(screen.queryByText("Focus")).toBeNull();
     vi.unstubAllGlobals();
   });

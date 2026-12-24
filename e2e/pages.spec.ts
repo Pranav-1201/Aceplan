@@ -106,6 +106,8 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   }],
   ["focus mode", "/dashboard", async (page) => {
     const resume = page.getByRole("button", { name: "Focus mode" });
+    // A session of an earlier visit can still be open; isVisible() does not wait for the page.
+    await resume.or(page.getByRole("button", { name: "Start", exact: true })).first().waitFor();
     if (!(await resume.isVisible())) {
       await page.getByLabel("Subject", { exact: true }).click();
       await page.getByRole("option", { name: "Physics" }).click();

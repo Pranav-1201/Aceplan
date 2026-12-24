@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { Maximize2, Pause, Play, Save } from "lucide-react";
 import { SelectField } from "@/components/Fields";
-import { FocusMode } from "@/components/FocusMode";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useById, useRows } from "@/data/hooks";
 import { clockTime, useTimer } from "@/hooks/useTimer";
 import { elapsedSeconds } from "@/lib/studyTimer";
+
+const FocusMode = lazy(() => import("@/components/FocusMode").then((module) => ({ default: module.FocusMode })));
 
 // The timer on the home screen. A session can also be started from today's plan (TodayPlan); this card
 // then shows it, because both read the same row.
@@ -83,7 +84,7 @@ const StudyTimer = () => {
           <Button className="w-full" variant="ghost" onClick={() => setFocused(true)}><Maximize2 className="mr-2 h-4 w-4" />Focus mode</Button>
         )}
       </CardContent>
-      {focused && session && <FocusMode timer={timer} name={name} detail={topic?.name ?? (subject ? assignment?.title : undefined)} onClose={leaveFocus} />}
+      {focused && <Suspense fallback={null}><FocusMode timer={timer} name={name} detail={topic?.name ?? (subject ? assignment?.title : undefined)} onClose={leaveFocus} /></Suspense>}
     </Card>
   );
 };

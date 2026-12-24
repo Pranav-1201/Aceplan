@@ -43,10 +43,12 @@ export const FocusMode = ({ timer: { session, busy, pause, resume, save }, name,
   const elapsed = session ? elapsedSeconds(session, now) : 0;
 
   useEffect(() => {
+    if (readFocusSettings().sound) audio.current ??= new AudioContext();
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       clearInterval(interval);
       void audio.current?.close();
+      audio.current = null;
     };
   }, []);
 

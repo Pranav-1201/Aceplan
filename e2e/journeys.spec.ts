@@ -536,14 +536,15 @@ test("study in focus mode and leave it with the session going on", async ({ page
   expect(data).toHaveLength(1);
 });
 
-test("accept next week's plan", async ({ page }) => {
+test("accept the plan of a week", async ({ page }) => {
   const student = await createStudent();
   await addSampleData(student);
   await signInQuietly(page, student);
   await page.goto("/statistics");
   const plans = async () => (await student.client.from("week_plans").select("minutes").throwOnError()).data!.length;
   const before = await plans();
-  await page.getByRole("button", { name: "Accept the plan for next week" }).click();
+  // This week always has work: the plan starts today. The sample exam can be prepared before next week begins.
+  await page.getByRole("button", { name: "Accept the plan for this week" }).click();
   await expect(page.getByText("Accepted", { exact: true })).toBeVisible();
   expect(await plans()).toBeGreaterThan(before);
 });
@@ -579,6 +580,8 @@ test("a topic missed in a past paper is lowered, and a card is reviewed", async 
   await page.getByLabel("Paper", { exact: true }).fill("Final 2024");
   await page.getByRole("checkbox", { name: "Gaussian elimination" }).check();
   await page.getByRole("button", { name: "Add paper" }).click();
+  // The paper shows before its topics are saved; the window closes after everything is.
+  await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByText("Final 2024")).toBeVisible();
   const { data: topics } = await student.client.from("topics").select("confidence").eq("name", "Gaussian elimination").throwOnError();
   expect(topics).toEqual([{ confidence: "new" }]);
@@ -606,6 +609,6 @@ test("tag a material, filter by the tag, and view its file in the app", async ({
   await page.getByLabel("Show", { exact: true }).click();
   await page.getByRole("option", { name: "sheet", exact: true }).click();
   await expect(page.getByText("Lecture notes, week 1")).toHaveCount(0);
-  await page.getByRole("button", { name: "View" }).click();
+  await page.getByRole("button", { name: "View", exact: true }).click();
   await expect(page.getByText("E equals m c squared")).toBeVisible();
 });

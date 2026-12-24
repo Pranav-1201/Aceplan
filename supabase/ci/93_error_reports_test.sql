@@ -29,12 +29,23 @@ begin
   end if;
   update private.error_reports set created_at = now() - interval '31 days';
   set local role anon;
-  for i in 1..205 loop
+  for i in 1..55 loop
     perform public.report_error('n', '/', 'again');
   end loop;
+  if public.recent_error_count() <> 50 then
+    raise exception 'a full hour must show in the count, got %', public.recent_error_count();
+  end if;
   reset role;
-  if (select count(*) from private.error_reports) <> 200 then
-    raise exception 'expected the old report gone and 200 kept, got %', (select count(*) from private.error_reports);
+  -- 90 minutes later there is room again, and the full hour still shows.
+  update private.error_reports set created_at = now() - interval '90 minutes' where message = 'again';
+  set local role anon;
+  perform public.report_error('n', '/', 'later');
+  if public.recent_error_count() <> 51 then
+    raise exception 'expected 51, got %', public.recent_error_count();
+  end if;
+  reset role;
+  if (select count(*) from private.error_reports) <> 51 then
+    raise exception 'expected the old report gone and 51 kept, got %', (select count(*) from private.error_reports);
   end if;
   delete from private.error_reports;
 end;

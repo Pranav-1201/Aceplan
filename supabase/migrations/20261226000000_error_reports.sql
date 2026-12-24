@@ -17,7 +17,8 @@ create index error_reports_created_at on private.error_reports (created_at);
 alter table private.error_reports enable row level security;
 
 -- Anyone may call this, because the public pages can crash too. So it has its own limits: short texts,
--- 200 reports a day from everyone together, and nothing older than 30 days is kept.
+-- 50 reports an hour from everyone together, and nothing older than 30 days is kept. The hour must stay
+-- shorter than the two hours counted below: while reports are being refused, the count is never zero.
 create function public.report_error(p_report text, p_page text, p_message text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
@@ -25,7 +26,7 @@ begin
     return;
   end if;
   delete from private.error_reports where created_at < now() - interval '30 days';
-  if (select count(*) from private.error_reports where created_at > now() - interval '1 day') >= 200 then
+  if (select count(*) from private.error_reports where created_at > now() - interval '1 hour') >= 50 then
     return;
   end if;
   insert into private.error_reports (report, page, message)

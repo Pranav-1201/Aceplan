@@ -11,6 +11,8 @@ export interface Settings {
   /** Minutes free for study on each weekday, Sunday first. */
   studyMinutes: number[];
   weeklyGoal: number | null;
+  /** In percent. Null while the student does not track attendance. */
+  attendanceMinimum: number | null;
 }
 
 export const settingsOf = (profile: Row<"profiles"> | undefined): Settings => ({
@@ -19,6 +21,7 @@ export const settingsOf = (profile: Row<"profiles"> | undefined): Settings => ({
   clock: (profile?.time_format as Settings["clock"]) ?? "12",
   studyMinutes: profile?.study_minutes ?? Array(7).fill(120),
   weeklyGoal: profile?.weekly_goal_minutes ?? null,
+  attendanceMinimum: profile?.attendance_minimum ?? null,
 });
 
 /** The student's profile row and what they chose in it. The database gives every new account a row. */

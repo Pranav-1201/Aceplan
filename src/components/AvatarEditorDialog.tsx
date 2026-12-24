@@ -147,6 +147,7 @@ export const AvatarEditorDialog = ({ open, onOpenChange, imageUrl, onSave }: Ava
             <div className="flex items-center gap-4">
               <ZoomOut className="h-4 w-4 text-muted-foreground" />
               <Slider
+                aria-label="Zoom"
                 value={[zoom]}
                 onValueChange={([value]) => setZoom(value)}
                 min={0.5}

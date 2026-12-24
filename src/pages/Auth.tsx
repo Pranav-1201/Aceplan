@@ -116,7 +116,7 @@ const Auth = () => {
   };
 
   const googleButton = (
-    <Button type="button" variant="outline" className="w-full" onClick={handleGoogleSignIn}>
+    <Button type="button" variant={EMAIL_SIGN_UP ? "outline" : "default"} className="w-full" onClick={handleGoogleSignIn}>
       Continue with Google
     </Button>
   );

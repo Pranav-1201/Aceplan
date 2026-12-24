@@ -81,6 +81,10 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
   ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
+  ["cropping a picture", "/profile", async (page) => {
+    await page.locator("input[type=file][accept='image/*']").first().setInputFiles("public/icon-512.png");
+    await page.getByRole("slider", { name: "Zoom" }).waitFor();
+  }],
   ["deleting the account", "/profile", (page) => page.getByRole("button", { name: "Delete account" }).click()],
 ];
 

@@ -2,8 +2,8 @@
 -- Who can reach whose rows is covered by 94_isolation_test.sql.
 do $$
 declare
-  a uuid := '00000000-0000-0000-0000-0000000000c1';
-  b uuid := '00000000-0000-0000-0000-0000000000c2';
+  a uuid := '00000000-0000-0000-0000-0000000000b7';
+  b uuid := '00000000-0000-0000-0000-0000000000b8';
   person uuid;
   subject uuid; exam uuid; topic uuid; period uuid; paper uuid;
   b_subject uuid; b_exam uuid; b_topic uuid; b_period uuid;

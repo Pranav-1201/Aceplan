@@ -1,7 +1,9 @@
 import { requireUser } from "../_shared/auth.ts";
 import {
+  AI_OFF,
   GENERIC_ERROR,
   corsHeadersFor,
+  isOn,
   jsonResponse,
   parseAllowedOrigins,
   parseLimit,
@@ -10,6 +12,7 @@ import {
 // Secrets/config (set with `supabase secrets set`): GROQ_API_KEY, ALLOWED_ORIGINS (comma
 // separated site origins), AI_DAILY_LIMIT (calls per user per day), GROQ_TEXT_MODEL.
 const allowedOrigins = parseAllowedOrigins(Deno.env.get("ALLOWED_ORIGINS"));
+const aiOn = isOn(Deno.env.get("AI_TOOLS"));
 const dailyLimit = parseLimit(Deno.env.get("AI_DAILY_LIMIT"), 50);
 const model = Deno.env.get("GROQ_TEXT_MODEL") ?? "llama-3.3-70b-versatile";
 
@@ -57,6 +60,7 @@ Deno.serve(async (req) => {
     // Only real signed-in users may use this (the public anon key does not count).
     const session = await requireUser(req);
     if (!session) return jsonResponse(401, { error: "Please sign in to use this feature." }, cors);
+    if (!aiOn) return jsonResponse(503, { error: AI_OFF }, cors);
 
     let body: {
       mcqs?: unknown;

@@ -54,6 +54,14 @@ export function corsHeadersFor(origin: string | null, allowed: string[]): Record
   return headers;
 }
 
+export const AI_OFF = "The AI tools are switched off at the moment.";
+
+// Whether a switch such as the secret AI_TOOLS is on. Anything but "on" is off, so a project where nobody
+// has set it spends nothing.
+export function isOn(raw: string | null | undefined): boolean {
+  return raw?.trim().toLowerCase() === "on";
+}
+
 // Reads a positive whole number from a secret such as AI_DAILY_LIMIT. Unset, blank, non-numeric,
 // fractional, zero or negative values all fall back to `fallback`.
 export function parseLimit(raw: string | null | undefined, fallback: number): number {

@@ -8,6 +8,7 @@ import {
   jsonResponse,
   parseAllowedOrigins,
   parseImageType,
+  isOn,
   parseLimit,
   apiKey,
 } from "./http";
@@ -63,6 +64,13 @@ describe("corsHeadersFor", () => {
   it("always varies on Origin so caches do not mix responses", () => {
     expect(corsHeadersFor("https://a.app", ["https://a.app"]).Vary).toBe("Origin");
     expect(corsHeadersFor("https://evil.example", ["https://a.app"]).Vary).toBe("Origin");
+  });
+});
+
+describe("isOn", () => {
+  it("is off for everything but the word on", () => {
+    for (const raw of ["on", " On "]) expect(isOn(raw), raw).toBe(true);
+    for (const raw of [undefined, null, "", "off", "true", "1", "one"]) expect(isOn(raw), String(raw)).toBe(false);
   });
 });
 

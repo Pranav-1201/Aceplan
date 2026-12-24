@@ -25,6 +25,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: http://localhost:9999
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_test
+          # On, so that the size budget is measured with everything in it.
+          VITE_EMAIL_SIGN_UP: "on"
+          VITE_AI_TOOLS: "on"
       - run: node scripts/bundle-budget.mjs
 
   # Fails the build if a production dependency has a CRITICAL advisory. The level is "critical",
@@ -119,6 +122,8 @@ jobs:
           eval "$(supabase status -o env)"
           echo "VITE_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "SITE_URL=http://localhost:8080" >> "$GITHUB_ENV"
+          echo "VITE_EMAIL_SIGN_UP=on" >> "$GITHUB_ENV"
+          echo "VITE_AI_TOOLS=on" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
       # The table types come from the migrations, never from a person's edit. When this fails, take the
       # file from the "database-types" artifact and commit it.

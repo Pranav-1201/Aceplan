@@ -77,6 +77,7 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
   ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
+  ["deleting the account", "/profile", (page) => page.getByRole("button", { name: "Delete account" }).click()],
 ];
 
 for (const [name, path, open] of OPENED) {

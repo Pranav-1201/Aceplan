@@ -9,7 +9,7 @@ import {
   parseAllowedOrigins,
   parseImageType,
   parseLimit,
-  publicApiKey,
+  apiKey,
 } from "./http";
 
 describe("bearerToken", () => {
@@ -132,20 +132,20 @@ describe("jsonResponse", () => {
   });
 });
 
-describe("publicApiKey", () => {
+describe("apiKey", () => {
   it("prefers the new publishable key over the old anon key", () => {
-    expect(publicApiKey('{"other":"x","default":"sb_publishable_1"}', "old")).toBe("sb_publishable_1");
+    expect(apiKey('{"other":"x","default":"sb_publishable_1"}', "old")).toBe("sb_publishable_1");
   });
 
   it.each([undefined, "", "not json", "null", "{}", '{"default":""}', '{"default":5}'])(
     "falls back to the anon key when the new keys are %j",
     (raw) => {
-      expect(publicApiKey(raw, "old")).toBe("old");
+      expect(apiKey(raw, "old")).toBe("old");
     },
   );
 
   it("returns null when there is no key at all", () => {
-    expect(publicApiKey(undefined, undefined)).toBeNull();
-    expect(publicApiKey("{}", "")).toBeNull();
+    expect(apiKey(undefined, undefined)).toBeNull();
+    expect(apiKey("{}", "")).toBeNull();
   });
 });

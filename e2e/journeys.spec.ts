@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
+import { PASSWORD, addSampleData, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
 
 // Roadmap Q6: what a student actually does, on a phone and on a desktop, against a real Supabase.
 // Each result is checked again after a reload, which proves it was saved and not only shown.
@@ -284,4 +284,51 @@ test("the next student on the same computer sees nothing of the previous one", a
   expect(await page.getByText("Optics").count()).toBe(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("Optics")).toHaveCount(0);
+});
+
+// Roadmap B21. Looked up as the student: their token stays valid for a while after the account is gone.
+test("deleting the account removes every row and file", async ({ page }) => {
+  const student = await createStudent();
+  const { client, id, email } = student;
+  await addSampleData(student);
+  const pdf = new Blob(["%PDF-1.4 sample"], { type: "application/pdf" });
+  const files = client.storage.from("study-materials");
+  for (const path of [`${id}/sample.pdf`, `${id}/certificates/sample.pdf`]) {
+    expect((await files.upload(path, pdf)).error).toBeNull();
+  }
+  const left = async () => {
+    const counts = await Promise.all(["profiles", "subjects", "exams", "certificates", "user_badges"].map(async (table) =>
+      (await client.from(table).select("*").throwOnError()).data!.length));
+    const folders = await Promise.all([id, `${id}/certificates`].map(async (folder) => (await files.list(folder)).data!.length));
+    return [...counts, ...folders];
+  };
+  // First proves that this way of looking finds things.
+  expect(Math.min(...(await left()))).toBeGreaterThan(0);
+
+  await signInQuietly(page, student);
+  await page.goto("/profile");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download my data" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^aceplan-.*\.json$/);
+
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("textbox").fill("delete");
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByText("Your account and everything in it is deleted")).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/$/);
+
+  expect(await left()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  expect((await client.auth.signInWithPassword({ email, password: PASSWORD })).error?.code).toBe("invalid_credentials");
+});
+
+test("nobody can delete an account without being signed in", async ({ request }) => {
+  const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
+  const address = `${process.env.VITE_SUPABASE_URL}/functions/v1/delete-account`;
+  const attempts: Record<string, string>[] = [{ apikey: key }, { apikey: key, Authorization: `Bearer ${key}` }];
+  for (const headers of attempts) {
+    expect((await request.post(address, { headers })).status()).toBe(401);
+  }
 });

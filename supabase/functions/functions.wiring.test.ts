@@ -20,8 +20,9 @@ const sharedFiles = readdirSync(join(root, "_shared"))
 const sources = [...functionDirs.map((dir) => `${dir}/index.ts`), ...sharedFiles];
 
 describe("the scan itself", () => {
-  it("finds all five functions, so an empty scan cannot pass silently", () => {
+  it("finds all six functions, so an empty scan cannot pass silently", () => {
     expect(functionDirs.sort()).toEqual([
+      "delete-account",
       "generate-ai-notes",
       "generate-ai-quiz",
       "grade-ai-quiz",
@@ -43,7 +44,22 @@ describe("public key", () => {
   it("is chosen in one place, so no function depends on the old anon key alone", () => {
     const readers = sources.filter((file) => read(file).includes("SUPABASE_ANON_KEY"));
     expect(readers).toEqual(["_shared/auth.ts"]);
-    expect(read("_shared/auth.ts")).toContain('publicApiKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")');
+    expect(read("_shared/auth.ts")).toContain('apiKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")');
+  });
+});
+
+describe("the secret key", () => {
+  it("is read in one place and used by one function", () => {
+    expect(sources.filter((file) => /SECRET_KEY|SERVICE_ROLE/.test(read(file)))).toEqual(["_shared/auth.ts"]);
+    expect(sources.filter((file) => read(file).includes("adminClient"))).toEqual(["delete-account/index.ts", "_shared/auth.ts"]);
+  });
+
+  it("deletes the account in the token, after its files, and reads nothing from the request", () => {
+    const source = read("delete-account/index.ts");
+    expect(source).toContain("deleteUser(user.id)");
+    expect(source).not.toMatch(/req\.(json|text|formData|body|url)/);
+    expect(source.indexOf("requireUser(req)")).toBeLessThan(source.indexOf("emptyFolder(client"));
+    expect(source.lastIndexOf("emptyFolder(client")).toBeLessThan(source.indexOf("deleteUser("));
   });
 });
 

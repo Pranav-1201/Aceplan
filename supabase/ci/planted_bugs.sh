@@ -44,9 +44,10 @@ topics: "update|create policy bad on public.topics for update using (user_id is 
 qualifications: "update|create policy bad on public.qualifications for update using (user_id is not null)
 exam_topics: "delete|create policy bad on public.exam_topics for delete using (id is not null)
 user_badges: students should have|grant insert on public.user_badges to authenticated
+exams: 2 rows after|alter table public.exams drop constraint exams_account_fkey
 extra: new table?|create table public.extra (id int, user_id uuid)
 BUGS
 
 psql -q -d template1 -c "drop database if exists planted"
 echo "planted bugs caught: $((count - missed)) of $count"
-[ "$missed" -eq 0 ] && [ "$count" -ge 17 ]
+[ "$missed" -eq 0 ] && [ "$count" -ge 19 ]

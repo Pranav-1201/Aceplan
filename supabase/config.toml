@@ -34,3 +34,6 @@ verify_jwt = false
 
 [functions.grade-ai-quiz]
 verify_jwt = false
+
+[functions.delete-account]
+verify_jwt = false

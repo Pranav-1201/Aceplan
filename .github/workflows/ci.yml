@@ -108,7 +108,7 @@ jobs:
         run: |
           npx playwright install --with-deps chromium &
           browser=$!
-          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,supavisor
+          supabase start -x studio,imgproxy,logflare,vector,realtime,postgres-meta,supavisor
           wait "$browser"
       - name: Point the app at it
         run: |

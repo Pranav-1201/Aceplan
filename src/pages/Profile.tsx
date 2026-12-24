@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { AccountCard } from "@/components/AccountCard";
 import BadgeCard from "@/components/BadgeCard";
 import { CertificatesCard } from "@/components/CertificatesCard";
 import { PageSkeleton } from "@/components/PageSkeleton";
@@ -39,6 +40,7 @@ const Profile = () => {
           <QualificationsCard />
           <CertificatesCard />
           <ResumeCard profile={profile} />
+          <AccountCard />
         </div>
       </div>
       <section aria-labelledby="badges" className="mt-8">

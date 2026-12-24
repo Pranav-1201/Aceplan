@@ -412,3 +412,18 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - A replaced resume or certificate file is deleted. The file of a deleted certificate is kept, so that
   Undo can bring everything back.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D30: Deleting and exporting an account
+- The function `delete-account` does it, because only the secret key can delete an account. It takes the
+  account from the verified token and reads nothing from the request. `verify_jwt` is off, as for the other
+  functions and for the same reason: the function checks the student itself.
+- Order: files, then the account; the rows follow by their link to it. If a file cannot be deleted, the
+  account stays and the student can try again. Files are found by looking into the student's folder,
+  because the file of a deleted certificate is kept without a row (D29).
+- Files are deleted as the student, not with the secret key, so the storage policies still apply.
+- The migration links eight older tables to the account and first removes rows whose account is gone.
+- The student types "delete" to confirm. Asking for the password was rejected: people who sign in with
+  Google have none.
+- The export is one JSON file made in the browser. Uploaded files are only named in it, because packing
+  them would need another library.
+Recorded by claude-opus-5-6, 2026-12-24.

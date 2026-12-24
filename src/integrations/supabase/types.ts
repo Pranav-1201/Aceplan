@@ -367,6 +367,12 @@ isOneToOne: false
 "give_badges":
 { Args: { "p_badges": (string)[],"p_user": string }; Returns: undefined
                            },
+"recent_error_count":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"report_error":
+{ Args: { "p_message": string,"p_page": string,"p_report": string }; Returns: undefined
+                           },
 "session_badges":
 { Args: { "p_day": string,"p_duration": number,"p_user": string }; Returns: (string)[]
                            },

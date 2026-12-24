@@ -68,3 +68,14 @@ test("search engines get a site map, and the app can be installed", async ({ req
     expect(response.headers()["content-type"], src).toBe("image/png");
   }
 });
+
+test("an uncaught error reaches the database", async ({ page }) => {
+  await page.goto("/about");
+  const answer = page.waitForResponse(/rpc\/report_error/);
+  await page.evaluate(() => window.dispatchEvent(new ErrorEvent("error", { message: "forced by a test", filename: `${location.origin}/a.js` })));
+  expect((await answer).ok()).toBe(true);
+  const count = await page.request.post(`${process.env.VITE_SUPABASE_URL}/rest/v1/rpc/recent_error_count`, {
+    headers: { apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY! }, data: {},
+  });
+  expect(await count.json()).toBeGreaterThan(0);
+});

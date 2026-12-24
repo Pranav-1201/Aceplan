@@ -484,3 +484,20 @@ test("open the app and use the timer without a connection", async ({ page, conte
   await signOut(page);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("aceplan-")))).toEqual([]);
 });
+
+test("sign out without a connection", async ({ page, context }) => {
+  // Through the form: signInQuietly would sign in again on every load.
+  const { email } = await createStudent();
+  await signInByForm(page, email, PASSWORD);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "When do you study?" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await context.setOffline(true);
+  await signOut(page);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /^(aceplan|sb)-/.test(key)))).toEqual([]);
+  await context.setOffline(false);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/auth$/);
+});

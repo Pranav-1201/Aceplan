@@ -15,7 +15,8 @@ working without a connection. Decision: D35.
 3. F22: search over subjects, topics, exams and materials. Done in code: Ctrl+K, or Search in the side panel
    and under "More". It runs in the browser over the student's own lists.
 4. ST9: the app opens and the timer works without a connection. Done in code (D37).
-5. ST8: reminders. F24: one place that formats dates and times.
+5. F24: one place that formats dates and numbers. Done: `src/lib/format.ts`, guarded by a test. The words are not
+   extracted for a second language yet. ST8: reminders.
 6. ST22: import of a timetable from Excel or PDF. Needs a new dependency: the owner decides.
 
 ## Tried
@@ -37,6 +38,9 @@ working without a connection. Decision: D35.
   made a new id. The id is now given before the first try.
 - supabase-js answers "nobody" when an old session cannot be renewed, after trying for up to 30 seconds. The app
   now looks at the stored session, which the library deletes only when the session is really over.
+- The automated review of the offline commit found three gaps on shared computers, all fixed: signing out failed
+  without a connection, an answer that arrived after signing out wrote a copy back, and deleting an account left
+  waiting study time on the device.
 
 ## Verification
 - On `3fa952c` (guest mode, calendar files, search): all six CI jobs passed, 78 browser tests.

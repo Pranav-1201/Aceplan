@@ -16,6 +16,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { deviceStore, guestCount } from "@/data/deviceStore";
 import { GUEST, forgetGuest, parkGuest } from "@/data/guest";
 import { offlineStore } from "@/data/offlineStore";
+import { forgetSession } from "@/data/savedCopies";
 import { StoreProvider } from "@/data/StoreProvider";
 import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,9 +120,14 @@ const AppShell = () => {
 
   const signOut = async () => {
     await online?.send();
-    const { error } = await supabase.auth.signOut();
+    // The library would try for half a minute to renew an old session first.
+    const { error } = navigator.onLine ? await supabase.auth.signOut() : { error: "offline" };
     if (error) {
-      toast.error("Failed to sign out");
+      // Whoever leaves a shared computer must still be signed out of it. Loading the
+      // page anew also empties the memory.
+      console.error("Signed out on this device only:", error);
+      forgetSession();
+      window.location.assign("/auth");
       return;
     }
     toast.success("Signed out");

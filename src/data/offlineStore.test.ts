@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryStore } from "./memoryStore";
 import { offlineStore } from "./offlineStore";
-import { forgetCopies } from "./savedCopies";
+import { forgetAccount, forgetCopies, forgetSession } from "./savedCopies";
 import type { Store } from "./store";
 
 // Roadmap ST9: the app can be read and the timer used without a connection, and no study time is lost or
@@ -14,6 +14,8 @@ const reach = <R>(work: () => Promise<R>) => (online ? work() : Promise.reject({
 
 beforeEach(() => {
   localStorage.clear();
+  vi.stubEnv("VITE_SUPABASE_URL", "https://project.supabase.co");
+  localStorage.setItem("sb-project-auth-token", JSON.stringify({ user: { id: "u1" } }));
   online = true;
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   server = memoryStore({ subjects: [{ id: "s1", name: "Optics" }], study_sessions: [{ id: "old", date: "2027-01-01", duration: 900 }] }, "u1");
@@ -25,7 +27,11 @@ beforeEach(() => {
     remove: (table, ids) => reach(() => server.remove(table, ids)),
   };
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
+const kept = () => Object.keys(localStorage).filter((key) => key.startsWith("aceplan-"));
 
 const running = { date: "2027-01-02", duration: 0, status: "running", resumed_at: "2027-01-02T10:00:00Z", subject_id: "s1" };
 const ended = { status: "completed", duration: 1500, resumed_at: null };
@@ -144,6 +150,16 @@ describe("offlineStore", () => {
     forgetCopies("u1");
     expect(await store.list("subjects")).toHaveLength(1);
     forgetCopies();
-    expect(Object.keys(localStorage)).toEqual(["aceplan-outbox:u1"]);
+    expect(kept()).toEqual(["aceplan-outbox:u1"]);
+    forgetAccount("u1");
+    expect(kept()).toEqual([]);
+  });
+
+  it("writes nothing when an answer arrives after signing out", async () => {
+    const store = offlineStore(inner);
+    const list = store.list("subjects");
+    forgetSession();
+    expect(await list).toHaveLength(1);
+    expect(Object.keys(localStorage)).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
 import { fitSessions, isOpen } from "./deviceStore";
-import { COPY } from "./savedCopies";
+import { COPY, OUTBOX, storedAccount } from "./savedCopies";
 import { complete, type NewRow, type Row, type Store, type TableName } from "./store";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 
@@ -31,7 +31,7 @@ const without = <R extends { id: string }>(rows: R[], ids: string[]) => rows.fil
 
 export function offlineStore(inner: Store): OfflineStore {
   const { account } = inner;
-  const outboxKey = `aceplan-outbox:${account}`;
+  const outboxKey = `${OUTBOX}${account}`;
   const readBox = (): Outbox => JSON.parse(localStorage.getItem(outboxKey) ?? "{}");
   const writeBox = (box: Outbox) => {
     if (Object.keys(box).length === 0) localStorage.removeItem(outboxKey);
@@ -42,7 +42,8 @@ export function offlineStore(inner: Store): OfflineStore {
   const copyKey = (table: TableName) => `${COPY}${account}:${table}`;
   const readCopy = <T extends TableName>(table: T): Row<T>[] | null => JSON.parse(localStorage.getItem(copyKey(table)) ?? "null");
   const saveCopy = <T extends TableName>(table: T, rows: Row<T>[]) => {
-    if (NOT_COPIED.includes(table)) return;
+    // An answer can arrive after signing out; then nothing may be written any more.
+    if (NOT_COPIED.includes(table) || storedAccount() !== account) return;
     try {
       localStorage.setItem(copyKey(table), JSON.stringify(rows));
     } catch {

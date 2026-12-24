@@ -9,17 +9,23 @@ React Query provider, `next-themes` theme provider and tooltip provider, then re
 router. Every page talks to Supabase through the one client in
 `src/integrations/supabase/client.ts`.
 
-## Reads and writes (most pages)
-Page or dialog component calls `supabase.from("<table>")...` directly. RLS decides what rows
-come back. About 37 places check the current user with `getSession`, `getUser` or
-`onAuthStateChange`; `AINotes`, `Quiz`, `Index` and `NotFound` do not check.
+## Reads and writes (every page)
+`ProtectedRoute` finds the account, `AppShell` makes the store for it. A screen calls
+`useRows("subjects", "exams")` and gets whole tables, loaded once and shared. It saves with
+`change((store) => store.update(...), { done: "Saved" })`; the saved row appears at once, and a failure
+shows a message. RLS decides what rows come back. See D28.
+
+## Today and the plan (`src/pages/Dashboard.tsx`)
+An account with nothing in it sees `SetupPanel`: free time, subjects, first exam. Everyone else sees the
+plan: `usePlan` hands the tables and the free minutes to `makePlan` (`src/lib/planner.ts`), and
+`TodayPlan` draws the first day. "Start" starts the timer on that topic or assignment. Nothing is stored.
 
 ## Deleting
-Exams, classes, certificates and notes: `ConfirmDelete` asks, the delete returns the removed rows, and
-`toastDeleted` (`src/lib/undo.ts`) puts the same rows back if the student presses Undo.
+`useDelete` keeps the removed rows and puts the same ones back if the student presses Undo.
+`ConfirmDelete` asks first where much goes with it. A subject and a material cannot be brought back.
 
 ## Statistics and the exam calendar
-Both read `study_sessions` through TanStack Query. The sums are in `src/lib/studyStats.ts` and
+Both read `study_sessions`. The sums are in `src/lib/studyStats.ts` and
 `src/lib/examCalendar.ts`; the components only draw them.
 
 ## Sign in and sign up (`src/pages/Auth.tsx`)
@@ -42,26 +48,27 @@ sign-up is stored as user metadata (`full_name`) for the profile trigger to copy
 4. The component reads the stream, renders Markdown with `renderMarkdown` (`src/lib/safeHtml.ts`:
    `marked` plus DOMPurify, so the HTML is sanitized), and loads it into the Tiptap
    editor (`NoteEditor.tsx`). Refinement goes the same way through `refine-ai-notes`.
-5. Saving into `ai_notes`: not audited.
+5. The note is saved into `ai_notes`; the editor saves two seconds after the last change.
 
 ## Quiz (`src/components/quiz/QuizGenerator.tsx`)
 `generate-ai-quiz` returns JSON questions; the answers are sent to `grade-ai-quiz` (multiple
-choice checked in the function, written answers graded by Groq). Storing attempts in
-`quiz_attempts`: not audited.
+choice checked in the function, written answers graded by Groq). The attempt is saved into
+`quiz_attempts`.
 
 ## Timetable image (`src/components/UploadTimetableDialog.tsx`)
 Image to base64, then `supabase.functions.invoke("parse-timetable")`, which returns periods as
-JSON. Saving into `timetable_periods`: not audited.
+JSON. The student checks the list and matches each name to a subject (`src/lib/matchSubject.ts`) before
+anything is saved.
 
-## Study timer (`src/components/StudyTimer.tsx`)
-Keeps the running timer in `localStorage` under `activeTimer`, saves progress to
-`study_sessions` on an interval and on stop, then `src/lib/badgeUtils.ts`
-(`checkStudySessionBadges`) awards badges. A database trigger rejects more than 24 hours of
-study per user per day.
+## Study timer (`src/hooks/useTimer.ts`)
+The open row of `study_sessions` (running or paused) is the whole state; the database allows one per
+student (D15). The arithmetic is in `src/lib/studyTimer.ts`. Finishing a session makes the database award
+badges (migration `20261224110000`), and `BadgeAnnouncer` tells the student. A database trigger rejects
+more than 24 hours of study per user per day.
 
 ## Files
 Materials, resumes and certificates upload to the private `study-materials` bucket, and the database
-stores only the path (`AddMaterialDialog.tsx`, `Profile.tsx`, `AddCertificateDialog.tsx`). Opening
+stores only the path (`uploadPrivateFile` in `src/lib/privateFiles.ts`). Opening
 one goes through `openPrivateFile` in `src/lib/privateFiles.ts`: it opens an empty tab, asks for a
 link that expires (5 minutes, or 1 hour for materials) and sends the tab there. Avatars upload to the
 public `avatars` bucket and are shown by plain URL. The first folder of every path is the user id,

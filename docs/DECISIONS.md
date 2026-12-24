@@ -374,3 +374,41 @@ Recorded by claude-opus-5-6, 2026-12-24.
   committed file differs.
 - Not possible yet: the owner judging a plan made from their own semester. That needs the live project.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D27: How the planner decides
+- Work is planned in blocks of 30 minutes. A day gets no more than it needs: the largest share, over all
+  deadlines, of the work before a deadline divided by the free time before it. Earliest deadline first,
+  then the weakest topic.
+- Study before today lowers what is left. Study today shows as progress and does not change today's plan.
+- A topic keeps a quarter of its time for revision until the student marks it solid. A shaky topic
+  counts half. A subject without topics is planned as 10 hours, and the screen says so.
+- What does not fit is listed with the minutes that are too much. The planner never fills more hours
+  than the student gave.
+- The exam calendar now has planned bars, drawn as outlines, because they are real now (see D25).
+- These numbers are a first guess. The owner judges them on a real semester.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D28: One data layer
+- Screens read with `useRows` and write with `useChange` or `useDelete` (`src/data/hooks.ts`). Only
+  `src/data/store.ts` talks to the tables. A second store in memory runs the screen tests and is the
+  base for guest mode.
+- Whole tables of one student are loaded and joined in the app. They are small, and plain functions are
+  easy to test. If a student ever reaches many thousands of sessions, this is the place to change.
+- Saved rows go straight into the lists on screen. After a deletion or a failure everything is read again.
+- The per-page session checks are gone: `ProtectedRoute` finds the account and passes it on.
+- One form helper (`src/hooks/useForm.ts`) with a schema for each form; mistakes show at the field.
+- Editing a class no longer changes the room or teacher of the subject's other classes. Editing a
+  subject no longer renames its exams. The "Add score" on a subject card is gone: it made a second exam.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D29: Grades, qualifications and what is private
+- An overall grade is weighted by credits only when every graded term has them; otherwise all terms
+  count the same, and the screen says which.
+- Letters use the common table of the United States, and 80% counts as 8.0 of 10. Schools differ, so
+  the screen says that too. Changing the scale does not convert grades already entered.
+- Earlier qualifications are a list with the result as text, because no number fits every school
+  system. One button adds Class 10 and Class 12. The old profile columns are copied and kept, unused.
+- Every profile field is optional. The picture is the one public file, and the page says so.
+- A replaced resume or certificate file is deleted. The file of a deleted certificate is kept, so that
+  Undo can bring everything back.
+Recorded by claude-opus-5-6, 2026-12-24.

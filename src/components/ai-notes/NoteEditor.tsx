@@ -5,7 +5,7 @@ import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
-import { supabase } from "@/integrations/supabase/client";
+import { useChange, useRows } from "@/data/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -37,17 +37,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import RefinementDialog from "./RefinementDialog";
 
-interface AiNote {
-  id: string;
-  user_id: string;
-  title: string;
-  content: string;
-  source_material_ids: string[];
-  refinement_history: any[];
-  created_at: string;
-  updated_at: string;
-}
-
 const NoteEditor = ({
   noteId,
   onBack,
@@ -55,32 +44,16 @@ const NoteEditor = ({
   noteId: string;
   onBack: () => void;
 }) => {
-  const [note, setNote] = useState<AiNote | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { rows: [notes], loading } = useRows("ai_notes");
+  const note = notes.find((candidate) => candidate.id === noteId);
+  const change = useChange();
   const [saving, setSaving] = useState(false);
   const [showRefinement, setShowRefinement] = useState(false);
-  const [title, setTitle] = useState("");
+  // Null until the student edits it.
+  const [typedTitle, setTitle] = useState<string | null>(null);
+  const title = typedTitle ?? note?.title ?? "";
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
   const initialLoadRef = useRef(true);
-
-  useEffect(() => {
-    const fetchNote = async () => {
-      const { data, error } = (await (supabase as any)
-        .from("ai_notes")
-        .select("*")
-        .eq("id", noteId)
-        .single()) as { data: AiNote | null; error: any };
-      if (error || !data) {
-        toast.error("Failed to load note");
-        onBack();
-        return;
-      }
-      setNote(data);
-      setTitle(data.title);
-      setLoading(false);
-    };
-    fetchNote();
-  }, [noteId, onBack]);
 
   const debouncedSave = useCallback(
     (html: string) => {
@@ -88,14 +61,11 @@ const NoteEditor = ({
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = setTimeout(async () => {
         setSaving(true);
-        await (supabase as any)
-          .from("ai_notes")
-          .update({ content: html })
-          .eq("id", noteId);
+        await change((store) => store.update("ai_notes", noteId, { content: html }));
         setSaving(false);
       }, 2000);
     },
-    [noteId]
+    [noteId, change]
   );
 
   const editor = useEditor({
@@ -122,9 +92,8 @@ const NoteEditor = ({
 
   const saveTitle = async () => {
     if (!title.trim()) return;
-    const { error } = await supabase.from("ai_notes").update({ title: title.trim() }).eq("id", noteId);
-    if (error) toast.error("Could not save the title");
-    else toast.success("Title updated");
+    if (title.trim() === note?.title) return;
+    await change((store) => store.update("ai_notes", noteId, { title: title.trim() }), { done: "Title saved" });
   };
 
   const handleRefined = async (newHtml: string) => {
@@ -136,10 +105,7 @@ const NoteEditor = ({
     setTimeout(() => {
       initialLoadRef.current = false;
     }, 200);
-    // A Supabase query is only sent once it is awaited.
-    const { error } = await supabase.from("ai_notes").update({ content: newHtml }).eq("id", noteId);
-    if (error) toast.error("Could not save the refined note");
-    else toast.success("Notes refined successfully");
+    await change((store) => store.update("ai_notes", noteId, { content: newHtml }), { done: "Notes refined" });
   };
 
   const downloadFile = (content: string, filename: string, type: string) => {
@@ -178,9 +144,13 @@ const NoteEditor = ({
     );
   };
 
-  if (loading) {
+  if (loading) return <PageSkeleton />;
+  if (!note) {
     return (
-      <PageSkeleton />
+      <div className="page space-y-3">
+        <h1 className="text-2xl font-bold">This note was deleted</h1>
+        <Button onClick={onBack}>Back to notes</Button>
+      </div>
     );
   }
 

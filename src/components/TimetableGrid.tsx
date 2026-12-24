@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { subjectTint } from "@/lib/subjectColors";
 import { hourRange, placeDay, type Timed } from "@/lib/timetableGrid";
-import { cn, formatTo12Hour } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -16,13 +16,19 @@ export interface GridPeriod extends Timed {
 interface TimetableGridProps<T extends GridPeriod> {
   periods: T[];
   onSelect: (period: T) => void;
+  clock: "12" | "24";
+  /** The day in the first column, 0 for Sunday. */
+  weekStart: number;
 }
 
-const hourLabel = (hour: number) => formatTo12Hour(`${hour % 24}:00`).replace(":00", "");
+const hourLabel = (hour: number, clock: "12" | "24") => {
+  const time = formatTime(`${String(hour % 24).padStart(2, "0")}:00`, clock);
+  return clock === "24" ? time : time.replace(":00", "");
+};
 
 // The week as columns whose height is proportional to time. On phones it shows one day at a time;
 // printing always uses the week. Every class is a button that opens it for editing.
-export const TimetableGrid = <T extends GridPeriod>({ periods, onSelect }: TimetableGridProps<T>) => {
+export const TimetableGrid = <T extends GridPeriod>({ periods, onSelect, clock, weekStart }: TimetableGridProps<T>) => {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
@@ -30,7 +36,8 @@ export const TimetableGrid = <T extends GridPeriod>({ periods, onSelect }: Timet
   }, []);
 
   const today = now.getDay();
-  const used = [...new Set(periods.map((period) => period.day_of_week))].sort();
+  const used = [...new Set(periods.map((period) => period.day_of_week))]
+    .sort((a, b) => ((a - weekStart + 7) % 7) - ((b - weekStart + 7) % 7));
   const days = used.length > 0 ? used : [1, 2, 3, 4, 5];
   const [picked, setPicked] = useState<number | null>(null);
   const shown = [picked, today].find((day) => day !== null && days.includes(day)) ?? days[0];
@@ -64,7 +71,7 @@ export const TimetableGrid = <T extends GridPeriod>({ periods, onSelect }: Timet
           <div className="relative" style={{ height }}>
             {hours.map((hour, i) => (
               <span key={hour} className="absolute -translate-y-1/2 text-xs text-muted-foreground" style={{ top: `${(i / (last - first)) * 100}%` }}>
-                {hourLabel(hour)}
+                {hourLabel(hour, clock)}
               </span>
             ))}
           </div>
@@ -107,7 +114,7 @@ export const TimetableGrid = <T extends GridPeriod>({ periods, onSelect }: Timet
                     <span className="truncate">{period.subjects?.name ?? "Class"}</span>
                   </span>
                   <span className="block truncate">
-                    {formatTo12Hour(period.start_time)} to {formatTo12Hour(period.end_time)}
+                    {formatTime(period.start_time, clock)} to {formatTime(period.end_time, clock)}
                   </span>
                   {period.location && <span className="block truncate">{period.location}</span>}
                 </button>

@@ -37,3 +37,29 @@ export async function openPrivateFile(path: string, seconds = DOCUMENT_LINK_SECO
     toast.error("Could not open the file. Please try again.");
   }
 }
+
+/** Uploads into the student's own folder and answers the path to store. The name is replaced, the ending kept. */
+export async function uploadPrivateFile(account: string, file: File, folder = ""): Promise<string> {
+  const ending = /\.([a-z0-9]{1,8})$/i.exec(file.name)?.[1].toLowerCase() ?? "bin";
+  const path = `${account}/${folder}${crypto.randomUUID()}.${ending}`;
+  const { error } = await supabase.storage.from(PRIVATE_BUCKET).upload(path, file);
+  if (error) throw error;
+  return path;
+}
+
+/** Deletes files whose rows are gone. A failure is only logged: the student can do nothing about it. */
+export async function removePrivateFiles(paths: (string | null)[]): Promise<void> {
+  const files = paths.filter((path): path is string => !!path);
+  if (files.length === 0) return;
+  const { error } = await supabase.storage.from(PRIVATE_BUCKET).remove(files);
+  if (error) console.error("Could not delete files:", error);
+}
+
+/** Uploads a profile picture and answers its public address. */
+export async function uploadAvatar(account: string, image: Blob): Promise<string> {
+  const path = `${account}/avatar.jpg`;
+  const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(path, image, { upsert: true, contentType: "image/jpeg" });
+  if (error) throw error;
+  // The path never changes, so without a new ending browsers would keep showing the old picture.
+  return `${supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+}

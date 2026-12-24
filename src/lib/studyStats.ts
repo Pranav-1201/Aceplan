@@ -28,8 +28,8 @@ export const totalSeconds = (sessions: StudySession[]): number =>
 export const between = <T extends { date: string }>(sessions: T[], first: string, last: string): T[] =>
   sessions.filter(({ date }) => date >= first && date <= last);
 
-/** The Monday of the week this day is in. */
-export const weekStart = (day: string): string => addDays(day, -((parseLocalDate(day).getDay() + 6) % 7));
+/** The first day of the week this day is in. `firstDay` is the weekday a week begins with, 0 for Sunday. */
+export const weekStart = (day: string, firstDay = 1): string => addDays(day, -((parseLocalDate(day).getDay() - firstDay + 7) % 7));
 
 /** One total for each of `count` days, starting at `first`. Days without study are 0. */
 export function dayTotals(sessions: StudySession[], first: string, count: number): Total[] {
@@ -40,8 +40,8 @@ export function dayTotals(sessions: StudySession[], first: string, count: number
 }
 
 /** One total for each of the last `count` weeks, oldest first; the last one is the current week. */
-export function weekTotals(sessions: StudySession[], today: string, count: number): Total[] {
-  const current = weekStart(today);
+export function weekTotals(sessions: StudySession[], today: string, count: number, firstDay = 1): Total[] {
+  const current = weekStart(today, firstDay);
   return Array.from({ length: count }, (_, i) => {
     const first = addDays(current, 7 * (i - count + 1));
     return { key: first, seconds: totalSeconds(between(sessions, first, addDays(first, 6))) };

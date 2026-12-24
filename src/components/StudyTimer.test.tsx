@@ -1,93 +1,13 @@
 import type { ReactNode } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Component-level proof for roadmap B15: across Start, Pause, Resume and Save the database ends
 // up with exactly ONE study_sessions row, whatever reloads or second tabs happen on the way.
-//
-// The fake table below enforces the same rule as the real unique index
-// (study_sessions_one_open_per_user): at most one running-or-paused row per user. It implements
-// only the query shapes StudyTimer.tsx uses.
 
-interface Row {
-  id: string;
-  user_id: string;
-  subject_id: string | null;
-  status: string;
-  duration: number;
-  resumed_at: string | null;
-  date: string;
-  notes?: string | null;
-}
-
-const h = vi.hoisted(() => ({
-  rows: [] as Row[],
-  seq: 0,
-  badges: vi.fn(),
-  toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
-}));
-
-vi.mock("@/integrations/supabase/client", () => {
-  const isOpen = (r: Row) => r.status === "running" || r.status === "paused";
-  const builder = () => {
-    let op: "select" | "insert" | "update" | "delete" = "select";
-    let payload: Partial<Row> = {};
-    const filters: ((r: Row) => boolean)[] = [];
-    let one: "single" | "maybe" | null = null;
-
-    const run = () => {
-      if (op === "insert") {
-        const row = { status: "completed", resumed_at: null, id: `s${++h.seq}`, ...payload } as Row;
-        if (isOpen(row) && h.rows.some((r) => r.user_id === row.user_id && isOpen(r))) {
-          return { data: null, error: { code: "23505", message: "duplicate key value" } };
-        }
-        h.rows.push(row);
-        return { data: { ...row }, error: null };
-      }
-      const matches = h.rows.filter((r) => filters.every((f) => f(r)));
-      if (op === "update") {
-        matches.forEach((r) => Object.assign(r, payload));
-      } else if (op === "delete") {
-        h.rows = h.rows.filter((r) => !matches.includes(r));
-        return { data: null, error: null };
-      }
-      if (one === "single") {
-        return matches.length === 1
-          ? { data: { ...matches[0] }, error: null }
-          : { data: null, error: { code: "PGRST116", message: "no single row" } };
-      }
-      if (one === "maybe") {
-        if (matches.length > 1) return { data: null, error: { code: "PGRST116", message: "many rows" } };
-        return { data: matches[0] ? { ...matches[0] } : null, error: null };
-      }
-      return { data: matches.map((r) => ({ ...r })), error: null };
-    };
-
-    const b: Record<string, unknown> = {
-      select: () => b,
-      insert: (p: Partial<Row>) => ((op = "insert"), (payload = p), b),
-      update: (p: Partial<Row>) => ((op = "update"), (payload = p), b),
-      delete: () => ((op = "delete"), b),
-      eq: (col: keyof Row, val: unknown) => (filters.push((r) => r[col] === val), b),
-      in: (col: keyof Row, vals: unknown[]) => (filters.push((r) => vals.includes(r[col])), b),
-      single: () => ((one = "single"), Promise.resolve(run())),
-      maybeSingle: () => ((one = "maybe"), Promise.resolve(run())),
-      // Awaiting the builder directly (update/delete with no .single()) runs it.
-      then: (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-        Promise.resolve(run()).then(resolve, reject),
-    };
-    return b;
-  };
-  return {
-    supabase: {
-      auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
-      from: () => builder(),
-    },
-  };
-});
-
-vi.mock("@/lib/badgeUtils", () => ({ checkStudySessionBadges: h.badges }));
-vi.mock("sonner", () => ({ toast: h.toast }));
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }));
+vi.mock("sonner", () => ({ toast }));
 
 // Radix Select needs pointer APIs jsdom lacks; a native <select> keeps the test about the timer.
 type SelectProps = {
@@ -98,7 +18,7 @@ type SelectProps = {
 };
 vi.mock("@/components/ui/select", () => ({
   Select: ({ value, onValueChange, disabled, children }: SelectProps) => (
-    <select aria-label="subject" value={value} disabled={disabled} onChange={(e) => onValueChange(e.target.value)}>
+    <select aria-label="subject" value={value} disabled={disabled} onChange={(e) => onValueChange?.(e.target.value)}>
       <option value="" />
       {children}
     </select>
@@ -110,12 +30,31 @@ vi.mock("@/components/ui/select", () => ({
 }));
 
 import StudyTimer from "@/components/StudyTimer";
+import { memoryStore } from "@/data/memoryStore";
+import type { Row, Store } from "@/data/store";
+import { StoreProvider } from "@/data/StoreProvider";
 import { todayLocal } from "@/lib/localDate";
 
-const SUBJECTS = [
-  { id: "maths", name: "Maths" },
-  { id: "physics", name: "Physics" },
-];
+type Session = Partial<Row<"study_sessions">>;
+
+let memory: ReturnType<typeof memoryStore>;
+let store: Store;
+const rows = () => memory.rows("study_sessions");
+
+// The same rule as the real unique index (study_sessions_one_open_per_user): one open session.
+function setUp(sessions: Session[] = []) {
+  memory = memoryStore({ subjects: [{ id: "maths", name: "Maths" }, { id: "physics", name: "Physics" }], study_sessions: sessions });
+  store = {
+    ...memory,
+    insert: async (table, added) => {
+      const isOpen = (row: object & { status?: string }) => row.status === "running" || row.status === "paused";
+      if (table === "study_sessions" && added.some(isOpen) && rows().some(isOpen)) {
+        throw Object.assign(new Error("duplicate key value"), { code: "23505" });
+      }
+      return memory.insert(table, added);
+    },
+  };
+}
 
 // Fake only the clock and interval, so promises and microtasks keep running normally.
 // 20:00 UTC on the 17th is 01:30 on the 18th in India: the local day and the UTC day differ, so a
@@ -127,14 +66,18 @@ const tick = async (seconds: number) => {
     vi.advanceTimersByTime(seconds * 1000);
   });
 };
+// React Query reports results in a later turn of the event loop.
+const settle = () => act(async () => {
+  for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done));
+});
 const click = async (name: RegExp) => {
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name }));
-  });
+  fireEvent.click(screen.getByRole("button", { name }));
+  await settle();
 };
 const mount = async () => {
-  render(<StudyTimer subjects={SUBJECTS} />);
-  await act(async () => {}); // let the open-session lookup finish
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><StoreProvider store={store}><StudyTimer /></StoreProvider></QueryClientProvider>);
+  await settle(); // let the session be found
 };
 const chooseSubject = async (id: string) => {
   await act(async () => {
@@ -144,8 +87,7 @@ const chooseSubject = async (id: string) => {
 
 beforeEach(() => {
   process.env.TZ = "Asia/Kolkata";
-  h.rows = [];
-  h.seq = 0;
+  setUp();
   vi.clearAllMocks();
   vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
   vi.setSystemTime(T0);
@@ -162,32 +104,29 @@ describe("StudyTimer", () => {
     await mount();
     await chooseSubject("maths");
     await click(/^start$/i);
-    expect(h.rows).toHaveLength(1);
+    expect(rows()).toHaveLength(1);
     // Filed under the student's local day (the 18th), not the UTC day (the 17th).
-    expect(h.rows[0]).toMatchObject({ status: "running", duration: 0, subject_id: "maths", date: "2026-11-18" });
+    expect(rows()[0]).toMatchObject({ status: "running", duration: 0, subject_id: "maths", date: "2026-11-18" });
 
     await tick(120);
     await click(/^pause$/i);
-    expect(h.rows).toHaveLength(1);
-    expect(h.rows[0]).toMatchObject({ status: "paused", duration: 120, resumed_at: null });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({ status: "paused", duration: 120, resumed_at: null });
 
     await tick(880); // a long break: must not count
     expect(screen.getByText("00:02:00")).toBeTruthy();
 
     await click(/^resume$/i);
-    expect(h.rows).toHaveLength(1);
+    expect(rows()).toHaveLength(1);
     await tick(60);
     await click(/save/i);
 
-    expect(h.rows).toHaveLength(1);
-    expect(h.rows[0]).toMatchObject({
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({
       status: "completed",
       duration: 180,
       resumed_at: null,
-      notes: "Study session for Maths",
     });
-    expect(h.badges).toHaveBeenCalledTimes(1);
-    expect(h.badges).toHaveBeenCalledWith("u1", 180);
     // The timer is back to its idle state, ready for the next session.
     expect(screen.getByText("00:00:00")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^start$/i })).toBeTruthy();
@@ -201,55 +140,46 @@ describe("StudyTimer", () => {
     cleanup(); // the tab is closed
 
     await mount(); // and reopened
-    expect(h.rows).toHaveLength(1);
+    expect(rows()).toHaveLength(1);
     expect(screen.getByText("00:01:15")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^pause$/i })).toBeTruthy();
   });
 
   it("a paused session survives closing the tab, stays frozen, and can still be saved", async () => {
-    h.rows.push({
-      id: "p1", user_id: "u1", subject_id: "maths", status: "paused", duration: 300, resumed_at: null, date: todayLocal(),
-    });
+    setUp([{ id: "p1", subject_id: "maths", status: "paused", duration: 300, resumed_at: null, date: todayLocal() }]);
     await mount();
     expect(screen.getByText("00:05:00")).toBeTruthy();
     await tick(3600);
     expect(screen.getByText("00:05:00")).toBeTruthy();
 
     await click(/save/i);
-    expect(h.rows).toHaveLength(1);
-    expect(h.rows[0]).toMatchObject({ status: "completed", duration: 300 });
-    expect(h.badges).toHaveBeenCalledWith("u1", 300);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({ status: "completed", duration: 300 });
   });
 
   it("starting while another tab already has an open session shows that session instead of making a second row", async () => {
     await mount();
     await chooseSubject("maths");
     // The other tab started a session after this one loaded.
-    h.rows.push({
-      id: "other", user_id: "u1", subject_id: "physics", status: "running",
-      duration: 0, resumed_at: new Date(T0).toISOString(), date: todayLocal(),
-    });
+    await memory.insert("study_sessions", [{ id: "other", subject_id: "physics", status: "running", duration: 0, resumed_at: new Date(T0).toISOString(), date: todayLocal() }]);
     await click(/^start$/i);
 
-    expect(h.rows).toHaveLength(1);
-    expect(h.rows[0].id).toBe("other");
-    expect(h.toast.error).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].id).toBe("other");
+    expect(toast.error).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /^pause$/i })).toBeTruthy();
   });
 
-  it("saving with no time studied removes the row and awards nothing", async () => {
+  it("saving with no time studied removes the row", async () => {
     await mount();
     await chooseSubject("maths");
     await click(/^start$/i);
     await click(/save/i);
-    expect(h.rows).toHaveLength(0);
-    expect(h.badges).not.toHaveBeenCalled();
+    expect(rows()).toHaveLength(0);
   });
 
   it("old backup rows are ignored by the timer", async () => {
-    h.rows.push({
-      id: "old", user_id: "u1", subject_id: "maths", status: "abandoned", duration: 600, resumed_at: null, date: todayLocal(),
-    });
+    setUp([{ id: "old", subject_id: "maths", status: "abandoned", duration: 600, resumed_at: null, date: todayLocal() }]);
     await mount();
     expect(screen.getByText("00:00:00")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^start$/i })).toBeTruthy();

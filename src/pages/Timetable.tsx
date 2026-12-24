@@ -1,58 +1,26 @@
-import { PageSkeleton } from "@/components/PageSkeleton";
-import { usePageTitle } from "@/hooks/usePageTitle";
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
 import { MoreHorizontal, Printer, Settings, Trash2 } from "lucide-react";
-import { toast } from "sonner";
-import { AddPeriodDialog } from "@/components/AddPeriodDialog";
-import { EditPeriodDialog } from "@/components/EditPeriodDialog";
-import { UploadTimetableDialog } from "@/components/UploadTimetableDialog";
+import { Link } from "react-router-dom";
 import { ClearTimetableDialog } from "@/components/ClearTimetableDialog";
-import { ManageSubjectsDialog } from "@/components/ManageSubjectsDialog";
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { PeriodDialog } from "@/components/PeriodDialog";
 import { TimetableGrid } from "@/components/TimetableGrid";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-
-interface Subject {
-  id: string;
-  name: string;
-  color: string;
-  exam_date: string | null;
-  semester: string | null;
-  location: string | null;
-  teacher: string | null;
-  is_active: boolean;
-}
-
-interface Period {
-  id: string;
-  subject_id: string;
-  day_of_week: number;
-  start_time: string;
-  end_time: string;
-  location?: string;
-  teacher?: string;
-  notes?: string;
-  subjects?: Subject;
-}
+import { UploadTimetableDialog } from "@/components/UploadTimetableDialog";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useById, useDelete, useRows } from "@/data/hooks";
+import type { Row } from "@/data/store";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { useSettings } from "@/hooks/useSettings";
 
 const Timetable = () => {
   usePageTitle("Timetable");
-  const navigate = useNavigate();
-  const [periods, setPeriods] = useState<Period[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
-  const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
-  const [isManageSubjectsOpen, setIsManageSubjectsOpen] = useState(false);
-  const [selectedPeriod, setSelectedPeriod] = useState<Period | null>(null);
+  const { rows: [periods, subjects], loading } = useRows("timetable_periods", "subjects");
+  const { settings: { clock, weekStart }, loading: loadingSettings } = useSettings();
+  const subjectOf = useById(subjects);
+  const remove = useDelete();
+  const [dialog, setDialog] = useState<"add" | "photo" | "clear" | Row<"timetable_periods"> | null>(null);
+  const shown = periods.map((period) => ({ ...period, subjects: subjectOf.get(period.subject_id ?? "") ?? null }));
 
   // Paper gets the light theme whichever one is on screen, also when printing from the browser menu.
   useEffect(() => {
@@ -73,72 +41,16 @@ const Timetable = () => {
     };
   }, []);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        navigate("/auth");
-        return;
-      }
-
-      const [periodsData, subjectsData] = await Promise.all([
-        supabase
-          .from("timetable_periods")
-          .select("*, subjects(*)")
-          .order("day_of_week")
-          .order("start_time"),
-        supabase.from("subjects").select("*")
-      ]);
-
-      if (periodsData.error) throw periodsData.error;
-      if (subjectsData.error) throw subjectsData.error;
-
-      setPeriods(periodsData.data || []);
-      setSubjects(subjectsData.data || []);
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      toast.error("Failed to load timetable");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleClearTimetable = async () => {
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { error } = await supabase
-        .from("timetable_periods")
-        .delete()
-        .eq("user_id", user.id);
-
-      if (error) throw error;
-
-      toast.success("Timetable cleared successfully");
-      setIsClearDialogOpen(false);
-      fetchData();
-    } catch (error) {
-      console.error("Error clearing timetable:", error);
-      toast.error("Failed to clear timetable");
-    }
-  };
-
-  if (loading) return <PageSkeleton />;
+  if (loading || loadingSettings) return <PageSkeleton />;
 
   return (
     <>
-      
       <div className="page">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <h1 className="text-3xl font-bold">Timetable</h1>
           <div className="flex flex-wrap gap-2 print:hidden">
-            <Button onClick={() => setIsAddDialogOpen(true)}>Add a class</Button>
-            <Button onClick={() => setIsUploadDialogOpen(true)} variant="outline">Read from a photo</Button>
+            <Button onClick={() => setDialog("add")}>Add a class</Button>
+            <Button onClick={() => setDialog("photo")} variant="outline">Read from a photo</Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More timetable actions">
@@ -150,11 +62,10 @@ const Timetable = () => {
                   <Printer className="mr-2 h-4 w-4" />
                   Print
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsManageSubjectsOpen(true)}>
-                  <Settings className="mr-2 h-4 w-4" />
-                  Manage subjects
+                <DropdownMenuItem asChild>
+                  <Link to="/my-subjects"><Settings className="mr-2 h-4 w-4" />Subjects</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsClearDialogOpen(true)} className="text-destructive focus:text-destructive">
+                <DropdownMenuItem onClick={() => setDialog("clear")} disabled={periods.length === 0} className="text-destructive focus:text-destructive">
                   <Trash2 className="mr-2 h-4 w-4" />
                   Clear timetable
                 </DropdownMenuItem>
@@ -174,45 +85,17 @@ const Timetable = () => {
           </div>
         ) : (
           <div className="md:rounded-lg md:bg-card md:p-4 print:bg-transparent print:p-0">
-            <TimetableGrid periods={periods} onSelect={(period) => setSelectedPeriod(period)} />
+            <TimetableGrid periods={shown} onSelect={({ id }) => setDialog(periods.find((period) => period.id === id) ?? null)} clock={clock} weekStart={weekStart} />
           </div>
         )}
       </div>
-      <AddPeriodDialog
-        open={isAddDialogOpen}
-        onOpenChange={setIsAddDialogOpen}
-        subjects={subjects.filter(s => s.is_active)}
-        onSuccess={fetchData}
-      />
-
-      {selectedPeriod && (
-        <EditPeriodDialog
-          open={!!selectedPeriod}
-          onOpenChange={(open) => !open && setSelectedPeriod(null)}
-          period={selectedPeriod}
-          subjects={subjects.filter(s => s.is_active)}
-          onSuccess={fetchData}
-        />
-      )}
-
-      <UploadTimetableDialog
-        open={isUploadDialogOpen}
-        onOpenChange={setIsUploadDialogOpen}
-        subjects={subjects.filter(s => s.is_active)}
-        onSuccess={fetchData}
-      />
-
+      {dialog === "add" && <PeriodDialog onClose={() => setDialog(null)} />}
+      {dialog && typeof dialog === "object" && <PeriodDialog period={dialog} onClose={() => setDialog(null)} />}
+      <UploadTimetableDialog open={dialog === "photo"} onOpenChange={(open) => !open && setDialog(null)} />
       <ClearTimetableDialog
-        open={isClearDialogOpen}
-        onOpenChange={setIsClearDialogOpen}
-        onConfirm={handleClearTimetable}
-      />
-
-      <ManageSubjectsDialog
-        open={isManageSubjectsOpen}
-        onOpenChange={setIsManageSubjectsOpen}
-        subjects={subjects}
-        onSuccess={fetchData}
+        open={dialog === "clear"}
+        onOpenChange={(open) => !open && setDialog(null)}
+        onConfirm={() => { setDialog(null); remove("Timetable cleared", ["timetable_periods", periods.map((period) => period.id)]); }}
       />
     </>
   );

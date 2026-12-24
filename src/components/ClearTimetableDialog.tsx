@@ -24,9 +24,9 @@ export const ClearTimetableDialog = ({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Clear Timetable?</AlertDialogTitle>
+          <AlertDialogTitle>Clear the timetable?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete all periods from your timetable. This action cannot be undone.
+            All classes are removed. You can undo this for a few seconds.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

@@ -1,38 +1,22 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useById, useRows } from "@/data/hooks";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { supabase } from "@/integrations/supabase/client";
+import { useSettings } from "@/hooks/useSettings";
 import { parseLocalDate, todayLocal } from "@/lib/localDate";
 import {
   between, dayTotals, formatStudyTime, streak, subjectTotals, totalSeconds, weekStart, weekTotals, type Total,
 } from "@/lib/studyStats";
 import { subjectColor } from "@/lib/subjectColors";
+import { sortTerms } from "@/lib/terms";
 import { cn } from "@/lib/utils";
 
 const PERIODS = { today: "today", week: "this week", month: "this month", all: "in total" } as const;
 type Period = keyof typeof PERIODS;
-
-// Row level security limits both queries to the signed-in student.
-async function loadStatistics() {
-  const [sessions, subjects] = await Promise.all([
-    supabase
-      .from("study_sessions")
-      .select("subject_id, date, duration")
-      // Only finished sessions count. A running or paused one is still on the timer, and an
-      // abandoned one is an old backup copy of time that another row already holds.
-      .eq("status", "completed"),
-    supabase.from("subjects").select("id, name, color, semester"),
-  ]);
-  if (sessions.error) throw sessions.error;
-  if (subjects.error) throw subjects.error;
-  return { sessions: sessions.data, subjects: subjects.data };
-}
 
 // Bars that stand next to each other, each with its value above it and its name below it. The numbers
 // are ordinary text, so the chart needs no separate description.
@@ -59,31 +43,24 @@ const Columns = ({ items, label, current }: { items: Total[]; label: (key: strin
 const Statistics = () => {
   usePageTitle("Statistics");
   const [period, setPeriod] = useState<Period>("week");
-  const [semester, setSemester] = useState("all");
-  const { data, isPending, error, refetch } = useQuery({ queryKey: ["statistics"], queryFn: loadStatistics });
+  const [term, setTerm] = useState("all");
+  const { rows: [allSessions, allSubjects, terms], loading } = useRows("study_sessions", "subjects", "terms");
+  const { settings: { weekStart: firstDay, weeklyGoal }, loading: loadingSettings } = useSettings();
+  const subjects = useById(allSubjects);
 
-  if (isPending) return <PageSkeleton />;
-  if (error) {
-    return (
-      <div role="alert" className="page">
-        <h1 className="mb-2 text-3xl font-bold">Statistics did not load</h1>
-        <p className="mb-6 text-muted-foreground">Check your connection and try again.</p>
-        <Button onClick={() => refetch()}>Try again</Button>
-      </div>
-    );
-  }
+  if (loading || loadingSettings) return <PageSkeleton />;
 
   const today = todayLocal();
-  const monday = weekStart(today);
-  const subjects = new Map(data.subjects.map((subject) => [subject.id, subject]));
-  const semesters = [...new Set(data.subjects.flatMap((subject) => subject.semester ?? []))].sort();
-  const sessions = data.sessions.filter(
-    ({ subject_id }) => semester === "all" || (subject_id && subjects.get(subject_id)?.semester === semester),
-  );
-  const first = { today, week: monday, month: `${today.slice(0, 7)}-01`, all: "" }[period];
+  const firstOfWeek = weekStart(today, firstDay);
+  // Only finished sessions count. A running or paused one is still on the timer, and an abandoned one is
+  // an old backup copy of time that another row already holds.
+  const finished = allSessions.filter((session) => session.status === "completed");
+  const sessions = finished.filter(({ subject_id }) => term === "all" || subjects.get(subject_id ?? "")?.term_id === term);
+  const thisWeek = totalSeconds(between(finished, firstOfWeek, today));
+  const first = { today, week: firstOfWeek, month: `${today.slice(0, 7)}-01`, all: "" }[period];
   const chosen = between(sessions, first, period === "all" ? "9999" : today);
   const bySubject = subjectTotals(chosen);
-  const days = streak(data.sessions, today);
+  const days = streak(finished, today);
 
   return (
     <div className="page">
@@ -94,6 +71,7 @@ const Statistics = () => {
             {days === 0
               ? "No study recorded today or yesterday."
               : `You have studied ${days} ${days === 1 ? "day" : "days in a row"}.`}
+            {weeklyGoal && ` ${formatStudyTime(thisWeek)} of your ${formatStudyTime(weeklyGoal * 60)} goal for this week.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -106,13 +84,15 @@ const Statistics = () => {
               <SelectItem value="all">All time</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={semester} onValueChange={setSemester}>
-            <SelectTrigger aria-label="Semester" className="w-40"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All semesters</SelectItem>
-              {semesters.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          {terms.length > 1 && (
+            <Select value={term} onValueChange={setTerm}>
+              <SelectTrigger aria-label="Term" className="w-40"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All terms</SelectItem>
+                {sortTerms(terms).map(({ id, name }) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
         </div>
       </div>
 
@@ -120,7 +100,7 @@ const Statistics = () => {
         <Card>
           <CardHeader><CardTitle>This week, by day</CardTitle></CardHeader>
           <CardContent>
-            <Columns items={dayTotals(sessions, monday, 7)} current={today} label={(day) => format(parseLocalDate(day), "EEE")} />
+            <Columns items={dayTotals(sessions, firstOfWeek, 7)} current={today} label={(day) => format(parseLocalDate(day), "EEE")} />
           </CardContent>
         </Card>
 
@@ -128,7 +108,7 @@ const Statistics = () => {
           <CardHeader><CardTitle>Studied {PERIODS[period]}, by subject</CardTitle></CardHeader>
           <CardContent>
             {bySubject.length === 0 ? (
-              <p className="text-muted-foreground">Nothing yet. Start the timer on the dashboard and the time shows up here.</p>
+              <p className="text-muted-foreground">Nothing yet. Start the timer on the Today page and the time shows up here.</p>
             ) : (
               <ol className="space-y-4">
                 {bySubject.map(({ key, seconds }) => {
@@ -156,7 +136,7 @@ const Statistics = () => {
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle>The last eight weeks</CardTitle></CardHeader>
           <CardContent>
-            <Columns items={weekTotals(sessions, today, 8)} current={monday} label={(day) => format(parseLocalDate(day), "d MMM")} />
+            <Columns items={weekTotals(sessions, today, 8, firstDay)} current={firstOfWeek} label={(day) => format(parseLocalDate(day), "d MMM")} />
           </CardContent>
         </Card>
       </div>

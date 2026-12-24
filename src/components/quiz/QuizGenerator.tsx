@@ -1,7 +1,7 @@
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useChange, useRows } from "@/data/hooks";
+import { useSubjectMaterials } from "@/hooks/useSubjectMaterials";
 import { authHeaders } from "@/lib/functionsAuth";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,20 +26,6 @@ import {
   MinusCircle,
   Send,
 } from "lucide-react";
-
-interface SubjectWithMaterials {
-  id: string;
-  name: string;
-  color: string | null;
-  is_active: boolean;
-  materials: { id: string; title: string; content: string | null; type: string }[];
-}
-
-interface AINote {
-  id: string;
-  title: string;
-  content: string | null;
-}
 
 type MCQ = {
   id: number;
@@ -81,7 +67,7 @@ type GradingResult = {
   percentage: number;
 };
 
-const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
+const QuizGenerator = () => {
   const [step, setStep] = useState(1);
   
   // Step 1 - Source
@@ -105,31 +91,10 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
   const [isGrading, setIsGrading] = useState(false);
   const [results, setResults] = useState<GradingResult | null>(null);
 
-  const { data: aiNotes } = useQuery({
-    queryKey: ["ai-notes-for-quiz"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-      const { data } = await supabase.from("ai_notes").select("id, title, content").order("created_at", { ascending: false });
-      return (data || []) as AINote[];
-    },
-  });
-
-  const { data: subjectsWithMaterials } = useQuery({
-    queryKey: ["subjects-with-materials-for-quiz"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-      const { data: subjects } = await supabase.from("subjects").select("id, name, color, is_active").order("is_active", { ascending: false }).order("name");
-      if (!subjects?.length) return [];
-      const { data: materials } = await supabase.from("study_materials").select("id, title, content, type, subject_id");
-      const result: SubjectWithMaterials[] = subjects.map((s) => ({
-        ...s,
-        materials: (materials || []).filter((m) => m.subject_id === s.id),
-      }));
-      return result.filter((s) => s.materials.length > 0);
-    },
-  });
+  const { rows: [notes] } = useRows("ai_notes");
+  const aiNotes = [...notes].reverse();
+  const subjectsWithMaterials = useSubjectMaterials();
+  const change = useChange();
 
   const toggleSubject = (id: string) => {
     setOpenSubjects((prev) => {
@@ -234,22 +199,15 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
       setResults(gradingResult);
       setStep(4);
 
-      // Save to DB
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase.from("quiz_attempts").insert({
-          user_id: user.id,
-          quiz_level: quizLevel,
-          source_material_reference: sourceType,
-          questions_json: { mcqs, subjective },
-          user_answers_json: { mcqAnswers, subjectiveAnswers },
-          grading_result_json: gradingResult,
-          total_marks: gradingResult.totalMarks,
-          obtained_marks: gradingResult.obtainedMarks,
-        });
-        onQuizSaved?.();
-      }
-      toast.success("Quiz graded!");
+      await change((store) => store.insert("quiz_attempts", [{
+        quiz_level: quizLevel,
+        source_material_reference: sourceType,
+        questions_json: { mcqs, subjective },
+        user_answers_json: { mcqAnswers, subjectiveAnswers },
+        grading_result_json: gradingResult,
+        total_marks: gradingResult.totalMarks,
+        obtained_marks: gradingResult.obtainedMarks,
+      }]), { done: "Quiz graded and saved", failed: "Your quiz is graded, but the result could not be saved." });
     } catch (e) {
       console.error(e);
       toast.error("Failed to grade quiz");
@@ -550,10 +508,10 @@ const QuizGenerator = ({ onQuizSaved }: { onQuizSaved?: () => void }) => {
                 <p><strong>Your answer:</strong> {r.userAnswer || "Not answered"}</p>
                 <p><strong>Expected:</strong> {r.expectedAnswer}</p>
                 {r.feedback && <p className="text-muted-foreground">{r.feedback}</p>}
-                {r.keywordsMatched?.length > 0 && (
+                {!!r.keywordsMatched?.length && (
                   <p className="text-success text-xs">Keywords matched: {r.keywordsMatched.join(", ")}</p>
                 )}
-                {r.keywordsMissed?.length > 0 && (
+                {!!r.keywordsMissed?.length && (
                   <p className="text-destructive text-xs">Keywords missed: {r.keywordsMissed.join(", ")}</p>
                 )}
               </CardContent>

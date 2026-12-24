@@ -1,99 +1,55 @@
-import { Button } from "@/components/ui/button";
-import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Clock, MapPin } from "lucide-react";
-import { formatTo12Hour } from "@/lib/utils";
+import { useById, useRows } from "@/data/hooks";
+import { useSettings } from "@/hooks/useSettings";
+import { cn, formatTime } from "@/lib/utils";
 
-interface Period {
-  id: string;
-  subject_id: string;
-  day_of_week: number;
-  start_time: string;
-  end_time: string;
-  location?: string | null;
-  teacher?: string | null;
-  subjects?: {
-    name: string;
-    color: string | null;
-  } | null;
-}
+const clockNow = () => new Date().toTimeString().slice(0, 8);
 
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
+// Today's classes on the home screen, with the current or next one marked.
 const TodayTimetable = () => {
-  const [periods, setPeriods] = useState<Period[]>([]);
-  const [loading, setLoading] = useState(true);
-  const today = new Date().getDay();
-
+  const { rows: [periods, subjects] } = useRows("timetable_periods", "subjects");
+  const { settings: { clock } } = useSettings();
+  const subjectOf = useById(subjects);
+  const [now, setNow] = useState(clockNow);
   useEffect(() => {
-    fetchTodayPeriods();
+    const interval = setInterval(() => setNow(clockNow()), 60_000);
+    return () => clearInterval(interval);
   }, []);
 
-  const fetchTodayPeriods = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("timetable_periods")
-        .select("*, subjects(name, color)")
-        .eq("day_of_week", today)
-        .order("start_time", { ascending: true });
-
-      if (error) throw error;
-      setPeriods(data || []);
-    } catch {
-      // silently fail
-    } finally {
-      setLoading(false);
-    }
-  };
+  const classes = periods.filter((period) => period.day_of_week === new Date().getDay())
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  const next = classes.find((period) => period.end_time > now);
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          Today's Timetable, {DAYS[today]}
-        </CardTitle>
-      </CardHeader>
+      <CardHeader className="pb-3"><CardTitle className="text-xl">Classes today</CardTitle></CardHeader>
       <CardContent>
-        {loading ? (
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        ) : periods.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No classes scheduled for today</p>
+        {classes.length === 0 ? (
+          <p className="text-muted-foreground">No classes today.</p>
         ) : (
-          <div className="space-y-2">
-            {periods.map((period) => (
-              <div
-                key={period.id}
-                className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/50 border"
-              >
-                <SubjectSwatch color={period.subjects?.color} />
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-sm truncate">
-                    {period.subjects?.name || "Unknown Subject"}
+          <ol className="space-y-3">
+            {classes.map((period) => (
+              <li key={period.id} className={cn("flex gap-3", period.end_time <= now && "text-muted-foreground")}>
+                <SubjectSwatch color={subjectOf.get(period.subject_id ?? "")?.color} className="mt-1.5" />
+                <div className="min-w-0">
+                  <p className="font-medium">
+                    {subjectOf.get(period.subject_id ?? "")?.name}
+                    {period === next && <span className="ml-2 text-sm font-normal">{period.start_time <= now ? "now" : "next"}</span>}
                   </p>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
-                      {formatTo12Hour(period.start_time)} – {formatTo12Hour(period.end_time)}
-                    </span>
-                    {period.location && (
-                      <span className="flex items-center gap-1 truncate">
-                        <MapPin className="h-3 w-3" />
-                        {period.location}
-                      </span>
-                    )}
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {formatTime(period.start_time, clock)} to {formatTime(period.end_time, clock)}{period.location && `, ${period.location}`}
+                  </p>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
-        <Button asChild variant="link" className="mt-2 h-auto p-0 text-foreground underline">
-          <Link to="/timetable">View full timetable</Link>
-        </Button>
+        <Link to="/timetable" className="mt-4 inline-block rounded-sm text-sm underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Whole timetable
+        </Link>
       </CardContent>
     </Card>
   );

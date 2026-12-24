@@ -1,375 +1,129 @@
+import { useState } from "react";
+import { Archive, ArchiveRestore, GraduationCap, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { usePageTitle } from "@/hooks/usePageTitle";
+import { SubjectDialog } from "@/components/SubjectDialog";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { parseLocalDate } from "@/lib/localDate";
-import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import { BookOpen, Plus, Edit, Trash2, MapPin, GraduationCap, Calendar, Archive, CheckCircle } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import AddSubjectWithDetailsDialog from "@/components/AddSubjectWithDetailsDialog";
-import EditSubjectWithDetailsDialog from "@/components/EditSubjectWithDetailsDialog";
+import { Card } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useChange, useRows } from "@/data/hooks";
+import type { Row } from "@/data/store";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { sortTerms } from "@/lib/terms";
 
-interface Subject {
-  id: string;
-  name: string;
-  color: string;
-  exam_date: string | null;
-  semester: string | null;
-  location: string | null;
-  teacher: string | null;
-  is_active: boolean;
-  created_at: string;
-}
+type Subject = Row<"subjects">;
 
-const SEMESTERS = [
-  "Semester 1", "Semester 2", "Semester 3", "Semester 4",
-  "Semester 5", "Semester 6", "Semester 7", "Semester 8"
-];
+const SubjectCard = ({ subject, topics, onEdit }: { subject: Subject; topics: number; onEdit: () => void }) => {
+  const change = useChange();
+  return (
+    <Card className="relative flex flex-col justify-between gap-3 p-4 hover:border-primary">
+      <div className="min-w-0">
+        <h3 className="flex items-center gap-2 text-lg font-semibold">
+          <SubjectSwatch color={subject.color} />
+          {/* Covers the whole card; the buttons below sit above it. */}
+          <Link to={`/subject/${subject.id}`} className="min-w-0 break-words rounded-sm after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {subject.name}
+          </Link>
+        </h3>
+        <div className="mt-1 space-y-1 text-sm text-muted-foreground">
+          <p>{topics === 0 ? "No topics yet" : `${topics} ${topics === 1 ? "topic" : "topics"}`}</p>
+          {subject.teacher && <p className="flex items-center gap-2"><GraduationCap aria-hidden="true" className="h-4 w-4 shrink-0" />{subject.teacher}</p>}
+          {subject.location && <p className="flex items-center gap-2"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />{subject.location}</p>}
+        </div>
+      </div>
+      <div className="relative z-10 -ml-2 flex gap-1 self-start">
+        <Button variant="ghost" size="icon" aria-label={`Edit ${subject.name}`} onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`${subject.is_active ? "Archive" : "Restore"} ${subject.name}`}
+          onClick={() => change(
+            (store) => store.update("subjects", subject.id, { is_active: !subject.is_active }),
+            { done: subject.is_active ? "Subject archived" : "Subject restored" },
+          )}
+        >
+          {subject.is_active ? <Archive className="h-4 w-4" /> : <ArchiveRestore className="h-4 w-4" />}
+        </Button>
+        <ConfirmDelete
+          title={`Delete ${subject.name}?`}
+          description="Its topics, assignments, classes and materials are deleted with it, and this cannot be undone. To keep them, archive the subject instead."
+          onConfirm={() => change((store) => store.remove("subjects", [subject.id]), { done: "Subject deleted" })}
+        >
+          <Button variant="ghost" size="icon" aria-label={`Delete ${subject.name}`}><Trash2 className="h-4 w-4" /></Button>
+        </ConfirmDelete>
+      </div>
+    </Card>
+  );
+};
 
+// Every subject, grouped by term. Archived ones are out of the plan and the timer, but keep their data.
 const MySubjects = () => {
   usePageTitle("Subjects");
-  const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [showAddDialog, setShowAddDialog] = useState(false);
-  const [editingSubject, setEditingSubject] = useState<Subject | null>(null);
-  const [deletingSubject, setDeletingSubject] = useState<Subject | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<string>("all");
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-      if (!session) {
-        navigate("/auth");
-      }
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (!session) {
-        navigate("/auth");
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
-
-  useEffect(() => {
-    if (user) {
-      fetchSubjects();
-    }
-  }, [user]);
-
-  const fetchSubjects = async () => {
-    try {
-      const { data, error } = await supabase
-        .from("subjects")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      setSubjects((data as Subject[]) || []);
-    } catch (error) {
-      toast.error("Failed to load subjects");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
-  const handleDelete = async () => {
-    if (!deletingSubject) return;
-    
-    setDeleting(true);
-    try {
-      const { error } = await supabase
-        .from("subjects")
-        .delete()
-        .eq("id", deletingSubject.id);
-
-      if (error) throw error;
-
-      toast.success("Subject deleted successfully");
-      fetchSubjects();
-    } catch (error) {
-      toast.error("Failed to delete subject");
-    } finally {
-      setDeleting(false);
-      setDeletingSubject(null);
-    }
-  };
-
-  const handleArchive = async (subject: Subject) => {
-    try {
-      const { error } = await supabase
-        .from("subjects")
-        .update({ is_active: !subject.is_active })
-        .eq("id", subject.id);
-
-      if (error) throw error;
-
-      toast.success(subject.is_active ? "Subject archived" : "Subject restored");
-      fetchSubjects();
-    } catch (error) {
-      toast.error("Failed to update subject");
-    }
-  };
-
-  const activeSubjects = subjects.filter(s => s.is_active);
-  const archivedSubjects = subjects.filter(s => !s.is_active);
-
-  const getFilteredSubjects = (subjectList: Subject[]) => {
-    if (selectedSemester === "all") return subjectList;
-    return subjectList.filter(s => s.semester === selectedSemester);
-  };
-
-  const getSemestersFromSubjects = () => {
-    const sems = new Set(subjects.map(s => s.semester).filter(Boolean));
-    return Array.from(sems).sort();
-  };
-
-  const groupBySemester = (subjectList: Subject[]) => {
-    const grouped: Record<string, Subject[]> = {};
-    subjectList.forEach(subject => {
-      const sem = subject.semester || "Unassigned";
-      if (!grouped[sem]) grouped[sem] = [];
-      grouped[sem].push(subject);
-    });
-    return grouped;
-  };
+  const { rows: [subjects, terms, topics], loading } = useRows("subjects", "terms", "topics");
+  const [term, setTerm] = useState("all");
+  const [dialog, setDialog] = useState<"add" | Subject | null>(null);
 
   if (loading) return <PageSkeleton />;
 
-  const SubjectCard = ({ subject }: { subject: Subject }) => (
-    <Card>
-      <CardHeader className="pb-2">
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <SubjectSwatch color={subject.color} />
-              {subject.name}
-            </CardTitle>
-            {subject.semester && (
-              <Badge variant="secondary" className="mt-2">
-                {subject.semester}
-              </Badge>
-            )}
-          </div>
-          <div className="flex gap-1">
-            <Button aria-label={`Edit ${subject.name}`}
-              variant="ghost"
-              size="icon"
-              onClick={() => setEditingSubject(subject)}
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => handleArchive(subject)}
-              aria-label={`${subject.is_active ? "Archive" : "Restore"} ${subject.name}`}
-              title={subject.is_active ? "Archive" : "Restore"}
-            >
-              {subject.is_active ? <Archive className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
-            </Button>
-            <Button aria-label={`Delete ${subject.name}`}
-              variant="ghost"
-              size="icon"
-              onClick={() => setDeletingSubject(subject)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-2 text-sm text-muted-foreground">
-        {subject.teacher && (
-          <div className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4" />
-            <span>{subject.teacher}</span>
-          </div>
-        )}
-        {subject.location && (
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4" />
-            <span>{subject.location}</span>
-          </div>
-        )}
-        {subject.exam_date && (
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4" />
-            <span>{format(parseLocalDate(subject.exam_date), "MMM dd, yyyy")}</span>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+  const ordered = sortTerms(terms);
+  const groups = [...ordered].reverse().map(({ id, name }) => ({ id, name }));
+  const byTerm = [...groups, { id: null, name: "No term" }]
+    .map((group) => ({ ...group, subjects: subjects.filter((subject) => subject.term_id === group.id && subject.is_active) }))
+    .filter((group) => group.subjects.length > 0 && (term === "all" || group.id === term));
+  const archived = subjects.filter((subject) => !subject.is_active && (term === "all" || subject.term_id === term));
+  const cards = (list: Subject[]) => (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {list.map((subject) => (
+        <SubjectCard key={subject.id} subject={subject} topics={topics.filter((topic) => topic.subject_id === subject.id).length} onEdit={() => setDialog(subject)} />
+      ))}
+    </div>
   );
 
-  const renderSubjectGrid = (subjectList: Subject[]) => {
-    if (subjectList.length === 0) {
-      return (
-        <div className="text-center py-12 border-2 border-dashed rounded-lg">
-          <BookOpen className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-          <p className="text-muted-foreground">No subjects found</p>
-        </div>
-      );
-    }
-
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {subjectList.map(subject => (
-          <SubjectCard key={subject.id} subject={subject} />
-        ))}
-      </div>
-    );
-  };
-
-  const renderGroupedSubjects = (subjectList: Subject[]) => {
-    const grouped = groupBySemester(subjectList);
-    const sortedSemesters = Object.keys(grouped).sort((a, b) => {
-      if (a === "Unassigned") return 1;
-      if (b === "Unassigned") return -1;
-      return a.localeCompare(b);
-    });
-
-    if (sortedSemesters.length === 0) {
-      return (
-        <div className="text-center py-12 border-2 border-dashed rounded-lg">
-          <Archive className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-          <p className="text-muted-foreground">No archived subjects</p>
-        </div>
-      );
-    }
-
-    return (
-      <div className="space-y-8">
-        {sortedSemesters.map(semester => (
-          <div key={semester}>
-            <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Badge variant="outline">{semester}</Badge>
-              <span className="text-muted-foreground text-sm">
-                ({grouped[semester].length} subject{grouped[semester].length !== 1 ? 's' : ''})
-              </span>
-            </h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {grouped[semester].map(subject => (
-                <SubjectCard key={subject.id} subject={subject} />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    );
-  };
-
   return (
-    <>
-      <div className="page">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-bold">Manage Subjects</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
-              Add, edit, and organize your subjects by semester
-            </p>
-          </div>
-          <Button onClick={() => setShowAddDialog(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Subject
-          </Button>
-        </div>
-
-        <Tabs defaultValue="active" className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <TabsList>
-              <TabsTrigger value="active">
-                Active ({activeSubjects.length})
-              </TabsTrigger>
-              <TabsTrigger value="archived">
-                Past/Archived ({archivedSubjects.length})
-              </TabsTrigger>
-            </TabsList>
-
-            <Select value={selectedSemester} onValueChange={setSelectedSemester}>
-              <SelectTrigger aria-label="Semester" className="w-[180px]">
-                <SelectValue placeholder="Filter by semester" />
-              </SelectTrigger>
+    <div className="page">
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <h1 className="text-3xl font-bold">Subjects</h1>
+        <div className="flex flex-wrap gap-2">
+          {terms.length > 1 && (
+            <Select value={term} onValueChange={setTerm}>
+              <SelectTrigger aria-label="Term" className="w-44"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Semesters</SelectItem>
-                {SEMESTERS.map(sem => (
-                  <SelectItem key={sem} value={sem}>{sem}</SelectItem>
-                ))}
+                <SelectItem value="all">All terms</SelectItem>
+                {ordered.map(({ id, name }) => <SelectItem key={id} value={id}>{name}</SelectItem>)}
               </SelectContent>
             </Select>
-          </div>
-
-          <TabsContent value="active">
-            {renderSubjectGrid(getFilteredSubjects(activeSubjects))}
-          </TabsContent>
-
-          <TabsContent value="archived">
-            {renderGroupedSubjects(getFilteredSubjects(archivedSubjects))}
-          </TabsContent>
-        </Tabs>
+          )}
+          <Button onClick={() => setDialog("add")}><Plus className="mr-2 h-4 w-4" />Add subject</Button>
+        </div>
       </div>
 
-      <AddSubjectWithDetailsDialog
-        open={showAddDialog}
-        onOpenChange={setShowAddDialog}
-        onSuccess={fetchSubjects}
-      />
-
-      {editingSubject && (
-        <EditSubjectWithDetailsDialog
-          open={!!editingSubject}
-          onOpenChange={(open) => !open && setEditingSubject(null)}
-          subject={editingSubject}
-          onSuccess={fetchSubjects}
-        />
+      {subjects.length === 0 && (
+        <div className="rounded-lg bg-card p-6">
+          <h2 className="mb-1 text-xl font-semibold">No subjects yet</h2>
+          <p className="text-muted-foreground">Add the subjects you take this term. Exams, classes and study time all belong to one.</p>
+        </div>
       )}
+      <div className="space-y-8">
+        {byTerm.map((group) => (
+          <section key={group.id ?? "none"} aria-label={group.name}>
+            {terms.length > 0 && <h2 className="mb-3 text-xl font-semibold">{group.name}</h2>}
+            {cards(group.subjects)}
+          </section>
+        ))}
+        {archived.length > 0 && (
+          <details>
+            <summary className="mb-3 cursor-pointer rounded-sm text-xl font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Archived ({archived.length})
+            </summary>
+            {cards(archived)}
+          </details>
+        )}
+      </div>
 
-      <AlertDialog open={!!deletingSubject} onOpenChange={(open) => !open && setDeletingSubject(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Subject</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete "{deletingSubject?.name}"? This will also delete all associated study materials. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+      {dialog && <SubjectDialog subject={dialog === "add" ? undefined : dialog} onClose={() => setDialog(null)} />}
+    </div>
   );
 };
 

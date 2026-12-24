@@ -44,7 +44,7 @@ beforeEach(() => {
 
 describe("ProtectedRoute", () => {
   it("shows the page when a session exists", async () => {
-    h.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
+    h.getSession.mockResolvedValue({ data: { session: { user: { id: "student" } } } });
 
     renderApp();
 
@@ -71,7 +71,7 @@ describe("ProtectedRoute", () => {
   });
 
   it("returns to the sign-in page when the user signs out later", async () => {
-    h.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
+    h.getSession.mockResolvedValue({ data: { session: { user: { id: "student" } } } });
     renderApp();
     await screen.findByText("secret page");
 
@@ -83,7 +83,7 @@ describe("ProtectedRoute", () => {
   });
 
   it("stops listening when it unmounts", async () => {
-    h.getSession.mockResolvedValue({ data: { session: { access_token: "t" } } });
+    h.getSession.mockResolvedValue({ data: { session: { user: { id: "student" } } } });
     const { unmount } = renderApp();
     await screen.findByText("secret page");
 

@@ -61,14 +61,14 @@ isOneToOne: false
                   ]
                 },"certificates": {
                   Row: {
-                    "created_at": string,"file_url": string | null,"id": string,"issue_date": string,"issuing_organization": string,"title": string,"updated_at": string,"user_id": string
+                    "created_at": string,"expires_on": string | null,"file_url": string | null,"id": string,"issue_date": string,"issuing_organization": string,"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"file_url"?: string | null,"id"?: string,"issue_date": string,"issuing_organization": string,"title": string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"expires_on"?: string | null,"file_url"?: string | null,"id"?: string,"issue_date": string,"issuing_organization": string,"title": string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"file_url"?: string | null,"id"?: string,"issue_date"?: string,"issuing_organization"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"expires_on"?: string | null,"file_url"?: string | null,"id"?: string,"issue_date"?: string,"issuing_organization"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -163,6 +163,20 @@ isOneToOne: false
                   }
                   Update: {
                     "age"?: number | null,"avatar_url"?: string | null,"birthday"?: string | null,"created_at"?: string,"current_cgpa"?: number | null,"email"?: string,"full_name"?: string | null,"grading_scale"?: string,"id"?: string,"pg_college"?: string | null,"pg_course"?: string | null,"profession"?: string | null,"resume_url"?: string | null,"school_name"?: string | null,"setup_done_at"?: string | null,"study_minutes"?: (number)[],"tenth_percentage"?: number | null,"time_format"?: string,"twelfth_percentage"?: number | null,"ug_college"?: string | null,"ug_course"?: string | null,"updated_at"?: string,"username"?: string | null,"week_start"?: number,"weekly_goal_minutes"?: number | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"qualifications": {
+                  Row: {
+                    "created_at": string,"id": string,"institution": string | null,"position": number,"result": string | null,"title": string,"user_id": string,"year": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"institution"?: string | null,"position"?: number,"result"?: string | null,"title": string,"user_id": string,"year"?: number | null
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"institution"?: string | null,"position"?: number,"result"?: string | null,"title"?: string,"user_id"?: string,"year"?: number | null
                   }
                   Relationships: [
                     

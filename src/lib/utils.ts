@@ -5,14 +5,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatTo12Hour(time24: string): string {
-  // Handle both HH:MM and HH:MM:SS formats
-  const timeParts = time24.split(':');
-  const hours = parseInt(timeParts[0]);
-  const minutes = timeParts[1];
-  
-  const period = hours >= 12 ? 'PM' : 'AM';
-  const hours12 = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
-  
-  return `${hours12}:${minutes} ${period}`;
+/** "09:00" or "09:00:00" the way the student reads the clock. */
+export function formatTime(time: string, clock: "12" | "24"): string {
+  const [hours, minutes] = time.split(":");
+  const hour = Number(hours);
+  return clock === "24" ? `${hours}:${minutes}` : `${hour % 12 || 12}:${minutes} ${hour >= 12 ? "PM" : "AM"}`;
 }

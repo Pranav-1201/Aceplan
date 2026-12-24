@@ -33,7 +33,12 @@ const combine = (results: { data?: unknown; isPending: boolean }[]) => ({
   loading: results.some((result) => result.isPending),
 });
 
-export type Change = (work: (store: Store) => Promise<unknown>, messages?: { done?: string; failed?: string }) => Promise<boolean>;
+export type Change = (work: (store: Store) => Promise<unknown>, messages?: {
+  done?: string;
+  failed?: string;
+  /** Words for a failure that is no fault, such as a rule of the database. Null for any other error. */
+  explain?: (error: unknown) => string | null;
+}) => Promise<boolean>;
 
 // Runs a change and shows its result at once: saved rows go straight into the lists on screen. Answers
 // whether it worked, and tells the student when it did not:
@@ -41,7 +46,7 @@ export type Change = (work: (store: Store) => Promise<unknown>, messages?: { don
 export function useChange(): Change {
   const store = useStore();
   const client = useQueryClient();
-  return useCallback(async (work, { done, failed = "Could not save. Check your connection and try again." } = {}) => {
+  return useCallback(async (work, { done, failed = "Could not save. Check your connection and try again.", explain } = {}) => {
     // Puts saved rows into the loaded list. A list that is not loaded yet will bring them by itself.
     const show = (table: TableName, saved: { id: string; created_at: string }[]) => {
       client.setQueryData(key(store, table), (rows: typeof saved | undefined) => {
@@ -72,9 +77,14 @@ export function useChange(): Change {
         },
       });
     } catch (error) {
-      console.error(failed, error);
-      toast.error(failed);
       worked = false;
+      const reason = explain?.(error);
+      if (reason) {
+        toast.info(reason);
+      } else {
+        console.error(failed, error);
+        toast.error(failed);
+      }
     }
     // Deleting reaches into other tables, and after a failure the screen may be out of date, so then
     // everything is read again. The database awards badges by itself (roadmap B25).

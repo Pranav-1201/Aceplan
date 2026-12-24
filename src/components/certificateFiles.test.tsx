@@ -1,23 +1,15 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderWithStore } from "@/test/renderWithStore";
 
-// Roadmap B7: a certificate row stores the file's private path, and certificate and material cards
-// open files through the expiring-link helper (tested on its own in src/lib/privateFiles.test.ts).
+// Roadmap B7: a certificate row stores the file's private path, and certificates and materials open
+// files through the expiring-link helper (tested on its own in src/lib/privateFiles.test.ts).
 // Resume and avatar uploads are covered in src/pages/Profile.files.test.tsx.
 
-const h = vi.hoisted(() => ({
-  bucket: vi.fn(),
-  upload: vi.fn(),
-  insert: vi.fn(),
-  open: vi.fn(),
-  toast: { success: vi.fn(), error: vi.fn() },
-}));
+const h = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(), open: vi.fn(), toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    storage: { from: (b: string) => (h.bucket(b), { upload: h.upload }) },
-    from: () => ({ insert: h.insert }),
-  },
+  supabase: { storage: { from: (bucket: string) => ({ upload: (path: string) => h.upload(bucket, path), remove: (paths: string[]) => h.remove(bucket, paths) }) } },
 }));
 vi.mock("sonner", () => ({ toast: h.toast }));
 vi.mock("@/lib/privateFiles", async (original) => ({
@@ -25,22 +17,22 @@ vi.mock("@/lib/privateFiles", async (original) => ({
   openPrivateFile: h.open,
 }));
 
-import { AddCertificateDialog } from "./AddCertificateDialog";
-import { CertificateCard } from "./CertificateCard";
+import { CertificateDialog, CertificatesCard } from "./CertificatesCard";
 import MaterialCard from "./MaterialCard";
 
+const certificate = { id: "c1", title: "Cloud", issuing_organization: "Org", issue_date: "2026-01-02", expires_on: null, file_url: "u1/certificates/1.pdf" };
+
 const fillAndSubmit = (file?: File) => {
-  render(<AddCertificateDialog open onOpenChange={() => {}} onCertificateAdded={() => {}} userId="u1" />);
-  fireEvent.change(screen.getByLabelText(/Certificate Title/), { target: { value: "Cloud" } });
-  fireEvent.change(screen.getByLabelText(/Issuing Organization/), { target: { value: "Org" } });
-  fireEvent.change(screen.getByLabelText(/Issue Date/), { target: { value: "2026-01-02" } });
-  if (file) fireEvent.change(screen.getByLabelText(/Certificate File/), { target: { files: [file] } });
-  fireEvent.submit(screen.getByLabelText(/Certificate Title/).closest("form")!);
+  fireEvent.change(screen.getByLabelText("Certificate"), { target: { value: "Cloud" } });
+  fireEvent.change(screen.getByLabelText("Given by"), { target: { value: "Org" } });
+  fireEvent.change(screen.getByLabelText("Issued on"), { target: { value: "2026-01-02" } });
+  if (file) fireEvent.change(screen.getByLabelText("File (optional)"), { target: { files: [file] } });
+  fireEvent.click(screen.getByRole("button", { name: "Add certificate" }));
 };
 
 beforeEach(() => {
   h.upload.mockResolvedValue({ error: null });
-  h.insert.mockResolvedValue({ error: null });
+  h.remove.mockResolvedValue({ error: null });
 });
 afterEach(() => {
   cleanup();
@@ -49,43 +41,64 @@ afterEach(() => {
 
 describe("certificate files", () => {
   it("stores the uploaded file's path in the student's own folder, not a URL", async () => {
+    const store = renderWithStore(<CertificateDialog onClose={() => {}} />);
     fillAndSubmit(new File(["x"], "aws.pdf", { type: "application/pdf" }));
-    await waitFor(() => expect(h.insert).toHaveBeenCalledTimes(1));
-    expect(h.bucket).toHaveBeenCalledWith("study-materials");
-    const uploadedTo = h.upload.mock.calls[0][0];
-    expect(uploadedTo).toMatch(/^u1\/certificates\/\d+\.pdf$/);
-    expect(h.insert.mock.calls[0][0].file_url).toBe(uploadedTo);
+    await waitFor(() => expect(store.rows("certificates")).toHaveLength(1));
+    const [bucket, path] = h.upload.mock.calls[0];
+    expect(bucket).toBe("study-materials");
+    expect(path).toMatch(/^u1\/certificates\/[0-9a-f-]{36}\.pdf$/);
+    expect(store.rows("certificates")[0].file_url).toBe(path);
   });
 
-  it("stores no path when no file is attached", async () => {
+  it("uploads nothing when no file is chosen", async () => {
+    const store = renderWithStore(<CertificateDialog onClose={() => {}} />);
     fillAndSubmit();
-    await waitFor(() => expect(h.insert).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(store.rows("certificates")).toHaveLength(1));
     expect(h.upload).not.toHaveBeenCalled();
-    expect(h.insert.mock.calls[0][0].file_url).toBeNull();
+    expect(store.rows("certificates")[0].file_url ?? null).toBeNull();
   });
 
-  it("opens the stored path through the expiring-link helper", () => {
-    render(
-      <CertificateCard
-        certificate={{ id: "c1", title: "Cloud", issuing_organization: "Org", issue_date: "2026-01-02", file_url: "u1/certificates/1.pdf" }}
-        onDelete={() => {}}
-      />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Open certificate" }));
+  it("saves nothing when the upload fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    h.upload.mockResolvedValue({ error: new Error("too large") });
+    const store = renderWithStore(<CertificateDialog onClose={() => {}} />);
+    fillAndSubmit(new File(["x"], "aws.pdf"));
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalledTimes(1));
+    expect(store.rows("certificates")).toHaveLength(0);
+  });
+
+  it("deletes the old file after a new one replaced it", async () => {
+    const store = renderWithStore(<CertificatesCard />, { certificates: [certificate] });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Cloud" }));
+    fireEvent.change(screen.getByLabelText("Replace the file (optional)"), { target: { files: [new File(["x"], "new.pdf")] } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(h.remove).toHaveBeenCalledWith("study-materials", ["u1/certificates/1.pdf"]));
+    expect(store.rows("certificates")[0].file_url).toBe(h.upload.mock.calls[0][1]);
+  });
+
+  it("refuses an expiry date before the issue date", async () => {
+    const store = renderWithStore(<CertificateDialog onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText("Expires on (optional)"), { target: { value: "2025-12-31" } });
+    fillAndSubmit();
+    expect(await screen.findByText("Choose a day after the issue date")).toBeTruthy();
+    expect(store.rows("certificates")).toHaveLength(0);
+  });
+
+  it("opens the stored path through the expiring-link helper", async () => {
+    renderWithStore(<CertificatesCard />, { certificates: [certificate] });
+    fireEvent.click(await screen.findByRole("button", { name: "Open Cloud" }));
     expect(h.open).toHaveBeenCalledWith("u1/certificates/1.pdf");
   });
 });
 
 describe("study material files", () => {
   it("opens through the same helper, with the longer link that video needs", () => {
-    render(
-      <MaterialCard
-        material={{ id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, topic_id: null, subject_id: "s1", user_id: "u1", created_at: "", updated_at: "" }}
-        onUpdate={() => {}}
-        getTypeIcon={() => null}
-      />,
-    );
-    fireEvent.click(screen.getByText("View File"));
+    const material = {
+      id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, subject_id: "s1", topic_id: null,
+      user_id: "u1", created_at: "2026-01-01", updated_at: "2026-01-01",
+    };
+    renderWithStore(<MaterialCard material={material} onEdit={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open file" }));
     expect(h.open).toHaveBeenCalledWith("u1/1_0.mp4", 3600);
   });
 });

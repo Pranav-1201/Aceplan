@@ -161,7 +161,7 @@ const AppShell = () => {
 
   return (
     <StoreProvider store={store}>
-    <div className="min-h-screen pb-20 lg:pb-0 lg:pl-56 print:p-0">
+    <div className="min-h-screen pb-20 lg:pb-0 lg:pl-56 print:min-h-0 print:p-0">
       <a
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-4 py-2 font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"

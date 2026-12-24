@@ -174,7 +174,8 @@
     size: A4 portrait;
     margin: 16mm;
   }
-  .portrait {
+  /* On the whole document: a change of page in the middle of it would add an empty sheet. */
+  body:has(.portrait) {
     page: upright;
   }
   body {

@@ -268,7 +268,7 @@ test("the next student on the same computer sees nothing of the previous one", a
   };
   await signInByForm(page, first.email, PASSWORD);
   await openStatistics();
-  await expect(page.getByText("Optics")).toBeVisible();
+  await expect(page.getByText("Optics").first()).toBeVisible();
   await signOut(page);
 
   // The second student's own answer is held back, so anything shown before it would be left over.

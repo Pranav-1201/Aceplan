@@ -31,6 +31,10 @@ const Privacy = () => (
         name, email address or account.
       </p>
       <p>
+        To keep you signed in, the sign-in service stores when you signed in, your IP address and the kind of browser. It
+        and the web host also keep technical logs for a limited time.
+      </p>
+      <p>
         AcePlan also keeps when each entry was made or changed. If you sign in with Google, Google passes on your name,
         your email address and the address of your Google picture. If you sign in with a password, only a scrambled form
         of it is stored, from which it cannot be read.

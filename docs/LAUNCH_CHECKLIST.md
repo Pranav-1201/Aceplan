@@ -28,7 +28,7 @@ and date as each line is done; "should work" is not evidence. Steps are in `docs
 | `delete-account` deployed; a test account deleted, its rows and files gone | Counts before and after | |
 | Site on Cloudflare Pages over https | Address | |
 | `curl -sI` of `/` and `/timetable` gives 200 with the security headers, `/no-such-page` gives 404 | Output | |
-| Contact address chosen and set (`VITE_CONTACT_EMAIL`) | Shown on `/contact` | |
+| `VITE_CONTACT_EMAIL` set at the host (the address was decided on 2026-11-13; it is not written in this repository) | Shown on `/contact` | |
 | Privacy page and terms read by the owner; they are not legal advice | Date read | |
 | Visitor counter without cookies, or none | Decision | |
 | Watch variables set; a forced crash made the run fail and an email arrived | Run number | |

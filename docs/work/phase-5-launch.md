@@ -32,5 +32,5 @@ Everything the first public version needs that can be built and tested without t
 See the CI runs of the pull request, and `docs/TEST_CHECKLIST.md`.
 
 ## Open items
-- Owner: hosting, Supabase project, Google sign-in, contact address, visitor counter yes or no, alerts,
+- Owner: hosting, Supabase project, Google sign-in, setting `VITE_CONTACT_EMAIL`, visitor counter yes or no, alerts,
   backup and rollback drills.

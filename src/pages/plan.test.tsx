@@ -97,6 +97,24 @@ describe("a planned day", () => {
   });
 });
 
+describe("a missed day", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("moves its work to the days that are left", async () => {
+    // 10 hours over 10 days is an hour a day. With half of the days gone and nothing done it is two.
+    const profiles = [{ id: "u1", setup_done_at: "2026-01-01", study_minutes: Array(7).fill(180) }];
+    const exams = [{ id: "x", title: "Final", exam_date: "2026-03-11" }];
+    const data = { ...semester, profiles, exams, exam_subjects: [{ id: "l", exam_id: "x", subject_id: "s1" }] };
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 2, 1, 9) });
+    renderWithStore(<Dashboard />, data);
+    await screen.findByText("0 min of 1 h done");
+    cleanup();
+    vi.setSystemTime(new Date(2026, 2, 6, 9));
+    renderWithStore(<Dashboard />, data);
+    await screen.findByText("0 min of 2 h done");
+  });
+});
+
 describe("exams page", () => {
   it("works out what the final needs from the marks so far", async () => {
     renderWithStore(<Exams />, semester);

@@ -8,7 +8,12 @@ import { renderWithStore } from "@/test/renderWithStore";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import { AttendanceCard } from "@/components/AttendanceCard";
+import { DueCards } from "@/components/Flashcards";
+import { PastPapers } from "@/components/PastPapers";
 import { WeekReview } from "@/components/WeekReview";
+
+// The kit's checkbox measures itself, which jsdom cannot do.
+vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
 
 const today = todayLocal();
 const subjects = [{ id: "s1", name: "Optics" }, { id: "s2", name: "Algebra" }];
@@ -56,5 +61,50 @@ describe("attendance", () => {
     expect(await screen.findByText("You cannot miss the next class")).toBeInTheDocument();
     expect(store.rows("attendance")).toHaveLength(4);
     expect(screen.queryByText("Not marked yet")).toBeNull();
+  });
+});
+
+describe("past papers", () => {
+  it("lowers a missed topic once, however often the paper is saved", async () => {
+    const store = renderWithStore(<PastPapers subjectId="s1" />, {
+      subjects,
+      topics: [{ id: "t1", subject_id: "s1", name: "Lenses", confidence: "solid" }, { id: "t2", subject_id: "s1", name: "Prisms", confidence: "solid" }],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Add a paper" }));
+    fireEvent.change(screen.getByLabelText("Paper"), { target: { value: "Final 2025" } });
+    fireEvent.change(screen.getByLabelText("Score"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("Out of"), { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lenses" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add paper" }));
+    expect(await screen.findByText("75.0%")).toBeInTheDocument();
+    const confidence = () => store.rows("topics").map((topic) => topic.confidence);
+    expect(confidence()).toEqual(["shaky", "solid"]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit Final 2025" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(confidence()).toEqual(["shaky", "solid"]);
+    expect(store.rows("past_paper_topics")).toHaveLength(1);
+  });
+});
+
+describe("flashcards", () => {
+  it("asks a forgotten card again, and counts only its first answer", async () => {
+    const store = renderWithStore(<DueCards />, {
+      subjects,
+      flashcards: [
+        { id: "c1", subject_id: "s1", front: "Speed of light?", back: "299 792 458 m/s", due: today, ease: 2.5, interval_days: 6, repetitions: 2 },
+        { id: "c2", subject_id: "s1", front: "Later", back: "x", due: addDays(today, 1) },
+      ],
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Review" }));
+    const answer = async (label: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: "Show the answer" }));
+      fireEvent.click(screen.getByRole("button", { name: label }));
+    };
+    await answer("Forgot");
+    await answer("Good");
+    expect(await screen.findByText("All done")).toBeInTheDocument();
+    expect(store.rows("flashcards")[0]).toMatchObject({ due: addDays(today, 1), repetitions: 0, interval_days: 1, ease: 2.5 });
   });
 });

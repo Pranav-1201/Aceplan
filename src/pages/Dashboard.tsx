@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { AssignmentDialog } from "@/components/AssignmentDialog";
 import { AssignmentList } from "@/components/AssignmentList";
+import { DueCards } from "@/components/Flashcards";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { SetupPanel } from "@/components/SetupPanel";
 import StudyTimer from "@/components/StudyTimer";
@@ -43,6 +44,7 @@ const Dashboard = () => {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
         <div className="space-y-4">
           <TodayPlan plan={plan} blocks={blocks} />
+          <DueCards />
           <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
               <CardTitle className="text-xl">Due this week</CardTitle>

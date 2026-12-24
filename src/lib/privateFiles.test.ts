@@ -105,8 +105,10 @@ describe("uploadPrivateFile", () => {
 
   it("says when the space is full, and passes any other failure on", async () => {
     const pdf = new File(["%PDF-1.7"], "a.pdf");
-    upload.mockResolvedValue({ error: new Error("new row violates row-level security policy") });
-    await expect(uploadPrivateFile("u1", pdf)).rejects.toThrow("Your 100 MB for files are full");
+    for (const message of ["new row violates row-level security policy", "The space for files is full"]) {
+      upload.mockResolvedValue({ error: new Error(message) });
+      await expect(uploadPrivateFile("u1", pdf)).rejects.toThrow("Your 100 MB for files are full");
+    }
     upload.mockResolvedValue({ error: new Error("network down") });
     await expect(uploadPrivateFile("u1", pdf)).rejects.toThrow("network down");
   });

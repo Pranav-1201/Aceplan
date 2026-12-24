@@ -48,8 +48,9 @@ export async function uploadPrivateFile(account: string, file: File, folder = ""
   const path = `${account}/${folder}${crypto.randomUUID()}.${ending}`;
   // supabase-js ignores contentType for a File and sends the type the browser gave it, so that is replaced.
   const { error } = await supabase.storage.from(PRIVATE_BUCKET).upload(path, file.slice(0, file.size, type));
-  // The folder is the student's own, so the only rule that can refuse it is the one about space.
-  if (error?.message.includes("row-level security")) {
+  // Before the upload the policy refuses, after it the trigger, each in its own words. The folder is the
+  // student's own, so the policy can only mean the space.
+  if (error && /row-level security|space for files is full/.test(error.message)) {
     throw new UploadRefused(`Your ${MAX_ACCOUNT_BYTES / 1024 / 1024} MB for files are full. Delete some files first.`);
   }
   if (error) throw error;

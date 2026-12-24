@@ -27,13 +27,13 @@ test("the bucket refuses other kinds of files, large ones, and writing over a fi
   expect((await files.upload(`${id}/a.pdf`, pdf(100), { upsert: true })).error).not.toBeNull();
 });
 
-// All of them start while the student's space is still empty.
+// All of them start while the student's space is still empty. src/lib/privateFiles.ts knows these words.
 test("uploads that run side by side stay within the space of a student", async () => {
   const { client, id } = await createStudent();
   const files = client.storage.from("study-materials");
   const results = await Promise.all(Array.from({ length: 8 }, (_, i) => files.upload(`${id}/${i}.pdf`, pdf(15 * MB))));
   const refused = results.filter(({ error }) => error);
-  expect(refused.map(({ error }) => error!.message)).toEqual(Array(2).fill(expect.stringContaining("row-level security")));
+  expect(refused.map(({ error }) => error!.message)).toEqual(Array(2).fill("The space for files is full"));
   expect((await client.rpc("storage_used")).data).toBe(90 * MB);
   // What was refused left nothing behind.
   expect((await files.list(id)).data).toHaveLength(6);

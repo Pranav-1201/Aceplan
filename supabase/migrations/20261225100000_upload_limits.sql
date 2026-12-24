@@ -47,8 +47,7 @@ drop policy "Users can update their own study materials" on storage.objects;
 
 -- Storage writes the size of a file when the upload is finished. Only now can the space be counted exactly,
 -- and the lock makes uploads of the same student that finish together wait for each other. When this
--- refuses, the storage service throws the uploaded file away. The error code is the one of a refused
--- policy, so the app gets the same answer from both checks.
+-- refuses, the storage service throws the uploaded file away. src/lib/privateFiles.ts knows the words.
 create function public.check_storage_space()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare

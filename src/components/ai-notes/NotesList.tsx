@@ -9,8 +9,8 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trash2, Clock, Loader2, FileText } from "lucide-react";
-import { format } from "date-fns";
 import { useAiTools } from "@/hooks/useAiTools";
+import { dateAndTime } from "@/lib/format";
 
 const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
   const aiTools = useAiTools();
@@ -60,7 +60,7 @@ const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
             </CardTitle>
             <CardDescription className="flex items-center gap-1">
               <Clock className="h-3 w-3" />
-              {format(new Date(note.updated_at), "MMM d, yyyy h:mm a")}
+              {dateAndTime(note.updated_at)}
             </CardDescription>
           </CardHeader>
           <CardFooter className="justify-end">

@@ -1,3 +1,4 @@
+import { fullDate } from "@/lib/format";
 import { subjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
 import { useChange } from "@/data/hooks";
@@ -214,7 +215,7 @@ const GenerateNotes = ({
       }
 
       const noteTitle =
-        title.trim() || `AI Notes - ${new Date().toLocaleDateString()}`;
+        title.trim() || `AI Notes - ${fullDate(new Date())}`;
       const htmlContent = renderMarkdown(fullContent);
 
       await change(async (store) => {

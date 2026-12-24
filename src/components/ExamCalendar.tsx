@@ -1,7 +1,7 @@
-import { format } from "date-fns";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { DAYS_BACK, examCalendar, type CalendarExam, type PlannedDay, type StudyDay } from "@/lib/examCalendar";
-import { parseLocalDate, todayLocal } from "@/lib/localDate";
+import { shortDate } from "@/lib/format";
+import { todayLocal } from "@/lib/localDate";
 import { formatStudyTime, totalSeconds } from "@/lib/studyStats";
 import { cn } from "@/lib/utils";
 
@@ -13,7 +13,6 @@ interface ExamCalendarProps {
   today?: string;
 }
 
-const shortDate = (day: string) => format(parseLocalDate(day), "d MMM");
 
 // The round head is what tells an exam from a day of study when the bars are only a few pixels wide.
 const ExamPost = ({ className }: { className: string }) => (

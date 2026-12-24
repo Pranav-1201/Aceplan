@@ -1,8 +1,8 @@
 import { useRows } from "@/data/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { format } from "date-fns";
 import { TrendingUp } from "lucide-react";
+import { shortDate } from "@/lib/format";
 
 const QuizStats = () => {
   const { rows: [attempts], loading } = useRows("quiz_attempts");
@@ -18,7 +18,7 @@ const QuizStats = () => {
 
   // Score progression
   const progressionData = attempts.map((a) => ({
-    date: format(new Date(a.created_at), "MMM d"),
+    date: shortDate(a.created_at),
     percentage: a.total_marks > 0 ? Math.round((a.obtained_marks / a.total_marks) * 100) : 0,
   }));
 
@@ -116,7 +116,7 @@ const QuizStats = () => {
             <div aria-hidden="true">
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
-                <Pie rootTabIndex={-1} data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}>
+                <Pie rootTabIndex={-1} data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} ${Math.round(percent * 100)}%`}>
                   {pieData.map((_, i) => (
                     <Cell key={i} fill={i === 0 ? "hsl(var(--success))" : "hsl(var(--destructive))"} />
                   ))}

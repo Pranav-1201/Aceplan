@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { subjectTint } from "@/lib/subjectColors";
 import { hourRange, placeDay, type Timed } from "@/lib/timetableGrid";
-import { cn, formatTime } from "@/lib/utils";
+import { formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 

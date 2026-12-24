@@ -1,6 +1,5 @@
 import type { Row } from "@/data/store";
-import { parseLocalDate } from "@/lib/localDate";
-import { format } from "date-fns";
+import { fullDate } from "@/lib/format";
 
 // Search over everything the student has entered (roadmap F22). It runs in the browser over lists that are
 // loaded anyway, so it needs no server and works for a guest too.
@@ -26,12 +25,11 @@ export function search(query: string, data: Searchable): Hit[] {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   const subjectName = (id: string) => data.subjects.find((subject) => subject.id === id)?.name ?? "";
-  const day = (date: string) => format(parseLocalDate(date), "d MMM yyyy");
   const all: (Hit & { text?: string | null })[] = [
     ...data.subjects.map(({ id, name, teacher }) => ({ id, label: name, detail: teacher ? `Subject, ${teacher}` : "Subject", to: `/subject/${id}` })),
     ...data.topics.map(({ id, name, subject_id }) => ({ id, label: name, detail: `Topic in ${subjectName(subject_id)}`, to: `/subject/${subject_id}` })),
-    ...data.exams.map(({ id, title, exam_date }) => ({ id, label: title, detail: `Exam, ${day(exam_date)}`, to: "/exams" })),
-    ...data.assignments.map(({ id, title, due_date }) => ({ id, label: title, detail: `Assignment, due ${day(due_date)}`, to: "/exams" })),
+    ...data.exams.map(({ id, title, exam_date }) => ({ id, label: title, detail: `Exam, ${fullDate(exam_date)}`, to: "/exams" })),
+    ...data.assignments.map(({ id, title, due_date }) => ({ id, label: title, detail: `Assignment, due ${fullDate(due_date)}`, to: "/exams" })),
     ...data.materials.map(({ id, title, content, folder, subject_id }) => ({
       id, label: title, detail: `Material in ${subjectName(subject_id)}${folder ? `, ${folder}` : ""}`, to: `/subject/${subject_id}`, text: content,
     })),

@@ -8,3 +8,6 @@ import { afterEach } from "vitest";
 afterEach(() => {
   cleanup();
 });
+
+// A fixed region, so that dates in tests read the same on every machine (src/lib/format.ts).
+Object.defineProperty(window.navigator, "languages", { value: ["en-GB"], configurable: true });

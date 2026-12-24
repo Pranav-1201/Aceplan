@@ -3,9 +3,10 @@ import { SelectField, TextField } from "@/components/Fields";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRows } from "@/data/hooks";
 import { useSettings } from "@/hooks/useSettings";
+import { decimal } from "@/lib/format";
 import { inScale, LETTERS, neededForTarget, subjectGrade, type Part } from "@/lib/grades";
 
-const percent = (value: number) => `${value.toFixed(1)}%`;
+const percent = (value: number) => `${decimal(value, 1)}%`;
 
 // The grade in one subject so far, and the average that is still needed for a target (roadmap ST13).
 // It counts every exam and assignment of the subject that has a weight.
@@ -60,7 +61,7 @@ export const SubjectGrades = () => {
               label="Target"
               placeholder="Choose a grade"
               field={{ id: "grade-target", value: target, onChange: setTarget }}
-              options={LETTERS.filter((row) => row.from > 0).map((row) => ({ value: String(row.from), label: scale === "four" ? `${row.points.toFixed(1)} (${row.letter})` : row.letter }))}
+              options={LETTERS.filter((row) => row.from > 0).map((row) => ({ value: String(row.from), label: scale === "four" ? `${decimal(row.points, 1)} (${row.letter})` : row.letter }))}
             />
           ) : (
             <TextField label={scale === "ten" ? "Target, out of 10" : "Target, %"} inputMode="decimal" field={{ id: "grade-target", value: target, onChange: setTarget }} />

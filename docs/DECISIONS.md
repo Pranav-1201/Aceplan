@@ -516,3 +516,11 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - The service worker is written by `scripts/prerender.mjs`, without a library. Pages come from the network first,
   so a release shows at once. It is registered only inside the app, not on the public pages.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D38: Dates and numbers
+- `src/lib/format.ts` is the only file that turns them into text; a test looks for others.
+- The order follows the region of the browser ("5 Mar" in India, "Mar 5" in the United States), the words stay
+  English like the rest of the app. The clock and the first day of the week are the student's own settings.
+- The app's words are not collected in one place for translation yet. That is worth doing when a second language
+  is decided.
+Recorded by claude-opus-5-6, 2026-12-24.

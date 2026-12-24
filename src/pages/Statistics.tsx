@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useById, useRows } from "@/data/hooks";
+import { shortDate, weekday } from "@/lib/format";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useSettings } from "@/hooks/useSettings";
 import { parseLocalDate, todayLocal } from "@/lib/localDate";
@@ -100,7 +100,7 @@ const Statistics = () => {
         <Card>
           <CardHeader><CardTitle>This week, by day</CardTitle></CardHeader>
           <CardContent>
-            <Columns items={dayTotals(sessions, firstOfWeek, 7)} current={today} label={(day) => format(parseLocalDate(day), "EEE")} />
+            <Columns items={dayTotals(sessions, firstOfWeek, 7)} current={today} label={weekday} />
           </CardContent>
         </Card>
 
@@ -136,7 +136,7 @@ const Statistics = () => {
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle>The last eight weeks</CardTitle></CardHeader>
           <CardContent>
-            <Columns items={weekTotals(sessions, today, 8, firstDay)} current={firstOfWeek} label={(day) => format(parseLocalDate(day), "d MMM")} />
+            <Columns items={weekTotals(sessions, today, 8, firstDay)} current={firstOfWeek} label={shortDate} />
           </CardContent>
         </Card>
       </div>

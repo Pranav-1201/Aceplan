@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { Pencil } from "lucide-react";
 import { AssignmentDialog } from "@/components/AssignmentDialog";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
@@ -7,13 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useById, useChange, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
-import { daysUntil, parseLocalDate, todayLocal } from "@/lib/localDate";
+import { shortDate } from "@/lib/format";
+import { daysUntil, todayLocal } from "@/lib/localDate";
 import { cn } from "@/lib/utils";
 
 const due = (assignment: Row<"assignments">, today: string) => {
   const days = daysUntil(assignment.due_date, today);
-  if (days < 0) return `Was due ${format(parseLocalDate(assignment.due_date), "d MMM")}`;
-  return days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due ${format(parseLocalDate(assignment.due_date), "d MMM")}`;
+  if (days < 0) return `Was due ${shortDate(assignment.due_date)}`;
+  return days === 0 ? "Due today" : days === 1 ? "Due tomorrow" : `Due ${shortDate(assignment.due_date)}`;
 };
 
 // Assignments with a box to tick them off. Used on the home screen and on the Exams page.

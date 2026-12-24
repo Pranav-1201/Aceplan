@@ -11,6 +11,7 @@ import type { Row } from "@/data/store";
 import { useForm } from "@/hooks/useForm";
 import { useSettings } from "@/hooks/useSettings";
 import { optionalNumber } from "@/lib/formValues";
+import { decimal } from "@/lib/format";
 import { LETTERS, neededNextTerm, overall, SCALES, showGrade } from "@/lib/grades";
 import { sortTerms } from "@/lib/terms";
 
@@ -83,8 +84,8 @@ export const TermGrades = () => {
     else {
       const needed = neededNextTerm(terms, wanted, nextCredits);
       if (needed <= 0) answer = "You already have it, whatever happens next term.";
-      else if (needed > max) answer = `Out of reach in one term: it would take ${needed.toFixed(2)}.`;
-      else answer = `You need ${needed.toFixed(2)} next term.`;
+      else if (needed > max) answer = `Out of reach in one term: it would take ${decimal(needed, 2)}.`;
+      else answer = `You need ${decimal(needed, 2)} next term.`;
     }
   }
 

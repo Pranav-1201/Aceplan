@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { Link, useParams } from "react-router-dom";
 import { Materials } from "@/components/Materials";
 import { PageSkeleton } from "@/components/PageSkeleton";
@@ -6,6 +5,7 @@ import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { TopicList } from "@/components/TopicList";
 import { Button } from "@/components/ui/button";
 import { useRows } from "@/data/hooks";
+import { dayAndMonth } from "@/lib/format";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { parseLocalDate, todayLocal } from "@/lib/localDate";
 
@@ -34,7 +34,7 @@ const SubjectDetail = () => {
   return (
     <div className="page">
       <h1 className="flex items-center gap-3 break-words text-3xl font-bold"><SubjectSwatch color={subject.color} className="h-5 w-5" />{subject.name}</h1>
-      <p className="mb-6 text-muted-foreground">{next ? `${next.title} on ${format(parseLocalDate(next.exam_date), "d MMMM")}` : "No exam ahead."}</p>
+      <p className="mb-6 text-muted-foreground">{next ? `${next.title} on ${dayAndMonth(next.exam_date)}` : "No exam ahead."}</p>
       <div className="space-y-8">
         <TopicList subject={subject} />
         <Materials subjectId={subject.id} />

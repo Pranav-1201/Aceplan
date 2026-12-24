@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { toast } from "sonner";
 import { z } from "zod";
 import { TextField } from "@/components/Fields";
@@ -15,7 +14,8 @@ import { readCalendar, writeCalendar, type FoundClass, type FoundDate } from "@/
 import { downloadText } from "@/lib/download";
 import { viewExams } from "@/lib/exams";
 import { date } from "@/lib/formValues";
-import { addDays, parseLocalDate, todayLocal } from "@/lib/localDate";
+import { formatTime, fullDate } from "@/lib/format";
+import { addDays, todayLocal } from "@/lib/localDate";
 import { matchSubject } from "@/lib/matchSubject";
 
 const until = z.object({ until: date.refine((day) => day >= todayLocal() && day <= addDays(todayLocal(), 730), "Choose a day in the next two years") });
@@ -70,7 +70,6 @@ export const ImportCalendarDialog = ({ onClose }: { onClose: () => void }) => {
     const text = await file.text();
     if (!/BEGIN:VCALENDAR/i.test(text)) return setProblem("This is not a calendar file. Its name should end in .ics.");
     const { classes, dates } = readCalendar(text, todayLocal());
-    const time = (value: string) => format(new Date(`2000-01-01T${value}`), clock === "24" ? "HH:mm" : "h:mm a");
     // What is there already is left out, so the same file can be opened twice.
     const newClasses = classes.filter((found) => {
       const subject = matchSubject(found.name, subjects);
@@ -82,11 +81,11 @@ export const ImportCalendarDialog = ({ onClose }: { onClose: () => void }) => {
       : !assignments.some((work) => work.title === title.slice(0, 200) && work.due_date === date));
     const all: Item[] = [
       ...newClasses.map((found, i) => ({
-        id: `class-${i}`, chosen: true, label: found.name, detail: `${WEEKDAYS[found.day]}, ${time(found.start)} to ${time(found.end)}`, found,
+        id: `class-${i}`, chosen: true, label: found.name, detail: `${WEEKDAYS[found.day]}, ${formatTime(found.start, clock)} to ${formatTime(found.end, clock)}`, found,
       })),
       ...newDates.map((date, i) => ({
         id: `date-${i}`, chosen: date.likely, label: date.title,
-        detail: `${date.kind === "exam" ? "Exam" : "Assignment"}, ${format(parseLocalDate(date.date), "d MMM yyyy")}`, date,
+        detail: `${date.kind === "exam" ? "Exam" : "Assignment"}, ${fullDate(date.date)}`, date,
       })),
     ];
     if (all.length === 0) {

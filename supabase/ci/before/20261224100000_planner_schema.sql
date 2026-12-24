@@ -15,3 +15,6 @@ insert into public.study_sessions (user_id, duration, date) values
   ('00000000-0000-0000-0000-0000000000d9', 600, '2026-11-01'),
   ('00000000-0000-0000-0000-0000000000d9', 11000, '2026-11-02'),
   ('00000000-0000-0000-0000-0000000000d9', 600, '2026-11-03');
+-- For 20261224120000_qualifications.sql, which turns these columns into a list.
+update public.profiles set tenth_percentage = 92.50, ug_college = ' Hill College ', ug_course = 'B.Sc. Physics', pg_college = ' '
+where id = '00000000-0000-0000-0000-0000000000d9';

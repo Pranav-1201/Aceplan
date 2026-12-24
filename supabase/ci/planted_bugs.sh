@@ -41,6 +41,7 @@ exam_subjects: "delete|create policy bad on public.exam_subjects for delete usin
 profiles: "update|create policy bad on public.profiles for update using (id is not null)
 exams: "delete|drop policy "Users can delete own exams" on public.exams
 topics: "update|create policy bad on public.topics for update using (user_id is not null)
+qualifications: "update|create policy bad on public.qualifications for update using (user_id is not null)
 exam_topics: "delete|create policy bad on public.exam_topics for delete using (id is not null)
 user_badges: students should have|grant insert on public.user_badges to authenticated
 extra: new table?|create table public.extra (id int, user_id uuid)

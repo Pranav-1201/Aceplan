@@ -50,6 +50,7 @@ begin
     insert into public.topics (user_id, subject_id, name) values (person, subject, 'Topic') returning id into topic;
     insert into public.exam_topics (exam_id, topic_id) values (exam, topic);
     insert into public.assignments (user_id, subject_id, title, due_date) values (person, subject, 'Essay', '2027-01-10');
+    insert into public.qualifications (user_id, title) values (person, 'Class 10');
     insert into public.folders (user_id, subject_id, name) values (person, subject, 'Folder');
     insert into public.semester_gpas (user_id, semester, gpa) values (person, 'Semester 1', 8);
     insert into public.ai_notes (user_id, title) values (person, 'Note');

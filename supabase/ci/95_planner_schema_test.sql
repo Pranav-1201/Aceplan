@@ -20,6 +20,12 @@ begin
     raise exception 'subjects are in the wrong terms: %', got;
   end if;
 
+  select string_agg(format('%s/%s/%s', title, institution, result), ' | ' order by position) into got
+    from public.qualifications where user_id = d;
+  if got is distinct from 'Class 10//92.5% | B.Sc. Physics/Hill College/' then
+    raise exception 'qualifications were copied wrongly: %', got;
+  end if;
+
   -- Old data earns every step of the ladder, not only the highest.
   select string_agg(badge_type::text, ' ' order by badge_type::text) into got from public.user_badges where user_id = d;
   if got is distinct from 'first_study_session first_subject study_1_hour study_3_hours study_streak_3' then
@@ -75,7 +81,8 @@ begin
   delete from public.semester_gpas where user_id = d;
   delete from auth.users where id in (d, e, f);
   if exists (select 1 from public.terms where user_id in (d, e, f))
-     or exists (select 1 from public.subjects where user_id in (d, e, f)) then
+     or exists (select 1 from public.subjects where user_id in (d, e, f))
+     or exists (select 1 from public.qualifications where user_id in (d, e, f)) then
     raise exception 'rows were left behind after deleting the accounts';
   end if;
 end

@@ -26,6 +26,9 @@ for migration in "$supabase_dir"/migrations/*.sql; do
   psql -v ON_ERROR_STOP=1 -q -f "$migration"
 done
 
+echo "running error report checks"
+psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/93_error_reports_test.sql"
+
 echo "running isolation checks"
 psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/94_isolation_test.sql"
 

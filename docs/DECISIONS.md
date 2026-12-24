@@ -482,6 +482,11 @@ Recorded by claude-opus-5-6, 2026-12-24.
   awarded by the database.
 - After signing in the student is asked whether to move the work. It is not moved by itself, because on a
   shared computer it can be somebody else's.
+- Once somebody has signed in, a guest's work left in the browser waits until it is asked for ("without an
+  account" on the sign-in page). Otherwise a student whose session ends would take it for their own planner.
+- The guest store refuses what the database refuses: double names and pairs, a second open timer, more than 24
+  hours in a day. Data that breaks a rule could never be moved.
+- When account and guest have time on the same day, the moved sessions are cut to the 24 hours of that day.
 - A move deletes the copy on the device only after everything has arrived. Rows keep their ids, so a move that
   failed can be repeated without doubles. Settings of an account that is already in use stay as they are.
 Recorded by claude-opus-5-6, 2026-12-24.

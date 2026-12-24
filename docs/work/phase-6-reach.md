@@ -22,12 +22,19 @@ working without a connection. Decision: D35.
   adds saving, the rule of one open study session, and the order of rows.
 - Reading the change again showed that a second tab could bring back an empty guest after the data was deleted
   or moved. Writing is now refused then, with a test.
+- A review of the first version (`ba90417`) found faults that its passing tests had hidden, because they moved
+  data into a store without the database's rules: "Not now" was forgotten on the next page, a move could be
+  begun twice, a student whose session ended landed in an old guest planner, a running timer lost its time in a
+  move, and double names could never be moved. All fixed; a browser test now moves a row of every kind.
+- Bug found on the way, also with an account: a timer left running for more than 24 hours could not be paused or
+  stopped, because the database refuses its length. It is now cut to what its day has left.
 
 ## Verification
-- `npx vitest run`: 40 files, 381 tests passed (before the fix for the second tab, which has its own run).
+- `npx vitest run` on `ba90417`: 40 files, 381 tests passed. The fixes after it: 52 tests in the four files they
+  touch. The whole suite runs in CI.
 - The move is tested with a failure at each of its seven inserts, followed by a second attempt.
-- The browser test "start without an account, come back, and move the work into an account" runs in CI against
-  a real database.
+- Browser tests in CI against a real database: "start without an account, come back, and move the work into an
+  account" and "move a guest's work into an account that is already in use".
 
 ## Files touched
 `src/data/guest.ts`, `src/data/deviceStore.ts`, `src/data/memoryStore.ts`, `src/data/hooks.ts`,

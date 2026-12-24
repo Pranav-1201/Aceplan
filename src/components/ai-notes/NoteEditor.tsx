@@ -35,7 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { AI_TOOLS } from "@/lib/site";
+import { useAiTools } from "@/hooks/useAiTools";
 import RefinementDialog from "./RefinementDialog";
 
 const NoteEditor = ({
@@ -48,6 +48,7 @@ const NoteEditor = ({
   const { rows: [notes], loading } = useRows("ai_notes");
   const note = notes.find((candidate) => candidate.id === noteId);
   const change = useChange();
+  const aiTools = useAiTools();
   const [saving, setSaving] = useState(false);
   const [showRefinement, setShowRefinement] = useState(false);
   // Null until the student edits it.
@@ -201,7 +202,7 @@ const NoteEditor = ({
           {saving && (
             <span className="text-xs text-muted-foreground">Saving...</span>
           )}
-          {AI_TOOLS && (
+          {aiTools && (
             <Button variant="outline" size="sm" onClick={() => setShowRefinement(true)}>
               Refine with AI
             </Button>

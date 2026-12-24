@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
-import { addSampleData, createStudent, signInQuietly, type Student } from "./support";
+import { addSampleData, createStudent, guestData, signInQuietly, type Student } from "./support";
 
 // Roadmap Q7: every page, at five screen widths, must not scroll sideways and must have no
 // serious accessibility fault. Accessibility is checked on a phone in the light theme and on a
@@ -72,6 +72,13 @@ for (const route of SIGNED_IN) {
   });
 }
 
+for (const route of ["/dashboard", "/profile", "/quiz"]) {
+  test(`${route} (without an account)`, async ({ page }) => {
+    await page.addInitScript((text) => localStorage.setItem("aceplan-guest", text), guestData());
+    await check(page, route, route);
+  });
+}
+
 // The same check with a tab or a window open, where faults hide from a look at the page alone.
 const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   ["assignments", "/exams", (page) => page.getByRole("tab", { name: "Assignments" }).click()],
@@ -84,6 +91,11 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   ["cropping a picture", "/profile", async (page) => {
     await page.locator("input[type=file][accept='image/*']").first().setInputFiles("public/icon-512.png");
     await page.getByRole("slider", { name: "Zoom" }).waitFor();
+  }],
+  ["moving a guest's work", "/dashboard", async (page) => {
+    await page.evaluate((text) => localStorage.setItem("aceplan-guest", text), guestData());
+    await page.reload();
+    await page.getByRole("button", { name: "Move into my account" }).waitFor();
   }],
   ["deleting the account", "/profile", (page) => page.getByRole("button", { name: "Delete account" }).click()],
 ];

@@ -11,8 +11,8 @@ import { MoveGuestData } from "@/components/MoveGuestData";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { deviceStore } from "@/data/deviceStore";
-import { GUEST } from "@/data/guest";
+import { deviceStore, guestCount } from "@/data/deviceStore";
+import { GUEST, forgetGuest, parkGuest } from "@/data/guest";
 import { StoreProvider } from "@/data/StoreProvider";
 import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
@@ -63,6 +63,13 @@ const AppShell = () => {
   const account = useOutletContext<string>();
   const store = useMemo(() => (account === GUEST ? deviceStore() : supabaseStore(supabase, account)), [account]);
   const guest = account === GUEST;
+  // Once an account is open here, a guest's work waits until somebody asks for it. An empty one just goes.
+  useEffect(() => {
+    if (guest) return;
+    const count = guestCount();
+    if (count === 0) forgetGuest();
+    else if (count !== null) parkGuest();
+  }, [guest]);
   const destinations = guest ? DESTINATIONS : [...DESTINATIONS, ...AI_DESTINATIONS];
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -126,10 +133,11 @@ const AppShell = () => {
       </aside>
 
       <main ref={main} id="main" tabIndex={-1} className="focus:outline-none">
+        {/* Outside the part that starts afresh on every page, so that "Not now" holds and a move is not begun twice. */}
+        {!guest && <MoveGuestData key={account} />}
         {/* The key clears a shown error when the student moves to another page. */}
         <ErrorBoundary key={pathname}>
           <BadgeAnnouncer />
-          {!guest && <MoveGuestData />}
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>

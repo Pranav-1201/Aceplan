@@ -4,6 +4,9 @@ import { GUEST, forgetGuest, startGuest } from "./guest";
 import { memoryStore } from "./memoryStore";
 import type { Store } from "./store";
 
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+import { exportAccount } from "@/lib/account";
+
 // Roadmap ST5: nothing a guest enters may get lost, neither in a reload nor on the way into an account.
 
 beforeEach(() => {
@@ -48,6 +51,35 @@ describe("deviceStore", () => {
     expect(await deviceStore().list("study_sessions")).toHaveLength(1);
   });
 
+  it("refuses the doubles that the database refuses, and keeps what was there", async () => {
+    const { subject, topic, exam } = await fillGuest();
+    const store = deviceStore();
+    const twice = { code: "23505" };
+    await expect(store.insert("terms", [{ name: "Semester 3", position: 2 }])).rejects.toMatchObject(twice);
+    await expect(store.insert("exam_subjects", [{ exam_id: exam.id, subject_id: subject.id }])).rejects.toMatchObject(twice);
+    await expect(store.insert("exam_topics", [{ exam_id: exam.id, topic_id: topic.id }])).rejects.toMatchObject(twice);
+    const folder = { subject_id: subject.id, name: "Slides", color: "#3B82F6" };
+    await expect(store.insert("folders", [folder, folder])).rejects.toMatchObject(twice);
+    const [other] = await store.insert("terms", [{ name: "Semester 4", position: 2 }]);
+    await expect(store.update("terms", other.id, { name: "Semester 3" })).rejects.toMatchObject(twice);
+    expect((await store.list("terms")).map(({ name }) => name)).toEqual(["Semester 3", "Semester 4"]);
+    expect(await store.list("folders")).toEqual([]);
+  });
+
+  it("refuses more than 24 hours for one day", async () => {
+    const store = deviceStore();
+    await store.insert("study_sessions", [{ date: "2027-01-02", duration: 80_000 }, { date: "2027-01-03", duration: 80_000 }]);
+    await expect(store.insert("study_sessions", [{ date: "2027-01-02", duration: 7000 }])).rejects.toThrow("24 hours");
+    expect(await store.list("study_sessions")).toHaveLength(2);
+  });
+
+  it("can be downloaded", async () => {
+    await fillGuest();
+    const file = JSON.parse(await exportAccount(deviceStore()));
+    expect(file.subjects).toHaveLength(1);
+    expect(file.profiles[0].full_name).toBe("Ada");
+  });
+
   it("deletes what hangs on a subject", async () => {
     const { subject } = await fillGuest();
     await deviceStore().remove("subjects", [subject.id]);
@@ -84,6 +116,31 @@ describe("moveToAccount", () => {
     expect(account.rows("subjects")[0].term_id).toBe("old-term");
     expect(account.rows("profiles")[0]).toMatchObject({ full_name: "Grace", study_minutes: Array(7).fill(120) });
     expect(account.rows("study_sessions").map(({ status }) => status).sort()).toEqual(["completed", "completed", "running"]);
+  });
+
+  it("ends a running timer with all its time when the account has one open", async () => {
+    const account = memoryStore({
+      profiles: [{ id: "account-1" }],
+      study_sessions: [{ id: "open", date: "2027-01-03", duration: 0, status: "paused" }],
+    }, "account-1");
+    await deviceStore().insert("study_sessions", [
+      { date: "2027-01-03", duration: 60, status: "running", resumed_at: new Date(Date.now() - 600_000).toISOString() },
+    ]);
+    await moveToAccount(account);
+    const moved = account.rows("study_sessions").find(({ id }) => id !== "open")!;
+    expect(moved).toMatchObject({ status: "completed", resumed_at: null });
+    expect(moved.duration).toBeGreaterThanOrEqual(660);
+    expect(moved.duration).toBeLessThan(670);
+  });
+
+  it("stays within the 24 hours of a day together with the account's own time", async () => {
+    const account = memoryStore({
+      profiles: [{ id: "account-1" }],
+      study_sessions: [{ id: "own", date: "2027-01-03", duration: 50_000 }],
+    }, "account-1");
+    await deviceStore().insert("study_sessions", [{ date: "2027-01-03", duration: 30_000 }, { date: "2027-01-03", duration: 20_000 }, { date: "2027-01-04", duration: 20_000 }]);
+    await moveToAccount(account);
+    expect(account.rows("study_sessions").map(({ duration }) => duration)).toEqual([50_000, 30_000, 6_400, 20_000]);
   });
 
   // The connection fails once at each step in turn; the second attempt must complete it without doubles.

@@ -23,6 +23,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { parkGuest, startGuest } from "@/data/guest";
 
 function renderApp(address = "/secret") {
   return render(
@@ -78,6 +79,28 @@ describe("ProtectedRoute", () => {
     unmount();
     renderApp();
     expect(await screen.findByText("secret page")).toBeInTheDocument();
+  });
+
+  // Otherwise a student whose session ended would see somebody's guest planner in place of their own.
+  it("does not fall back to a guest's work once an account was open here, until it is asked for", async () => {
+    startGuest();
+    parkGuest();
+    h.getSession.mockResolvedValue({ data: { session: null } });
+    const { unmount } = renderApp();
+    expect(await screen.findByText("sign in page")).toBeInTheDocument();
+    unmount();
+    renderApp("/secret?guest");
+    expect(await screen.findByText("secret page")).toBeInTheDocument();
+  });
+
+  it("does not turn into a guest when the session ends while the page is open", async () => {
+    startGuest();
+    parkGuest();
+    h.getSession.mockResolvedValue({ data: { session: { user: { id: "student" } } } });
+    renderApp();
+    await screen.findByText("secret page");
+    act(() => h.emit?.("SIGNED_OUT", null));
+    expect(await screen.findByText("sign in page")).toBeInTheDocument();
   });
 
   it("sends the visitor to the sign-in page when the browser cannot keep anything", async () => {

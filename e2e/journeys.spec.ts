@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, addSampleData, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
+import { PASSWORD, addSampleData, createStudent, guestData, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
 
 // Roadmap Q6: what a student actually does, on a phone and on a desktop, against a real Supabase.
 // Each result is checked again after a reload, which proves it was saved and not only shown.
@@ -382,4 +382,51 @@ test("start without an account, come back, and move the work into an account", a
   await page.reload();
   await expect(start).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("aceplan-guest"))).toBeNull();
+});
+
+// The account's own rules (unique names, one open timer, access rules, triggers) meet every kind of row.
+test("move a guest's work into an account that is already in use", async ({ page }) => {
+  const student = await createStudent();
+  const { client, id } = student;
+  const count = async (table: string) => (await client.from(table).select("id")).data!.length;
+  await addSampleData(student); // Has a "Semester 3" too.
+  await client.from("profiles").update({ setup_done_at: new Date().toISOString(), full_name: "Own Name" }).eq("id", id);
+  const open = await client.from("study_sessions").insert({
+    user_id: id, date: new Date().toISOString().slice(0, 10), duration: 0, status: "running", resumed_at: new Date().toISOString(),
+  });
+  expect(open.error).toBeNull();
+  const guest = JSON.parse(guestData()).tables as Record<string, object[]>;
+  const tables = Object.keys(guest).filter((table) => table !== "profiles");
+  const before = Object.fromEntries(await Promise.all(tables.map(async (table) => [table, await count(table)] as const)));
+
+  await page.goto("/");
+  await page.evaluate((text) => localStorage.setItem("aceplan-guest", text), JSON.stringify({ tables: guest }));
+  await signInByForm(page, student.email, PASSWORD);
+  const move = page.getByRole("button", { name: "Move into my account" });
+  await expect(move).toBeVisible();
+
+  // "Not now" holds on the next page, and signing out does not open the guest's planner.
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("link", { name: "Timetable" }).first().click();
+  await expect(page.getByRole("heading", { name: "Timetable" })).toBeVisible();
+  await expect(move).toHaveCount(0);
+  await signOut(page);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/auth$/);
+
+  await signInByForm(page, student.email, PASSWORD);
+  await move.click();
+  await expect(page.getByText("Your work is in your account now")).toBeVisible();
+
+  const after = Object.fromEntries(await Promise.all(tables.map(async (table) => [table, await count(table)] as const)));
+  // The term was there under the same name; everything else is new.
+  expect(after).toEqual(Object.fromEntries(tables.map((table) => [table, before[table] + (table === "terms" ? 0 : guest[table].length)])));
+  const optics = await client.from("subjects").select("terms(name, position)").eq("name", "Optics").single();
+  expect(optics.data).toEqual({ terms: { name: "Semester 3", position: 3 } });
+  const running = await client.from("study_sessions").select("id").eq("status", "running");
+  expect(running.data).toHaveLength(1);
+  const ended = await client.from("study_sessions").select("status, duration").not("assignment_id", "is", null).single();
+  expect(ended.data!.status).toBe("completed");
+  expect(ended.data!.duration).toBeGreaterThanOrEqual(660);
+  expect((await client.from("profiles").select("full_name").single()).data).toEqual({ full_name: "Own Name" });
 });

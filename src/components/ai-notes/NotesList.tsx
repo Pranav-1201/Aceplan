@@ -10,9 +10,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Trash2, Clock, Loader2, FileText } from "lucide-react";
 import { format } from "date-fns";
-import { AI_TOOLS } from "@/lib/site";
+import { useAiTools } from "@/hooks/useAiTools";
 
 const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
+  const aiTools = useAiTools();
   const { rows: [saved], loading } = useRows("ai_notes");
   const remove = useDelete();
   const notes = [...saved].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
@@ -30,7 +31,7 @@ const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
       <div className="text-center py-12 space-y-2">
         <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
         <p className="text-muted-foreground">No AI-generated notes yet.</p>
-        {AI_TOOLS && (
+        {aiTools && (
           <p className="text-sm text-muted-foreground">
             Switch to the &quot;Generate New&quot; tab to create your first notes!
           </p>

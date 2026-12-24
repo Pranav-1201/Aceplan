@@ -104,6 +104,11 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
     await page.reload();
     await page.getByRole("button", { name: "Move into my account" }).waitFor();
   }],
+  ["searching", "/exams", async (page) => {
+    await page.keyboard.press("Control+k");
+    await page.getByRole("searchbox", { name: "Search your planner" }).fill("eigen");
+    await page.getByRole("link", { name: /Eigenvalues and eigenvectors/ }).waitFor();
+  }],
   ["deleting the account", "/profile", (page) => page.getByRole("button", { name: "Delete account" }).click()],
 ];
 

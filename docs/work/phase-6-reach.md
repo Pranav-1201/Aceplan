@@ -12,7 +12,8 @@ working without a connection. Decision: D35.
 ## Plan
 1. ST5: use the app without an account, and move the work into one later. Done in code.
 2. ST7: calendar file out and in. Done in code (D36). The private feed waits for the owner's decision.
-3. F22: search over subjects, topics, exams and materials.
+3. F22: search over subjects, topics, exams and materials. Done in code: Ctrl+K, or Search in the side panel
+   and under "More". It runs in the browser over the student's own lists.
 4. ST9: the app opens and the timer works without a connection.
 5. ST8: reminders. F24: one place that formats dates and times.
 6. ST22: import of a timetable from Excel or PDF. Needs a new dependency: the owner decides.
@@ -28,6 +29,10 @@ working without a connection. Decision: D35.
   move, and double names could never be moved. All fixed; a browser test now moves a row of every kind.
 - Bug found on the way, also with an account: a timer left running for more than 24 hours could not be paused or
   stopped, because the database refuses its length. It is now cut to what its day has left.
+- The automated review of the calendar commit found a pattern that a prepared file could keep busy for ever.
+  Lines are now split in one pass, with a test.
+- The guest page check found a fault that accounts have too: while a timer ran, the button in today's plan was
+  announced with other words than it shows. Fixed. No page check had looked at a running timer before.
 
 ## Verification
 - Calendar file: 9 tests, among them writing and reading back. A file for New York was also read with Python's
@@ -44,6 +49,8 @@ working without a connection. Decision: D35.
 `src/components/AccountCard.tsx`, `src/components/PersonalCard.tsx`, `src/hooks/useAiTools.ts`,
 `src/lib/privateFiles.ts`, `src/pages/{Auth,Index,Profile,Timetable}.tsx`, `src/pages/public/Privacy.tsx`,
 `e2e/journeys.spec.ts`
+
+F22: `src/lib/search.ts`, `src/components/SearchDialog.tsx`, `src/components/AppShell.tsx`
 
 ST7: `src/lib/calendarFile.ts`, `src/lib/addClasses.ts`, `src/components/CalendarDialogs.tsx`,
 `src/components/UploadTimetableDialog.tsx`, `src/pages/Timetable.tsx`, `e2e/pages.spec.ts`

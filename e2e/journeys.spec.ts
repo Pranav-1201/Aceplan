@@ -430,3 +430,20 @@ test("move a guest's work into an account that is already in use", async ({ page
   expect(ended.data!.duration).toBeGreaterThanOrEqual(660);
   expect((await client.from("profiles").select("full_name").single()).data).toEqual({ full_name: "Own Name" });
 });
+
+test("find a topic and go to its subject", async ({ page }) => {
+  const student = await createStudent();
+  const subject = await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/exams");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const open = page.getByRole("button", { name: "Search" });
+  await expect(more.or(open).first()).toBeVisible();
+  if (await more.isVisible()) await more.click();
+  await open.click();
+  await page.getByRole("searchbox", { name: "Search your planner" }).fill("gauss");
+  await expect(page.getByText("Topic in Linear Algebra and Numerical Methods")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/subject/${subject}$`));
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});

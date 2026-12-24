@@ -6,8 +6,8 @@ Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
 ## Latest on 2026-12-24: Phase 6 (reach), in progress
 Branch `phase-6/reach`, draft pull request into `phase-5/launch`. Trace: `docs/work/phase-6-reach.md`; decisions D35 and D36.
 - Done in code: using the app without an account, and moving that work into an account later; calendar
-  files, saved and opened from the Timetable menu.
-- Next: search (F22), offline (ST9), reminders (ST8), one formatter (F24). Importing a
+  files, saved and opened from the Timetable menu; search (Ctrl+K).
+- Next: offline (ST9), reminders (ST8), one formatter (F24). Importing a
   timetable from Excel (ST22) needs a new dependency, so ask the owner first.
 - Watch out for: a new table has to be placed in `MOVES` in `src/data/deviceStore.ts`, after the tables it
   points to. A new empty column needs its default in `src/data/memoryStore.ts`. Both are type errors when

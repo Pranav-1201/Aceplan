@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import {
-  BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogIn, LogOut, Menu, User,
+  BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogIn, LogOut, Menu, Search, User,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,6 +18,9 @@ import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
 import { AI_TOOLS } from "@/lib/site";
 import { cn } from "@/lib/utils";
+
+// Loaded when it is first opened.
+const SearchDialog = lazy(() => import("@/components/SearchDialog"));
 
 type Destination = { to: string; label: string; icon: LucideIcon };
 
@@ -73,6 +76,7 @@ const AppShell = () => {
   const destinations = guest ? DESTINATIONS : [...DESTINATIONS, ...AI_DESTINATIONS];
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const main = useRef<HTMLElement>(null);
   const shownPath = useRef(pathname);
 
@@ -84,6 +88,17 @@ const AppShell = () => {
     window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
   }, [pathname]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.defaultPrevented) return;
+      event.preventDefault();
+      // Not on top of another window, where something half written would be left behind.
+      if (!document.querySelector('[role="dialog"], [role="alertdialog"]')) setSearching(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const signOut = async () => {
     const { error } = await supabase.auth.signOut();
@@ -126,6 +141,10 @@ const AppShell = () => {
         <Link to="/dashboard" className="mb-6 rounded-md px-3 font-display text-2xl font-bold text-sidebar-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring">
           AcePlan
         </Link>
+        <button type="button" onClick={() => setSearching(true)} aria-keyshortcuts="Control+K Meta+K" className={cn(row, quiet, "mb-1")}>
+          <Search aria-hidden="true" className="h-5 w-5 shrink-0" />
+          Search
+        </button>
         <nav aria-label="Main" className="space-y-1">
           {destinations.map((item) => <RowLink key={item.to} {...item} />)}
         </nav>
@@ -162,12 +181,17 @@ const AppShell = () => {
               <SheetDescription className="sr-only">Other pages, your profile, the theme and signing out</SheetDescription>
             </SheetHeader>
             <div className="space-y-1">
+              <button type="button" onClick={() => { setMoreOpen(false); setSearching(true); }} className={cn(row, quiet)}>
+                <Search aria-hidden="true" className="h-5 w-5 shrink-0" />
+                Search
+              </button>
               {destinations.slice(PHONE_TABS).map((item) => <RowLink key={item.to} {...item} onClick={() => setMoreOpen(false)} />)}
               {accountRows(() => setMoreOpen(false))}
             </div>
           </SheetContent>
         </Sheet>
       </nav>
+      {searching && <Suspense fallback={null}><SearchDialog onClose={() => setSearching(false)} /></Suspense>}
     </div>
     </StoreProvider>
   );

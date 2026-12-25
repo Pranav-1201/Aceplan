@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
+import { samplePdf } from "../src/test/samplePdf";
 import { PASSWORD, addSampleData, createStudent, guestData, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
 
 // Roadmap Q6: what a student actually does, on a phone and on a desktop, against a real Supabase.
@@ -611,4 +612,49 @@ test("tag a material, filter by the tag, and view its file in the app", async ({
   await expect(page.getByText("Lecture notes, week 1")).toHaveCount(0);
   await page.getByRole("button", { name: "View", exact: true }).click();
   await expect(page.getByText("E equals m c squared")).toBeVisible();
+});
+
+// The browser reads the PDF, the real functions check, count and call, and only the model is played.
+test("make notes, a quiz and flashcards with the AI", async ({ page }) => {
+  const student = await createStudent();
+  const subjectId = await addSampleData(student);
+  await signInQuietly(page, student);
+  const book = { name: "Book.pdf", mimeType: "application/pdf", buffer: Buffer.from(samplePdf(["Vectors have a direction", "Matrices have rows"])) };
+
+  await page.goto("/ai-notes");
+  await page.getByRole("tab", { name: "Generate New" }).click();
+  await page.getByLabel("Files").setInputFiles(book);
+  await page.getByLabel("First page of Book.pdf").fill("2");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Generate Notes" }).click();
+  await expect(page.getByText("Notes generated and saved")).toBeVisible();
+  await expect(page.locator(".ProseMirror")).toContainText("Matrices have rows");
+  await expect(page.locator(".ProseMirror")).not.toContainText("Vectors have a direction");
+
+  await page.goto("/quiz");
+  await page.getByLabel("Text", { exact: true }).fill("Vectors have a direction");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Generate Quiz" }).click();
+  const first = page.getByRole("radio", { name: "A. This" });
+  await first.nth(0).click();
+  await first.nth(1).click();
+  await page.getByLabel("Answer to question 3").fill("An arrow with a direction");
+  await page.getByRole("button", { name: "Submit Quiz" }).click();
+  await expect(page.getByText("4/4")).toBeVisible();
+  await expect(page.getByText("Well explained.")).toBeVisible();
+
+  await page.goto(`/subject/${subjectId}`);
+  await page.getByRole("button", { name: "Draft with AI" }).click();
+  await page.getByLabel("Files").setInputFiles(book);
+  await page.getByLabel("Last page of Book.pdf").fill("1");
+  await page.getByRole("button", { name: "Draft cards" }).click();
+  await expect(page.getByLabel("Answer 1")).toHaveValue("Vectors have a direction");
+  await page.getByRole("checkbox", { name: "Keep card 2" }).uncheck();
+  await page.getByRole("button", { name: "Add 1 card" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+
+  const { data } = await student.client.from("flashcards").select("back").eq("front", "What was in the file?").throwOnError();
+  expect(data).toEqual([{ back: "Vectors have a direction" }]);
+  // Four calls reached the AI, and the student cannot read or change the count.
+  expect((await student.client.from("ai_usage").select("*")).error?.message).toContain("permission denied");
 });

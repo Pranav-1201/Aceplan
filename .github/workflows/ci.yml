@@ -110,6 +110,11 @@ jobs:
           version: 3.8.0
       - run: npm ci
       - run: npx tsc -p e2e/tsconfig.json
+      # The AI functions get a provider that e2e/ai-provider.mjs plays, through the same settings as a real one.
+      - name: Settings of the functions
+        run: |
+          printf '%s\n' AI_TOOLS=on AI_BASE_URL=http://host.docker.internal:9998/v1 AI_API_KEY=test \
+            AI_TEXT_MODEL=test AI_VISION_MODEL=test ALLOWED_ORIGINS=http://localhost:8080 > supabase/functions/.env
       # The browser download and the Supabase start do not depend on each other.
       - name: Start Supabase and install the browser
         run: |

@@ -27,7 +27,7 @@ export default defineConfig({
     // Sets its own screen sizes.
     { name: "pages", testMatch: /pages/, use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: {
+  webServer: [{ command: "node e2e/ai-provider.mjs", url: "http://localhost:9998", reuseExistingServer: false }, {
     // The host's own local server, so that _headers, _redirects and 404.html are tested as they will be
     // served. It is not installed with the project: only this job needs it.
     command: "npx --yes wrangler@4.177.0 pages dev dist --port 8080",
@@ -35,5 +35,5 @@ export default defineConfig({
     url: "http://localhost:8080",
     timeout: 120_000,
     reuseExistingServer: false,
-  },
+  }],
 });

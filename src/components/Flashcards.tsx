@@ -6,12 +6,14 @@ import { FormDialog } from "@/components/FormDialog";
 import { Button } from "@/components/ui/button";
 import { useById, useChange, useDelete, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
+import { useAiTools } from "@/hooks/useAiTools";
 import { useForm } from "@/hooks/useForm";
 import { dueCards } from "@/lib/flashcards";
 import { fullDate } from "@/lib/format";
 import { todayLocal } from "@/lib/localDate";
 
 const CardReview = lazy(() => import("@/components/CardReview"));
+const DraftCards = lazy(() => import("@/components/DraftCards"));
 
 const schema = z.object({
   front: z.string().trim().min(1, "Write a question").max(2000, "Use at most 2000 characters"),
@@ -56,7 +58,8 @@ const CardDialog = ({ subjectId, card, onClose }: { subjectId: string; card?: Ro
 export const Flashcards = ({ subjectId }: { subjectId: string }) => {
   const { rows: [allCards, topics] } = useRows("flashcards", "topics");
   const topicOf = useById(topics);
-  const [dialog, setDialog] = useState<"add" | "review" | Row<"flashcards"> | null>(null);
+  const [dialog, setDialog] = useState<"add" | "review" | "draft" | Row<"flashcards"> | null>(null);
+  const aiTools = useAiTools();
   const cards = allCards.filter((card) => card.subject_id === subjectId);
   const today = todayLocal();
   const due = dueCards(cards, today);
@@ -67,6 +70,7 @@ export const Flashcards = ({ subjectId }: { subjectId: string }) => {
         <div className="flex flex-wrap gap-2">
           {due.length > 0 && <Button onClick={() => setDialog("review")}>Review {due.length}</Button>}
           <Button variant="outline" onClick={() => setDialog("add")}>Add cards</Button>
+          {aiTools && <Button variant="outline" onClick={() => setDialog("draft")}>Draft with AI</Button>}
         </div>
       </div>
       {cards.length === 0 ? (
@@ -90,7 +94,8 @@ export const Flashcards = ({ subjectId }: { subjectId: string }) => {
         </details>
       )}
       {dialog === "review" && <Suspense fallback={null}><CardReview cards={due} onClose={() => setDialog(null)} /></Suspense>}
-      {dialog && dialog !== "review" && <CardDialog subjectId={subjectId} card={dialog === "add" ? undefined : dialog} onClose={() => setDialog(null)} />}
+      {dialog === "draft" && <Suspense fallback={null}><DraftCards subjectId={subjectId} onClose={() => setDialog(null)} /></Suspense>}
+      {dialog && dialog !== "review" && dialog !== "draft" && <CardDialog subjectId={subjectId} card={dialog === "add" ? undefined : dialog} onClose={() => setDialog(null)} />}
     </section>
   );
 };

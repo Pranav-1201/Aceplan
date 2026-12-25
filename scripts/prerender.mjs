@@ -90,8 +90,13 @@ write("_headers", `/*
 // The service worker (roadmap ST9, decision D37). Pages come from the network first, so a new release shows at
 // once; the kept app is used only when the network does not answer. The files have their content in their name
 // and never change. A new release is kept beside the old one until the last tab with the old one is closed.
+// The readers for PDF and Word (src/lib/readFile.ts) are left out: they are 2 MB and only serve the AI tools, which
+// need a connection anyway.
+const READERS = [/^readPdf-/, /^readWord-/, /^pdf\.worker/];
+const assets = readdirSync(join(dist, "assets")).sort();
+for (const reader of READERS) if (!assets.some((name) => reader.test(name))) throw new Error(`No file in the build is called ${reader}`);
 const kept = ["/app", "/theme.js", "/favicon.svg", "/icon-192.png", "/manifest.webmanifest",
-  ...readdirSync(join(dist, "assets")).sort().map((name) => `/assets/${name}`)];
+  ...assets.filter((name) => !READERS.some((reader) => reader.test(name))).map((name) => `/assets/${name}`)];
 const contents = createHash("sha256");
 for (const file of kept) contents.update(file).update(readFileSync(join(dist, file === "/app" ? "app.html" : file)));
 write("sw.js", `const CACHE = "aceplan-${contents.digest("hex").slice(0, 16)}";

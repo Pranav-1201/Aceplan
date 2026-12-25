@@ -39,6 +39,14 @@ describe("serving (S14)", () => {
   });
 });
 
+describe("public key", () => {
+  it("is chosen in one place, so no function depends on the old anon key alone", () => {
+    const readers = sources.filter((file) => read(file).includes("SUPABASE_ANON_KEY"));
+    expect(readers).toEqual(["_shared/auth.ts"]);
+    expect(read("_shared/auth.ts")).toContain('publicApiKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")');
+  });
+});
+
 describe("remote imports (S14)", () => {
   const imports = sources.flatMap((file) =>
     [...read(file).matchAll(/from\s+"(https?:\/\/[^"]+)"/g)].map((match) => ({ file, url: match[1] })),

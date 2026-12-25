@@ -165,16 +165,13 @@ async function checkStudyStreaks(userId: string) {
   }
 }
 
-export async function checkProfileCompleteBadge(userId: string, profile: any) {
-  const requiredFields = [
-    'full_name',
-    'username',
-    'birthday',
-    'profession',
-    'school_name'
-  ];
+const requiredFields = ["full_name", "username", "birthday", "profession", "school_name"] as const;
 
-  const isComplete = requiredFields.every(field => profile[field] && profile[field].toString().trim() !== '');
+export async function checkProfileCompleteBadge(
+  userId: string,
+  profile: Partial<Record<(typeof requiredFields)[number], unknown>>,
+) {
+  const isComplete = requiredFields.every(field => profile[field] && String(profile[field]).trim() !== '');
 
   if (isComplete) {
     await checkAndAwardBadge(userId, 'profile_complete');

@@ -58,3 +58,8 @@ Thumbs.db
 
 # Supabase
 .supabase/
+
+# Browser test output
+playwright-report/
+test-results/
+.playwright-mcp/

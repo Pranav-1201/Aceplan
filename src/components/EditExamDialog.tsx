@@ -14,17 +14,25 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { parseLocalDate } from "@/lib/localDate";
 import { toast } from "sonner";
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
+type ExamSubject = Pick<Tables<"subjects">, "id" | "name" | "color">;
+
+// An exam with its subjects, as the dashboard and the exams page load it.
+export type ExamWithSubjects = Pick<Tables<"exams">, "id" | "title" | "exam_date" | "score"> & {
+  exam_subjects: { id: string; topics: string | null; subjects: ExamSubject | null }[];
+};
+
 interface EditExamDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  subjects: any[];
-  exam: any;
+  subjects: ExamSubject[];
+  exam: ExamWithSubjects | null;
   onSuccess: () => void;
 }
 
@@ -48,7 +56,7 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
       setScore(exam.score?.toString() || "");
       
       // Set selected subjects from exam data
-      const subjects = exam.exam_subjects.map((es: any) => ({
+      const subjects = exam.exam_subjects.map((es) => ({
         id: es.subjects.id,
         name: es.subjects.name,
         topics: es.topics || "",
@@ -57,7 +65,7 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
     }
   }, [exam, open]);
 
-  const handleSubjectToggle = (subject: any, checked: boolean) => {
+  const handleSubjectToggle = (subject: ExamSubject, checked: boolean) => {
     if (checked) {
       setSelectedSubjects([...selectedSubjects, { id: subject.id, name: subject.name, topics: "" }]);
     } else {
@@ -98,7 +106,7 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
       toast.success("Exam deleted successfully!");
       onOpenChange(false);
       onSuccess();
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to delete exam");
     } finally {
       setLoading(false);
@@ -162,7 +170,7 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
       toast.success("Exam updated successfully!");
       onOpenChange(false);
       onSuccess();
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to update exam");
     } finally {
       setLoading(false);

@@ -171,7 +171,7 @@ forms, a clear message for Supabase's weak-password replies (`src/lib/auth.ts`, 
 Verified: 9 tests failed before the change; after it the 43 tests in the three affected files passed
 on the owner's machine. The full checks ran in CI on `f0e74fb`: 215 passed in 18 files, typecheck,
 build and database jobs pass, lint 103 problems, unchanged.
-Not done: planted bugs, because the machine was short of memory; run them next time.
+Planted bugs: 10 of 10 run and caught (the last six on 2026-12-23, once memory allowed).
 Not verified: the forms in a browser, and Supabase's real wording for a weak password.
 
 ## Open items

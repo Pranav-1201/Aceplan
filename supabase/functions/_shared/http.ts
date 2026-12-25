@@ -15,6 +15,20 @@ export function bearerToken(header: string | null | undefined): string | null {
   return token === "" ? null : token;
 }
 
+// The project's public key. Supabase gives functions the new keys as a JSON object of names, such as
+// {"default":"sb_publishable_..."}, and supports the older plain anon key only until the end of
+// 2026. The new one wins; the old one covers a project that has no new keys yet. Returns null when
+// there is neither, so the caller can say so instead of failing on an empty key.
+export function publicApiKey(newKeys: string | undefined, legacyKey: string | undefined): string | null {
+  try {
+    const key = JSON.parse(newKeys ?? "null")?.default;
+    if (typeof key === "string" && key !== "") return key;
+  } catch {
+    // Not JSON: fall back to the old key.
+  }
+  return legacyKey || null;
+}
+
 // Parses the comma-separated ALLOWED_ORIGINS secret into a clean list.
 export function parseAllowedOrigins(raw: string | null | undefined): string[] {
   return (raw ?? "")

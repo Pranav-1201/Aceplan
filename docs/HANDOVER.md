@@ -3,6 +3,22 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
 
+## Later on 2026-12-23: Phase 2 (checks that run themselves)
+Branch `phase-2/self-checks`, pull request 3 into the Phase 1 branch. Trace:
+`docs/work/phase-2-self-checks.md`; decisions D22 and D23.
+- Built: table access for new Supabase projects, isolation test, browser journeys, page layout and
+  accessibility, contrast, bundle budget, update schedule. CI: all jobs pass except `lint`, down from
+  90 errors to 28.
+- Phase 3 mock-ups, round 2 (F26), are drawn and wait for the owner: typefaces, light theme and the
+  exam calendar chart. They are in the project folder outside this repository, in
+  `Mockups-Round-2-2026-12-23`, with the source and the checked subject colours. Do not start F11 or
+  F15 before the answers.
+- Next: Phase 0 (live project) as soon as the owner sends the project ref, or Phase 3 once the
+  mock-ups are approved.
+- Watch out for: a new table needs a grant and a row in `supabase/ci/94_isolation_test.sql`, or CI
+  fails. Fixing a known fault also fails CI until it is taken off its list; that is intended.
+- Pull requests stack: 1 into `main`, 2 into 1, 3 into 2. Merge in that order.
+
 ## Session of 2026-12-23: B7 (private file storage) and B18 (password rule)
 - Pushed the five commits that were waiting (B15, B13, B17, B22, B23). CI on pull request 2: `checks`,
   `audit` and `db` pass, so the B15 migration has now run on real Postgres 15; `lint` red as known.
@@ -11,7 +27,7 @@ Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
   `replay.sh` passes on Postgres 15 in Docker. Not tried live.
 - B18 is done in code: 10 characters for new passwords, any existing one can sign in (D21). CI on
   pull request 2: 215 passed in 18 files; `checks`, `audit` and `db` pass, `lint` red as known. Its
-  planted-bug run was skipped for lack of memory. Owner step in Phase 0: set the same minimum in the
+  planted-bug run is done: 10 of 10 caught. Owner step in Phase 0: set the same minimum in the
   Supabase project (`docs/SUPABASE_SETUP.md`, section 3).
 - That completes Phase 1 in code. Next: Phase 2 (end-to-end, layout, accessibility and isolation checks). Phase 0 (the live project) is
   still the biggest blocker and needs the owner.

@@ -181,7 +181,7 @@ const Profile = () => {
           pg_course: profileRes.data.pg_course || "",
         });
       }
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to load profile");
     } finally {
       setLoading(false);
@@ -201,7 +201,7 @@ const Profile = () => {
       if (data) {
         setCertificates(data);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to load certificates:", error);
     }
   };
@@ -268,7 +268,7 @@ const Profile = () => {
       }
 
       toast.success("Profile updated successfully");
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to update profile");
     } finally {
       setSaving(false);
@@ -314,7 +314,7 @@ const Profile = () => {
       setProfile({ ...profile, avatar_url: publicUrl });
       setShowAvatarEditor(false);
       toast.success("Profile picture updated!");
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to upload profile picture");
     } finally {
       setUploading(false);
@@ -351,7 +351,7 @@ const Profile = () => {
 
       setProfile({ ...profile, resume_url: filePath });
       toast.success("Resume uploaded successfully!");
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to upload resume");
     } finally {
       setUploadingResume(false);

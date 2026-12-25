@@ -4,21 +4,22 @@ import { Button } from "@/components/ui/button";
 import { Calendar, Plus, Edit } from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { daysUntil as calendarDaysUntil, parseLocalDate } from "@/lib/localDate";
 import { toast } from "sonner";
 import AddExamDialog from "./AddExamDialog";
-import EditExamDialog from "./EditExamDialog";
+import EditExamDialog, { type ExamWithSubjects } from "./EditExamDialog";
 
 interface UpcomingExamsProps {
-  subjects: any[];
+  subjects: Tables<"subjects">[];
   refreshTrigger?: number;
 }
 
 const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
-  const [exams, setExams] = useState<any[]>([]);
+  const [exams, setExams] = useState<ExamWithSubjects[]>([]);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
-  const [selectedExam, setSelectedExam] = useState<any>(null);
+  const [selectedExam, setSelectedExam] = useState<ExamWithSubjects | null>(null);
 
   useEffect(() => {
     fetchExams();
@@ -48,7 +49,7 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
 
       if (error) throw error;
       setExams(data || []);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to load exams");
     }
   };
@@ -122,7 +123,7 @@ const UpcomingExams = ({ subjects, refreshTrigger }: UpcomingExamsProps) => {
                       </div>
                     </div>
                     <div className="space-y-1">
-                      {exam.exam_subjects.map((examSubject: any) => (
+                      {exam.exam_subjects.map((examSubject) => (
                         <div key={examSubject.id} className="flex items-start gap-2 text-sm">
                           <div
                             className="w-3 h-3 rounded-full mt-0.5"

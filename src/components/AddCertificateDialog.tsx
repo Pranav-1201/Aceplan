@@ -75,7 +75,7 @@ export const AddCertificateDialog = ({
       setFile(null);
       onCertificateAdded();
       onOpenChange(false);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || "Failed to add certificate");
     } finally {
       setLoading(false);

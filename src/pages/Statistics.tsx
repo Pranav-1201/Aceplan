@@ -98,7 +98,7 @@ const Statistics = () => {
 
       setSessions((sessionsRes.data || []) as StudySession[]);
       setSubjects((subjectsRes.data || []) as Subject[]);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to load statistics");
     } finally {
       setLoading(false);
@@ -217,7 +217,7 @@ const Statistics = () => {
   };
 
   const getTotalTime = () => {
-    let data: any[] = [];
+    let data: { minutes?: number; value?: number }[] = [];
     if (selectedView === 'daily') data = getDailyData();
     else if (selectedView === 'weekly') data = getWeeklyData();
     else if (selectedView === 'monthly') data = getMonthlyData();
@@ -253,7 +253,7 @@ const Statistics = () => {
           <p className="text-sm sm:text-base text-muted-foreground">Track your study time with detailed visualizations</p>
         </div>
 
-        <Tabs value={selectedView} onValueChange={(v: any) => setSelectedView(v)} className="space-y-4 md:space-y-6">
+        <Tabs value={selectedView} onValueChange={(v) => setSelectedView(v as typeof selectedView)} className="space-y-4 md:space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <TabsList className="grid w-full sm:w-auto grid-cols-4 h-auto">
               <TabsTrigger value="daily" className="text-xs sm:text-sm py-2">Daily</TabsTrigger>

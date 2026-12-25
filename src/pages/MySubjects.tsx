@@ -92,7 +92,7 @@ const MySubjects = () => {
 
       if (error) throw error;
       setSubjects((data as Subject[]) || []);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to load subjects");
     } finally {
       setLoading(false);
@@ -114,7 +114,7 @@ const MySubjects = () => {
 
       toast.success("Subject deleted successfully");
       fetchSubjects();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to delete subject");
     } finally {
       setDeleting(false);
@@ -133,7 +133,7 @@ const MySubjects = () => {
 
       toast.success(subject.is_active ? "Subject archived" : "Subject restored");
       fetchSubjects();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to update subject");
     }
   };

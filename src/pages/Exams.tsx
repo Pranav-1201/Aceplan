@@ -171,7 +171,7 @@ const Exams = () => {
         };
       });
       setGpaInputs(inputs);
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to load exams");
     } finally {
       setLoading(false);
@@ -209,7 +209,7 @@ const Exams = () => {
       toast.success(`GPA saved for ${semester}`);
       setEditingGPA(null);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to save GPA");
     }
   };
@@ -270,7 +270,7 @@ const Exams = () => {
       
       toast.success(`${semesterName} added successfully`);
       fetchData();
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to add semester");
     }
   };
@@ -336,7 +336,7 @@ const Exams = () => {
       
       setUseManualCGPA(true);
       toast.success("CGPA saved and synced to profile");
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to sync CGPA to profile");
     }
   };

@@ -7,7 +7,9 @@ wording changes over time; if a step does not match what you see, follow Supabas
 ## 1. Create the project and connect the app
 1. Create a project at supabase.com (free plan). Note the project ref (the part before
    `.supabase.co` in the project URL).
-2. In Project Settings, API: copy the project URL and the anon (publishable) key.
+2. In Settings, API Keys: copy the publishable key (`sb_publishable_...`), not the older `anon` key,
+   which Supabase supports only until the end of 2026. The Data API must be on. Automatic access for
+   new tables can stay off: the migrations grant access themselves (D22).
 3. Create `.env` in the repo root (see README) with `VITE_SUPABASE_URL`,
    `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PROJECT_ID`. Never commit `.env`.
 4. Set `project_id` in `supabase/config.toml` to the new ref.
@@ -42,7 +44,8 @@ prepares the project side.
    Add the redirect URI `https://<ref>.supabase.co/auth/v1/callback`. Paste the client ID and
    secret into Authentication, Providers, Google.
 4. Authentication, URL configuration: set the Site URL to the production origin once you have
-   one, and add `http://localhost:8080` to the redirect URLs for local development. Also add the
+   one (`http://localhost:8080` until then). Add `http://localhost:8080/` and
+   `http://localhost:8080/dashboard` (where Google sign-in returns) to the redirect URLs. Also add the
    reset page of each origin (`http://localhost:8080/reset-password` and the production
    `https://<site>/reset-password`). Supabase refuses to send a recovery link to a URL that is
    not on this list, and then the password reset email goes nowhere useful. Try it once for real:
@@ -62,7 +65,7 @@ npx supabase functions deploy
 (add the production address once you have one). Optional: `AI_DAILY_LIMIT` (calls per user per
 day, default 50), `GROQ_TEXT_MODEL` and `GROQ_VISION_MODEL` (check Groq's current model list; the
 vision default is a best guess).
-`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to functions by Supabase. Do not
+`SUPABASE_URL` and the public keys are provided to functions by Supabase. Do not
 put secrets in the repo. Before sharing the app publicly, complete the security phase of the
 project roadmap.
 

@@ -1,5 +1,5 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { IMAGE_RULES } from "../_shared/notesPrompt.ts";
 import {
   GENERIC_ERROR,
   corsHeadersFor,
@@ -20,7 +20,8 @@ const MAX_MATERIAL_CHARS = 60000;
 const MAX_USER_PROMPT_CHARS = 1000;
 const MAX_PREFERENCE_CHARS = 60;
 
-serve(async (req) => {
+// Deno.serve is built in, so no std library import is needed (S14).
+Deno.serve(async (req) => {
   const cors = corsHeadersFor(req.headers.get("Origin"), allowedOrigins);
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 
@@ -79,10 +80,6 @@ serve(async (req) => {
         ? "Generate notes that are between 7000 and 8000 characters in length. Provide thorough coverage of each topic."
         : "Generate notes that are between 10000 and 12000 characters in length. Provide exhaustive, in-depth coverage of every topic with extensive detail.";
 
-    const imageGuidance = detailLevel === "Brief"
-      ? "Do NOT include any images. You may use markdown tables for organizing information."
-      : `Include relevant images throughout the notes using markdown image syntax. Use real, publicly accessible image URLs from sources like Wikimedia Commons or educational resources. Format: ![descriptive alt text](https://upload.wikimedia.org/wikipedia/commons/...) or similar public domain image URLs. Include 3-5 relevant images that illustrate key concepts. Also include markdown tables where applicable.`;
-
     const userInstructions = userPrompt ? `\n\nUSER INSTRUCTIONS (follow these carefully):\n${userPrompt}` : "";
 
     const systemPrompt = `You are an expert academic note generator. Generate structured, comprehensive, easy-to-understand academic notes in Markdown format.
@@ -98,8 +95,7 @@ Requirements:
 - ${includeDiagrams ? "Include diagram placeholders like [DIAGRAM: description of diagram]" : "Do not include diagram placeholders"}
 - ${includeExamples ? "Include practical examples for clarity" : "Keep examples minimal"}
 
-Image requirements:
-${imageGuidance}
+${IMAGE_RULES}
 
 FORMAT RULES (CRITICAL - follow these exactly):
 - Use ## for main headings and ### for subheadings — these MUST render as bold, large headings in Markdown
@@ -131,12 +127,7 @@ CRITICAL - Math and Symbol Formatting:
 - For fractions, write them inline like "a/b" or use descriptive text
 - Variables should be written in plain italic using *x*, *y*, *z* markdown syntax
 
-CRITICAL - Image Verification:
-- When including images, ONLY use URLs that you are highly confident are real and accessible
-- Prefer well-known Wikimedia Commons URLs with full paths
-- NEVER fabricate or guess image URLs — if unsure about an image URL, omit the image entirely
-- Every image MUST have descriptive alt text
-- Test that the URL pattern matches known Wikimedia/public domain patterns${userInstructions}`;
+${userInstructions}`;
 
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
@@ -148,7 +139,7 @@ CRITICAL - Image Verification:
         model,
         messages: [
           { role: "system", content: systemPrompt },
-          { role: "user", content: `Generate comprehensive academic notes from the following material. IMPORTANT: Make sure all ## and ### headings are bold using **double asterisks**, add proper spacing (blank lines) between all sections, and only include image URLs you are certain are real and accessible.\n\n${materialContent}` },
+          { role: "user", content: `Generate comprehensive academic notes from the following material. IMPORTANT: Make sure all ## and ### headings are bold using **double asterisks**, add proper spacing (blank lines) between all sections.\n\n${materialContent}` },
         ],
         stream: true,
       }),

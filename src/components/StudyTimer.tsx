@@ -1,222 +1,180 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Timer, Play, Pause, RotateCcw } from "lucide-react";
+import { Timer, Play, Pause, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { todayLocal } from "@/lib/localDate";
 import { toast } from "sonner";
 import { checkStudySessionBadges } from "@/lib/badgeUtils";
+import {
+  elapsedSeconds,
+  pauseUpdate,
+  resumeUpdate,
+  startInsert,
+  stopUpdate,
+  type SessionStatus,
+  type TimerRow,
+} from "@/lib/studyTimer";
 
 interface StudyTimerProps {
-  subjects: any[];
+  subjects: { id: string; name: string }[];
 }
 
+// The open (running or paused) `study_sessions` row. The database allows at most one per user
+// (unique index, migration 20261118000000), so this is the whole timer state: a reload, a second
+// tab or a crash all find the same row. The arithmetic lives in src/lib/studyTimer.ts.
+interface OpenSession extends TimerRow {
+  id: string;
+  subject_id: string | null;
+}
+
+// Postgres error code for a unique-index violation.
+const UNIQUE_VIOLATION = "23505";
+
+const formatTime = (totalSeconds: number) => {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+  return [hours, minutes, secs].map((n) => n.toString().padStart(2, "0")).join(":");
+};
 
 const StudyTimer = ({ subjects }: StudyTimerProps) => {
-  const [seconds, setSeconds] = useState(0);
-  const [isActive, setIsActive] = useState(false);
+  const [session, setSession] = useState<OpenSession | null>(null);
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("");
-  const [lastAutoSave, setLastAutoSave] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const [busy, setBusy] = useState(false);
 
-  // Load persisted timer state on mount
-  useEffect(() => {
-    const savedTimer = localStorage.getItem("activeTimer");
-    if (savedTimer) {
-      try {
-        const { startTime, subjectId, lastSave } = JSON.parse(savedTimer);
-        const elapsed = Math.floor((Date.now() - startTime) / 1000);
-        setSeconds(elapsed);
-        setSelectedSubjectId(subjectId);
-        setIsActive(true);
-        setLastAutoSave(lastSave || 0);
-      } catch (error) {
-        console.error("Failed to restore timer:", error);
-        localStorage.removeItem("activeTimer");
-      }
+  // Load the user's open session, if any. Used on mount and after a duplicate-start conflict.
+  const loadOpenSession = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("study_sessions")
+      .select("id, subject_id, status, duration, resumed_at")
+      .in("status", ["running", "paused"])
+      .maybeSingle();
+    if (error) {
+      console.error("Failed to load the open study session:", error);
+      return;
+    }
+    if (data) {
+      setSession({ ...data, status: data.status as SessionStatus });
+      setSelectedSubjectId(data.subject_id ?? "");
+    } else {
+      setSession(null);
     }
   }, []);
 
-  // Auto-save progress every 5 minutes (localStorage + DB backup)
-  const autoSaveProgress = async (currentSeconds: number, subjectId: string) => {
-    if (currentSeconds < 60) return; // Don't save sessions less than 1 minute
-    
+  useEffect(() => {
+    // The previous timer kept its state here. Nothing reads it now, so remove stale copies.
+    localStorage.removeItem("activeTimer");
+    loadOpenSession();
+  }, [loadOpenSession]);
+
+  // Redraw once a second while running. The seconds shown are computed from the row and the
+  // clock, never counted up, so a throttled background tab cannot drift.
+  const isRunning = session?.status === "running";
+  useEffect(() => {
+    if (!isRunning) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [isRunning]);
+
+  const seconds = session ? elapsedSeconds(session, now) : 0;
+  const subjectName = (id: string | null) => subjects.find((s) => s.id === id)?.name || "subject";
+
+  // Runs a database action with the buttons disabled, so a double click cannot send it twice.
+  const guarded = async (action: () => Promise<void>, failure: string) => {
+    if (busy) return;
+    setBusy(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const selectedSubject = subjects.find(s => s.id === subjectId);
-      const savedTimer = localStorage.getItem("activeTimer");
-      
-      if (savedTimer) {
-        const timerData = JSON.parse(savedTimer);
-        const sessionId = timerData.sessionId;
-
-        if (sessionId) {
-          // Update existing backup session
-          await supabase.from("study_sessions").update({
-            duration: currentSeconds,
-            notes: `[IN PROGRESS] ${selectedSubject?.name || 'subject'} - Auto-backup`,
-          }).eq("id", sessionId);
-        } else {
-          // Create initial backup session
-          const { data, error } = await supabase.from("study_sessions").insert({
-            user_id: user.id,
-            subject_id: subjectId,
-            duration: currentSeconds,
-            date: new Date().toISOString().split('T')[0],
-            notes: `[IN PROGRESS] ${selectedSubject?.name || 'subject'} - Auto-backup`,
-          }).select().single();
-
-          if (!error && data) {
-            timerData.sessionId = data.id;
-            localStorage.setItem("activeTimer", JSON.stringify(timerData));
-          }
-        }
-
-        timerData.lastSave = Date.now();
-        localStorage.setItem("activeTimer", JSON.stringify(timerData));
-        setLastAutoSave(Date.now());
-      }
-      
-      toast.success("Progress backed up to database", { duration: 2000 });
+      await action();
     } catch (error) {
-      console.error("Auto-save failed:", error);
+      console.error(failure, error);
+      toast.error(failure);
+    } finally {
+      setBusy(false);
     }
   };
 
-  // Timer tick - recalculate from startTime instead of incrementing
-  useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    let autoSaveInterval: NodeJS.Timeout | null = null;
-
-    if (isActive) {
-      // Main timer interval - update every second
-      interval = setInterval(() => {
-        const savedTimer = localStorage.getItem("activeTimer");
-        if (savedTimer) {
-          try {
-            const { startTime } = JSON.parse(savedTimer);
-            const elapsed = Math.floor((Date.now() - startTime) / 1000);
-            setSeconds(elapsed);
-          } catch (error) {
-            console.error("Timer calculation error:", error);
-            setIsActive(false);
-            localStorage.removeItem("activeTimer");
-          }
+  const handleStart = () =>
+    guarded(async () => {
+      if (!selectedSubjectId) return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+      const instant = Date.now();
+      const { data, error } = await supabase
+        .from("study_sessions")
+        .insert(startInsert(user.id, selectedSubjectId, instant, todayLocal()))
+        .select("id, subject_id, status, duration, resumed_at")
+        .single();
+      if (error) {
+        if (error.code === UNIQUE_VIOLATION) {
+          // Another tab already started a session: show that one instead of making a second.
+          toast.info("A study session is already open; showing it");
+          await loadOpenSession();
+          return;
         }
-      }, 1000);
+        throw error;
+      }
+      setNow(instant);
+      setSession({ ...data, status: data.status as SessionStatus });
+    }, "Failed to start the study session");
 
-      // Auto-save interval - save every 5 minutes (300000ms)
-      autoSaveInterval = setInterval(() => {
-        const savedTimer = localStorage.getItem("activeTimer");
-        if (savedTimer) {
-          const { startTime, subjectId, lastSave } = JSON.parse(savedTimer);
-          const elapsed = Math.floor((Date.now() - startTime) / 1000);
-          const timeSinceLastSave = Date.now() - (lastSave || 0);
-          
-          // Auto-save if more than 5 minutes since last save
-          if (timeSinceLastSave > 300000 || !lastSave) {
-            autoSaveProgress(elapsed, subjectId);
-          }
-        }
-      }, 60000); // Check every minute if we need to auto-save
-    } else {
-      if (interval) clearInterval(interval);
-      if (autoSaveInterval) clearInterval(autoSaveInterval);
-    }
+  const handlePause = () =>
+    guarded(async () => {
+      if (!session) return;
+      const { data, error } = await supabase
+        .from("study_sessions")
+        .update(pauseUpdate(session, Date.now()))
+        .eq("id", session.id)
+        .select("id, subject_id, status, duration, resumed_at")
+        .single();
+      if (error) throw error;
+      setSession({ ...data, status: data.status as SessionStatus });
+    }, "Failed to pause the study session");
 
-    return () => {
-      if (interval) clearInterval(interval);
-      if (autoSaveInterval) clearInterval(autoSaveInterval);
-    };
-  }, [isActive, subjects]);
+  const handleResume = () =>
+    guarded(async () => {
+      if (!session) return;
+      const instant = Date.now();
+      const { data, error } = await supabase
+        .from("study_sessions")
+        .update(resumeUpdate(session, instant))
+        .eq("id", session.id)
+        .select("id, subject_id, status, duration, resumed_at")
+        .single();
+      if (error) throw error;
+      setNow(instant);
+      setSession({ ...data, status: data.status as SessionStatus });
+    }, "Failed to resume the study session");
 
-  const handleStop = async () => {
-    if (!selectedSubjectId) {
-      toast.error("Please select a subject");
-      return;
-    }
-
-    try {
+  // "Save & Reset": finish the session. Works from running or paused.
+  const handleStop = () =>
+    guarded(async () => {
+      if (!session) return;
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Not authenticated");
 
-      const selectedSubject = subjects.find(s => s.id === selectedSubjectId);
-      const savedTimer = localStorage.getItem("activeTimer");
-      const sessionId = savedTimer ? JSON.parse(savedTimer).sessionId : null;
+      const final = stopUpdate(session, Date.now());
+      const name = subjectName(session.subject_id);
 
-      // Save final session (even if less than 1 minute)
-      if (seconds > 0) {
-        if (sessionId) {
-          // Update existing backup session with final duration
-          const { error } = await supabase.from("study_sessions").update({
-            duration: seconds,
-            notes: `Study session for ${selectedSubject?.name || 'subject'}`,
-          }).eq("id", sessionId);
-
-          if (error) throw error;
-        } else {
-          // Create new session if no backup exists
-          const { error } = await supabase.from("study_sessions").insert({
-            user_id: user.id,
-            subject_id: selectedSubjectId,
-            duration: seconds,
-            date: new Date().toISOString().split('T')[0],
-            notes: `Study session for ${selectedSubject?.name || 'subject'}`,
-          });
-
-          if (error) throw error;
-        }
-
-        // Check and award badges
-        await checkStudySessionBadges(user.id, seconds);
-
-        toast.success(`${selectedSubject?.name || 'Subject'} session saved: ${formatTime(seconds)}`);
-      } else {
-        // Delete any backup session if duration is 0
-        if (sessionId) {
-          await supabase.from("study_sessions").delete().eq("id", sessionId);
-        }
+      if (final.duration <= 0) {
+        // Nothing was studied: remove the row instead of keeping an empty session.
+        const { error } = await supabase.from("study_sessions").delete().eq("id", session.id);
+        if (error) throw error;
         toast.info("No time recorded to save");
+      } else {
+        const { error } = await supabase
+          .from("study_sessions")
+          .update({ ...final, notes: `Study session for ${name}` })
+          .eq("id", session.id);
+        if (error) throw error;
+        // Badges are checked only for a completed session, so unfinished time never earns one.
+        await checkStudySessionBadges(user.id, final.duration);
+        toast.success(`${name} session saved: ${formatTime(final.duration)}`);
       }
-      
-      localStorage.removeItem("activeTimer");
-      setSeconds(0);
-      setIsActive(false);
-      setLastAutoSave(0);
-    } catch (error: any) {
-      console.error("Save error:", error);
-      toast.error("Failed to save study session");
-    }
-  };
-
-  const handleStart = () => {
-    if (!selectedSubjectId) return;
-    
-    const startTime = Date.now() - (seconds * 1000);
-    localStorage.setItem("activeTimer", JSON.stringify({
-      startTime,
-      subjectId: selectedSubjectId,
-      lastSave: 0,
-      sessionId: null // Will be set on first auto-save
-    }));
-    setIsActive(true);
-  };
-
-  const handlePause = () => {
-    localStorage.removeItem("activeTimer");
-    setIsActive(false);
-  };
-
-  const formatTime = (totalSeconds: number) => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const secs = totalSeconds % 60;
-
-    return `${hours.toString().padStart(2, "0")}:${minutes
-      .toString()
-      .padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
+      setSession(null);
+    }, "Failed to save study session");
 
   return (
     <Card>
@@ -226,13 +184,13 @@ const StudyTimer = ({ subjects }: StudyTimerProps) => {
           Study Timer
         </CardTitle>
         <CardDescription>
-          Track your daily study time • Auto-backed up every 5 minutes to prevent data loss
+          Track your daily study time • Your session is saved as you go, so closing the tab never loses it
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-2">
           <label className="text-sm font-medium">Select Subject</label>
-          <Select value={selectedSubjectId} onValueChange={setSelectedSubjectId} disabled={isActive}>
+          <Select value={selectedSubjectId} onValueChange={setSelectedSubjectId} disabled={!!session}>
             <SelectTrigger>
               <SelectValue placeholder="Choose a subject to study" />
             </SelectTrigger>
@@ -249,26 +207,29 @@ const StudyTimer = ({ subjects }: StudyTimerProps) => {
         <div className="text-center">
           <div className="text-2xl sm:text-3xl md:text-4xl font-mono font-bold mb-3 md:mb-4">{formatTime(seconds)}</div>
           <div className="flex flex-col sm:flex-row gap-2 justify-center">
-            {!isActive ? (
-              <Button 
-                onClick={handleStart} 
-                className="flex-1"
-                disabled={!selectedSubjectId}
-              >
+            {!session && (
+              <Button onClick={handleStart} className="flex-1" disabled={!selectedSubjectId || busy}>
                 <Play className="h-4 w-4 mr-2" />
                 Start
               </Button>
-            ) : (
-              <>
-                <Button onClick={handlePause} variant="secondary" className="flex-1">
-                  <Pause className="h-4 w-4 mr-2" />
-                  Pause
-                </Button>
-                <Button onClick={handleStop} variant="outline" className="flex-1">
-                  <RotateCcw className="h-4 w-4 mr-2" />
-                  Save & Reset
-                </Button>
-              </>
+            )}
+            {session?.status === "running" && (
+              <Button onClick={handlePause} variant="secondary" className="flex-1" disabled={busy}>
+                <Pause className="h-4 w-4 mr-2" />
+                Pause
+              </Button>
+            )}
+            {session?.status === "paused" && (
+              <Button onClick={handleResume} className="flex-1" disabled={busy}>
+                <Play className="h-4 w-4 mr-2" />
+                Resume
+              </Button>
+            )}
+            {session && (
+              <Button onClick={handleStop} variant="outline" className="flex-1" disabled={busy}>
+                <Save className="h-4 w-4 mr-2" />
+                Save & Reset
+              </Button>
             )}
           </div>
         </div>

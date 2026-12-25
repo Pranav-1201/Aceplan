@@ -133,3 +133,168 @@ Decided by: project owner, 2026-09-30.
 - Process: plans are revised and walked through with the owner before anything is committed or
   pushed.
 Decided by: project owner, 2026-11-13. Recorded by claude-fable-5-2.
+
+## D14: Production dependency advisories (roadmap B14, finding S8)
+- Done: in-range updates only, by package name. `npm audit --omit=dev` went from 21 advisories
+  (1 critical, 13 high, 7 moderate) to 3 (1 high, 2 moderate). The critical one (dompurify
+  3.4.16, the sanitiser for AI output) is fixed (3.4.18). `@tiptap/core` and `@tiptap/pm` moved
+  3.19 to 3.34 while the other Tiptap packages stay at 3.19; the editor is covered by build and
+  typecheck only, so try it in the browser.
+- Not used: `npm audit fix` unqualified. It also bumped rollup to 4.68.5, whose native binary
+  Windows Application Control on the owner's machine refuses to load (`ERR_DLOPEN_FAILED`);
+  4.24.0 loads. Rollup is dev-only and not in the production audit, so it stays at 4.24.0.
+  `--omit=dev` on the fix command would have pruned 271 dev packages; never combine them.
+- Deferred, each needs a major upgrade and an owner-visible change:
+  - zod 3.x (high, memory exhaustion on oversized constrained collections): zod is used in four
+    files, all for small form and sign-in fields, with no array, set or record constraints.
+    Not reachable. Upgrade to 4 with the Phase 4 strict-mode work.
+  - react-router-dom 6.30 (moderate): the open-redirect advisory needs an attacker-controlled
+    navigation target; `navigate()` targets are the hardcoded list in `AppHeader`, literals, or a
+    fixed prefix plus a database id; no `<Link to={...}>` is dynamic and no redirect target is
+    read from the URL. The SSR advisory does not apply: no server
+    rendering. Upgrade to 7 with the Phase 3 shell work.
+- Gate: CI job `audit` runs `npm audit --omit=dev --audit-level=critical`. It exits 1 on the old
+  lockfile and 0 on the new one (checked locally). Raise it to `high` once zod is upgraded.
+- Dev-only advisories (vitest and others) are not triaged here; they never reach students.
+Recorded by claude-sonnet-5-5, 2026-11-17.
+
+## D15: The study timer keeps one database row per session (roadmap B15, finding C10)
+- Chosen: the open session is a single `study_sessions` row with a `status` (running, paused,
+  completed, abandoned) and `resumed_at`. Elapsed time is `duration` plus the time since
+  `resumed_at`, computed in `src/lib/studyTimer.ts`. The row is created at Start and updated on
+  Pause, Resume and Save. localStorage no longer holds timer state, and the 5-minute backup row is
+  gone: nothing needs backing up when the row is the truth.
+- Why not keep localStorage and fix the lost row id: two stores for one fact is how the bug
+  happened. A reload, a second tab or a crash now all read the same row.
+- Enforced in the database, not only in the screen: a partial unique index allows one running or
+  paused row per user, and a check ties `resumed_at` to `status = 'running'`. A second tab that
+  presses Start gets a unique violation and is shown the open session.
+- Statistics and the streak check read only `completed` rows. A paused or running session earns
+  no badge and shows in no chart until it is saved.
+- Old data: rows whose note starts with "[IN PROGRESS]" become `abandoned`, not `paused`. The old
+  bug could leave several per user and the one-open-row index would refuse them. They are kept
+  and not counted, because each duplicates time another row already holds. This differs from the
+  `paused` the owner approved in chat; the effect on totals is the same (not counted). Every
+  other old row becomes `completed`. The 24-hour trigger now ignores abandoned rows and is
+  switched off for the one backfill update, since duplicated rows could already exceed 24 hours.
+- A session is filed under the local day on which it started; one that runs past midnight stays
+  on that day. Timestamps are `timestamptz` (`created_at`, `resumed_at`); the day comes from the
+  student's own calendar through `todayLocal()`. This finishes the storage half of B16.
+- `src/integrations/supabase/types.ts` was edited by hand for `status` and `resumed_at` only,
+  because there is no live project to regenerate from. Regenerate it in Phase 0 and expect no
+  diff for these two columns.
+- Not done: a way to discard a paused session without saving it; the timer keeps running while
+  the tab is closed (the clock runs from `resumed_at`, as the old one did from its start time).
+Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D16: Password reset has its own page, and the page trusts the session, not the event (roadmap B13, finding C9)
+- Chosen: the reset email links to a public `/reset-password` page (`src/pages/ResetPassword.tsx`).
+  It asks the Supabase client for the session: one means the link was good and the new-password
+  form shows; none means the link was invalid, expired or used, and the page offers a new
+  request. `updatePassword` in `src/lib/auth.ts` sets the password, then signs out every other
+  session (`signOut` with scope `others`), in that order.
+- Why `getSession` and not the `PASSWORD_RECOVERY` event: the client processes the link while it
+  starts, and the event can fire before the page subscribes, which would leave the student on a
+  dead page. `getSession` waits for that processing to finish. Cost: a signed-in student who types
+  the address by hand also sees the form; it only changes their own password.
+- If the password changed but signing out the others failed, the result is still a success with a
+  warning. Telling the student the change failed would be false.
+- The minimum length stays at 6 here; the stronger policy is roadmap B18.
+- Needs an owner step: `/reset-password` for each origin must be in the Supabase redirect list
+  (added to `docs/SUPABASE_SETUP.md`). Not reproduced on a live project: none exists yet.
+Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D17: Sign-up and reset answers no longer say who has an account (roadmap B17, finding S9)
+- Chosen: `friendlyAuthError` is an allow-list. Four kinds of message get their own wording (invalid
+  login, email not confirmed, rate limit or too many requests, same-as-old password); anything
+  else becomes "Something went wrong. Please try again." and the original goes to the console.
+  Before, unknown provider text went straight to the screen.
+- Sign-up: an "already registered" reply is returned as the same success a new account gets when
+  it must confirm its email. The page shows one shared notice (`SIGN_UP_NOTICE`) that sends an
+  existing user to sign in or Forgot password. Reset uses `RESET_SENT_NOTICE`, worded "if an
+  account exists". Supabase itself already answers a reset for an unknown address with success.
+- Known limit, not fixed: with email confirmation OFF (the plan in `SUPABASE_SETUP.md`) a
+  genuinely new sign-up is signed in at once, and an existing address is not. A person watching
+  that can still tell them apart. Only turning confirmation ON, which needs a custom email sender
+  (Phase 5), closes it. This change removes the explicit leak, not that difference.
+- A side effect the owner may notice: a real configuration error such as "provider is not enabled"
+  now shows the generic message; read the browser console for the original.
+- "Email not confirmed" stays explicit: Supabase only returns it after the right password, so it
+  reveals nothing about other people.
+- `Auth.tsx` now takes its two notices from `auth.ts`. The page itself has no test; the wording is
+  tested where it is defined.
+Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D18: Generated notes may only reuse images that are already in the student's material (roadmap B22, finding C14)
+- Chosen: the notes prompt no longer asks for images. `IMAGE_RULES` in
+  `supabase/functions/_shared/notesPrompt.ts` says: add none of your own, never write an image
+  URL from memory, reuse an image only if the source material already contains it as markdown
+  (exact URL and alt text), and otherwise include no images. The old text asked for 3 to 5
+  Wikimedia links and told the model to "test" them, which it cannot do.
+- Why a separate file: the function cannot run here (no Deno, no project), so the rule text lives
+  in a plain module that vitest can test. A second test reads `generate-ai-notes/index.ts` and
+  fails if it stops using the module or brings the old wording back.
+- This applies to every detail level; "Brief" already forbade images, so it now behaves as before.
+- Not done: nothing checks the model's output. A model can still disobey, and the notes page will
+  render any image URL in the Markdown. Filtering the rendered notes down to the URLs present in
+  the student's own material would close that; it is a client change for a later item.
+- Not verified: how Groq's model actually responds. Try one generation with a material that has an
+  image and one without, once the functions run.
+Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D19: Pinned function imports, built-in serve, and the real image type for timetables (roadmap B23, findings S14 and C15)
+- Imports: the only remote import left is `https://esm.sh/@supabase/supabase-js@2.78.0`, the
+  version in `package-lock.json` (it resolves; checked with an HTTP request). The five functions no
+  longer import `serve` from `deno.land/std@0.168.0`; they call `Deno.serve` with the same handler.
+  A web search of Supabase's documentation says `Deno.serve` is supported on Edge Functions. Not
+  run: there is no Deno here, so the first live deploy is the real test.
+- Why `Deno.serve` and not a newer pinned std: it removes the dependency, so there is nothing
+  left to go out of date. Cost: it is the one change here that cannot be tried on this machine.
+- Guard: `supabase/functions/functions.wiring.test.ts` reads the function sources and fails on a
+  std import, a missing `Deno.serve`, any remote import without an exact version, or a supabase-js
+  version that differs from the installed one.
+- Timetable image type: the dialog now sends `imageType: file.type`; `parseImageType` in
+  `_shared/http.ts` accepts only image/jpeg, image/png and image/webp (SVG is out because it can
+  carry script) and the function builds the data URL from it. Anything else gets a 400. The file
+  picker offers only those three types.
+- Not verified: that Groq's vision model accepts PNG and WebP; the list was chosen as the common
+  web formats, not from Groq's documentation. If one is refused, remove it from the list.
+- Known rough edge: `supabase.functions.invoke` turns a 400 into a generic "non-2xx" error, so the
+  friendly "Please upload a JPEG, PNG or WebP image." text is not shown. The narrowed file picker
+  makes this rare; passing the response body through is a small later improvement.
+Recorded by claude-sonnet-5-5, 2026-11-18.
+
+## D20: Personal files are private; only profile pictures are public (roadmap B7, carries out D12)
+- `study-materials` is now a private bucket and holds study materials, resumes and certificates.
+  Profile pictures move to a new bucket, `avatars`, which anyone can read by URL. It accepts
+  only a JPEG up to 2 MB, and each student can write one file there, `avatar.jpg` in their own folder. Migration `20261223000000_private_file_storage.sql`.
+- Why one private bucket and not three: the own-folder policies already on `study-materials` cover
+  resumes and certificates where they are, so no file path changes and there are fewer rules to keep right.
+- `profiles.resume_url` and `certificates.file_url` now hold a path inside the private bucket, not a
+  URL, as `study_materials.url` always has. The names stay because renaming them would touch
+  `types.ts` and every reader for no gain; a column comment in the database says what they hold.
+- Links are made at the click by `openPrivateFile` (`src/lib/privateFiles.ts`) and last 5 minutes for
+  documents, 1 hour for study materials (a video keeps requesting its link while it plays). Anyone
+  holding a link can use it until it expires; that is how signed links work.
+- The helper opens the empty tab before it asks for the link, because browsers block a tab opened
+  after a wait. A blocked tab and a failed link both show a message; the material card used to fail silently.
+- Old public URLs in the two columns are converted to paths. An old picture cannot be moved between
+  buckets by SQL, so its URL is cleared and the student uploads it again. Real use so far: none.
+- Guard: the database checks fail if any bucket other than `avatars` is public.
+- Follow-ups: B20, B21.
+Recorded by claude-opus-5-6, 2026-12-23.
+
+## D21: New passwords need 10 characters; signing in accepts any existing one (roadmap B18, finding S10)
+- Sign-up and password reset require at least 10 characters, up from 6. No required symbols or
+  digits: length does more, and such rules push people to predictable endings.
+- Why 10: Supabase's guidance (read 2026-12-23) is that fewer than 8 is not recommended. Its check
+  against leaked passwords needs the Pro plan, and the budget is free plans only (D13), so the
+  length is set a little higher to make up for it. Turn that check on if the project is ever upgraded.
+- Signing in checks only that a password was typed. It used to share the sign-up rule, so raising
+  that would have locked out anyone with an older, shorter password.
+- The number lives once in `src/lib/auth.ts` and both forms show it before the student types. This
+  check runs in the browser; the same number must be set in the Supabase project, which is what
+  enforces it (`docs/SUPABASE_SETUP.md`, section 3).
+- Supabase's own "weak password" replies now get a clear message instead of the generic one. Their
+  wording is assumed, not seen on a live project.
+Recorded by claude-opus-5-6, 2026-12-23.

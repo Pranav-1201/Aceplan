@@ -8,7 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { BookOpen, Eye, EyeOff, Mail, ArrowLeft, Loader2 } from "lucide-react";
-import { sendPasswordReset, signInWithEmail, signInWithGoogle, signUpWithEmail } from "@/lib/auth";
+import {
+  RESET_SENT_NOTICE,
+  SIGN_UP_NOTICE,
+  PASSWORD_HINT,
+  sendPasswordReset,
+  signInWithEmail,
+  signInWithGoogle,
+  signUpWithEmail,
+} from "@/lib/auth";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -44,7 +52,7 @@ const Auth = () => {
       if (!result.ok) {
         toast.error(result.message);
       } else if (result.needsEmailConfirmation) {
-        toast.success("Account created! Check your email to confirm it, then sign in.");
+        toast.success(SIGN_UP_NOTICE);
       } else {
         toast.success("Account created successfully!");
       }
@@ -91,7 +99,7 @@ const Auth = () => {
     try {
       const result = await sendPasswordReset(email);
       if (result.ok) {
-        toast.success("Password reset email sent! Check your inbox.");
+        toast.success(RESET_SENT_NOTICE);
         setShowForgotPassword(false);
       } else {
         toast.error(result.message);
@@ -257,6 +265,7 @@ const Auth = () => {
                     <div className="relative">
                       <Input
                         id="signup-password"
+                        aria-describedby="signup-password-hint"
                         type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
                         value={password}
@@ -278,6 +287,7 @@ const Auth = () => {
                         )}
                       </Button>
                     </div>
+                    <p id="signup-password-hint" className="text-xs text-muted-foreground">{PASSWORD_HINT}</p>
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? "Creating account..." : "Sign Up"}

@@ -40,7 +40,9 @@ create schema if not exists storage;
 create table if not exists storage.buckets (
   id text primary key,
   name text not null,
-  public boolean not null default false
+  public boolean not null default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
 );
 
 create table if not exists storage.objects (
@@ -51,6 +53,11 @@ create table if not exists storage.objects (
 );
 
 alter table storage.objects enable row level security;
+
+-- Supabase lets its API roles reach these tables and leaves the decision to the policies. Without
+-- the grants, 96_private_storage_test.sql would see refusals that have nothing to do with them.
+grant usage on schema auth, storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
 
 -- Like Supabase's helper: the folder parts of an object path, without the file name.
 create or replace function storage.foldername(name text) returns text[]

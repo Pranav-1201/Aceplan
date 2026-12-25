@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { parseLocalDate, todayLocal } from "@/lib/localDate";
 import { User } from "@supabase/supabase-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -82,6 +83,9 @@ const Statistics = () => {
           .from("study_sessions")
           .select("*")
           .eq("user_id", user?.id)
+          // Only finished sessions count. A running or paused one is still on the timer, and an
+          // abandoned one is an old backup copy of time that another row already holds.
+          .eq("status", "completed")
           .order("date", { ascending: false }),
         supabase
           .from("subjects")
@@ -92,10 +96,7 @@ const Statistics = () => {
       if (sessionsRes.error) throw sessionsRes.error;
       if (subjectsRes.error) throw subjectsRes.error;
 
-      const rawSessions = (sessionsRes.data || []) as StudySession[];
-      const filteredSessions = rawSessions.filter((session) => !session.notes || !session.notes.startsWith("Auto-saved session"));
-
-      setSessions(filteredSessions);
+      setSessions((sessionsRes.data || []) as StudySession[]);
       setSubjects((subjectsRes.data || []) as Subject[]);
     } catch (error: any) {
       toast.error("Failed to load statistics");
@@ -118,7 +119,7 @@ const Statistics = () => {
   };
 
   const getDailyData = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayLocal();
     const filteredSessions = getFilteredSessions();
     const todaySessions = filteredSessions.filter(s => s.date === today);
     const filteredSubjects = getFilteredSubjects();
@@ -145,13 +146,13 @@ const Statistics = () => {
     const filteredSessions = getFilteredSessions();
 
     const weekSessions = filteredSessions.filter(s => {
-      const sessionDate = new Date(s.date);
+      const sessionDate = parseLocalDate(s.date);
       return sessionDate >= weekStart && sessionDate <= weekEnd;
     });
 
     const dayMap = new Map();
     weekSessions.forEach(session => {
-      const day = format(new Date(session.date), 'EEE');
+      const day = format(parseLocalDate(session.date), 'EEE');
       const current = dayMap.get(day) || 0;
       dayMap.set(day, current + Math.floor(session.duration / 60));
     });
@@ -170,13 +171,13 @@ const Statistics = () => {
     const filteredSessions = getFilteredSessions();
 
     const monthSessions = filteredSessions.filter(s => {
-      const sessionDate = new Date(s.date);
+      const sessionDate = parseLocalDate(s.date);
       return sessionDate >= monthStart && sessionDate <= monthEnd;
     });
 
     const weekMap = new Map();
     monthSessions.forEach(session => {
-      const sessionDate = new Date(session.date);
+      const sessionDate = parseLocalDate(session.date);
       const weekNum = Math.ceil(sessionDate.getDate() / 7);
       const weekLabel = `Week ${weekNum}`;
       const current = weekMap.get(weekLabel) || 0;

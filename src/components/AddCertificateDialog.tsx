@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { PRIVATE_BUCKET } from "@/lib/privateFiles";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
 
@@ -45,16 +46,13 @@ export const AddCertificateDialog = ({
         const filePath = `${userId}/certificates/${Date.now()}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
-          .from('study-materials')
+          .from(PRIVATE_BUCKET)
           .upload(filePath, file);
 
         if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
-          .from('study-materials')
-          .getPublicUrl(filePath);
-
-        fileUrl = publicUrl;
+        // The path, not a URL: the bucket is private (see src/lib/privateFiles.ts).
+        fileUrl = filePath;
       }
 
       // Insert certificate

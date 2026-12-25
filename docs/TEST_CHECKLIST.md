@@ -7,10 +7,10 @@ legitimately change and say why in `docs/DECISIONS.md`.
 | Check | Command | Expected today |
 |---|---|---|
 | Types | `npm run typecheck` | No diagnostics, exit 0. Compiles all 104+ files under `src/` (`tsc -p tsconfig.app.json --listFilesOnly` lists them; the root tsconfig alone compiles nothing) |
-| Unit tests | `npm test` | `Test Files 8 passed (8)`, `Tests 54 passed (54)` (auth 13, function helpers 14, file text 9, badges 5, protected route 5, sanitizer 4, token helper 2, utils 2). Zero collected tests is a failure (`passWithNoTests: false`). The first run on the dev machine can take about 2 minutes (cold cache); later runs take seconds |
-| Build | `npm run build` | Exit 0, 3574 modules, about 59 JS chunks, no chunk-size warning. Main entry chunk 487.74 kB (146.88 kB gzip); the notes editor chunk (485.33 kB) and the charts chunk (362.44 kB) load only on the pages that use them. It was one 1,821.88 kB (524.30 kB gzip) file before route-level splitting. A sudden return of the warning or a much larger entry chunk is a regression |
-| Lint | `npm run lint` | KNOWN RED: 103 problems, 89 errors (all `@typescript-eslint/no-explicit-any`), 14 warnings (same locally and in CI on 2026-09-30; it was 101 errors before the OTP code was removed and the functions rewritten). See `docs/DECISIONS.md` D3. Any error of another kind is a regression |
-| Migrations | `bash supabase/ci/replay.sh` with `PGHOST PGUSER PGPASSWORD PGDATABASE` set to an EMPTY Postgres | 16 migrations apply; the quota behaviour test prints `quota checks passed`; the checks print `public_tables` = 14 and list ai_notes, ai_usage, certificates, exam_subjects, exams, folders, profiles, quiz_attempts, semester_gpas, study_materials, study_sessions, subjects, timetable_periods, user_badges; exit 0. (Measured with the throwaway PGlite runner; `replay.sh` itself first runs in CI.) |
+| Unit tests | `npm test` | `Test Files 18 passed (18)`, `Tests 215 passed (215)` (measured in CI 2026-12-23: sign-up form 1, private files 9, certificate and material files 4, profile files 3, auth 34, function helpers 30, notes prompt 7, function wiring 14, file text 9, badges 5, protected route 5, sanitizer 4, token helper 2, utils 2, local dates 52, study timer logic 20, study timer component 6, reset password page 8). Zero collected tests is a failure (`passWithNoTests: false`). The first run on the dev machine can take about 2 minutes (cold cache); later runs take seconds |
+| Build | `npm run build` | Exit 0, 3579 modules, 63 JS chunks (measured 2026-12-23). One chunk-size warning, for the notes editor: 485.27 kB and no warning in CI on 2026-09-29, 507.48 kB and a warning in CI on 2026-11-18; the Tiptap update in B14 falls between the two and is the likely cause. Main entry chunk 490.04 kB (147.64 kB gzip); the notes editor chunk (507.57 kB) and the charts chunk (362.44 kB) load only on the pages that use them. It was one 1,821.88 kB (524.30 kB gzip) file before route-level splitting. A warning for any other chunk or a much larger entry chunk is a regression |
+| Lint | `npm run lint` | KNOWN RED: 103 problems, 90 errors (all `@typescript-eslint/no-explicit-any`), 13 warnings (same locally and in CI on 2026-12-23; it was 89 and 14 until B15, which removed two `any` from the timer and added three in its test; it was 101 errors before the OTP code was removed and the functions rewritten). See `docs/DECISIONS.md` D3. Any error of another kind is a regression |
+| Migrations | `bash supabase/ci/replay.sh` with `PGHOST PGUSER PGPASSWORD PGDATABASE` set to an EMPTY Postgres | 18 migrations apply (`ci/before/<migration>.sql`, when present, seeds old-shaped rows just before that migration); the storage test prints `private storage checks passed`; the session status test prints `session status checks passed`; the quota behaviour test prints `quota checks passed`; the checks print `public_tables` = 14 and list ai_notes, ai_usage, certificates, exam_subjects, exams, folders, profiles, quiz_attempts, semester_gpas, study_materials, study_sessions, subjects, timetable_periods, user_badges; exit 0. (Measured 2026-12-23 with `replay.sh` itself, in a throwaway `postgres:15` Docker container.) |
 | Working tree | `git status --short` | Empty after a commit (no stray files) |
 
 ## How the checks were proven able to fail
@@ -32,8 +32,11 @@ legitimately change and say why in `docs/DECISIONS.md`.
    `src/integrations/supabase/types.ts`.
 
 ## Not covered by any automated check yet
-Signing in with a real account, timetable, exams, the study timer, AI notes and quizzes, file
+Signing in with a real account, timetable, exams, the study timer in a real browser against a real database (its logic and its one-row-per-session behaviour ARE tested, against a fake table and a native select), AI notes and quizzes, file
 uploads, and the five AI edge functions themselves (no Deno and no project on the dev machine, so
 only their shared helpers are tested). These are exercised only by hand once a Supabase project
 exists. When it does, check by hand: a request to an AI function with only the public key gets
-401; a signed-in request works; the 51st call in a day gets 429.
+401; a signed-in request works; the 51st call in a day gets 429. For files (B7): upload a resume, a
+certificate and a picture; the picture shows, and the other two open in a new tab. Put the resume's
+path into `/storage/v1/object/public/study-materials/PATH` on the project address: it must be
+refused. Open a resume link again after 5 minutes: it must have expired.

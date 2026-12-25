@@ -2,6 +2,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trash2, Download, Award } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { openPrivateFile } from "@/lib/privateFiles";
 import { toast } from "sonner";
 
 interface CertificateCardProps {
@@ -41,7 +42,7 @@ export const CertificateCard = ({ certificate, onDelete }: CertificateCardProps)
 
   const handleDownload = () => {
     if (certificate.file_url) {
-      window.open(certificate.file_url, "_blank");
+      openPrivateFile(certificate.file_url);
     }
   };
 

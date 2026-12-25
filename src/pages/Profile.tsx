@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { todayLocal } from "@/lib/localDate";
+import { AVATAR_BUCKET, PRIVATE_BUCKET, openPrivateFile } from "@/lib/privateFiles";
 import { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -293,13 +295,13 @@ const Profile = () => {
       setUploading(true);
 
       const { error: uploadError } = await supabase.storage
-        .from('study-materials')
+        .from(AVATAR_BUCKET)
         .upload(filePath, croppedImage, { upsert: true });
 
       if (uploadError) throw uploadError;
 
       const { data: { publicUrl } } = supabase.storage
-        .from('study-materials')
+        .from(AVATAR_BUCKET)
         .getPublicUrl(filePath);
 
       const { error: updateError } = await supabase
@@ -334,23 +336,20 @@ const Profile = () => {
       setUploadingResume(true);
 
       const { error: uploadError } = await supabase.storage
-        .from('study-materials')
+        .from(PRIVATE_BUCKET)
         .upload(filePath, file, { upsert: true });
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('study-materials')
-        .getPublicUrl(filePath);
-
+      // The path, not a URL: the bucket is private (see src/lib/privateFiles.ts).
       const { error: updateError } = await supabase
         .from("profiles")
-        .update({ resume_url: publicUrl })
+        .update({ resume_url: filePath })
         .eq("id", user.id);
 
       if (updateError) throw updateError;
 
-      setProfile({ ...profile, resume_url: publicUrl });
+      setProfile({ ...profile, resume_url: filePath });
       toast.success("Resume uploaded successfully!");
     } catch (error: any) {
       toast.error(error.message || "Failed to upload resume");
@@ -452,7 +451,7 @@ const Profile = () => {
                         type="date"
                         value={profile.birthday || ""}
                         onChange={(e) => handleBirthdayChange(e.target.value)}
-                        max={new Date().toISOString().split('T')[0]}
+                        max={todayLocal()}
                       />
                     </div>
                   </div>
@@ -644,7 +643,7 @@ const Profile = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => window.open(profile.resume_url, "_blank")}
+                        onClick={() => openPrivateFile(profile.resume_url!)}
                       >
                         View
                       </Button>

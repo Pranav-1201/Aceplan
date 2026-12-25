@@ -34,6 +34,21 @@ begin
 end
 $$;
 
+-- Profile pictures are the only files anyone may open without signing in (decision D20). A new
+-- public bucket must be a deliberate change to this check.
+do $$
+declare
+  public_buckets text;
+begin
+  select string_agg(id, ', ' order by id) into public_buckets from storage.buckets where public;
+
+  if public_buckets is distinct from 'avatars' then
+    raise exception 'public storage buckets should be exactly "avatars", found: %',
+      coalesce(public_buckets, 'none');
+  end if;
+end
+$$;
+
 -- Print what was built so the CI log shows the table list and count, not just "ok".
 select count(*) as public_tables from pg_tables where schemaname = 'public';
 select tablename from pg_tables where schemaname = 'public' order by tablename;

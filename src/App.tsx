@@ -11,6 +11,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 // opens instead of the whole app in one file.
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SubjectDetail = lazy(() => import("./pages/SubjectDetail"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -41,6 +42,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               {/* Pages that need a signed-in user; signed-out visitors are sent to /auth. */}
               <Route element={<ProtectedRoute />}>
                 <Route path="/dashboard" element={<Dashboard />} />

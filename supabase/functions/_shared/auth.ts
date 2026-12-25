@@ -1,7 +1,10 @@
 // Deno-only helper for the edge functions that spend money (AI). It proves the caller is a
 // real signed-in user. A valid JWT alone is not enough: the public anon key is itself a valid
 // JWT, so it must be rejected here. The pure parts live in ./http.ts and are unit tested.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+// Pinned to an exact version (finding S14): "@2" floats, so a new release could change behaviour
+// with no change in this repository. Keep it equal to the version in package-lock.json; the
+// wiring test (../functions.wiring.test.ts) fails if they differ. Resolves on esm.sh (checked).
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.78.0";
 import { bearerToken } from "./http.ts";
 
 export type SignedInUser = {

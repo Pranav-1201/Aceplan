@@ -23,7 +23,7 @@ Browser (SPA)
         v
 Supabase project
   Postgres tables (RLS: each user reads and writes only their own rows)
-  Storage bucket: study-materials
+  Storage buckets: study-materials (private), avatars (public)
   Edge functions: generate-ai-notes, refine-ai-notes, generate-ai-quiz,
                   grade-ai-quiz, parse-timetable
                   (all require a signed-in user; shared code in functions/_shared)

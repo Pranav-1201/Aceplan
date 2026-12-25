@@ -1,8 +1,67 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-11-13, model claude-fable-5-2 (audit session; the sections below the next
-heading are unchanged from 2026-09-30, model claude-sonnet-5-5).
+Last updated: 2026-12-23, model claude-opus-5-6. The newest section comes first.
+
+## Session of 2026-12-23: B7 (private file storage) and B18 (password rule)
+- Pushed the five commits that were waiting (B15, B13, B17, B22, B23). CI on pull request 2: `checks`,
+  `audit` and `db` pass, so the B15 migration has now run on real Postgres 15; `lint` red as known.
+- B7 is done in code: resumes, certificates and materials are private and open through links that
+  expire; profile pictures have their own public bucket (D20). Suite 207 passed in 17 files;
+  `replay.sh` passes on Postgres 15 in Docker. Not tried live.
+- B18 is done in code: 10 characters for new passwords, any existing one can sign in (D21). CI on
+  pull request 2: 215 passed in 18 files; `checks`, `audit` and `db` pass, `lint` red as known. Its
+  planted-bug run was skipped for lack of memory. Owner step in Phase 0: set the same minimum in the
+  Supabase project (`docs/SUPABASE_SETUP.md`, section 3).
+- That completes Phase 1 in code. Next: Phase 2 (end-to-end, layout, accessibility and isolation checks). Phase 0 (the live project) is
+  still the biggest blocker and needs the owner.
+- Watch out for: Docker works on this machine, so run `supabase/ci/replay.sh` in a `postgres:15`
+  container instead of PGlite. Memory is tight and the owner saw screen
+  glitches under load: check free memory first, run one job at a time with
+  `npx vitest run --maxWorkers=1`, and let CI run the full checks.
+
+## Session of 2026-11-17 to 18: Phase 1 (truth and safety) started
+Branch `phase-1/truth-and-safety`, branched from `phase-b/security`, three commits, trace in
+`docs/work/phase-1-truth-and-safety.md`. The owner approved starting the roadmap on 2026-11-17.
+- H1 `ab0ffce`: invented numbers and features removed from the landing page.
+- B14 `324fd6c`: dompurify critical advisory fixed, production advisories 21 to 3, CI job `audit`
+  added (fails on critical). The two left (zod, react-router) are deferred with reasons in D14.
+- B16 `ce1b3c5`: one local-date helper (`src/lib/localDate.ts`) used everywhere; 52 new tests run
+  in three time zones. Suite: 106 passed in 9 files; typecheck clean.
+
+- B13 (2026-11-18): the reset email now leads to a real `/reset-password` page that sets the new
+  password and signs out other devices (`updatePassword`, D16). Owner step: add that URL to the
+  Supabase redirect list (`docs/SUPABASE_SETUP.md`). Suite 145 passed in 12 files. Not tried live.
+- B23 (2026-11-18): function imports pinned and `Deno.serve` instead of std `serve`; the timetable
+  upload sends and validates its real image type (D19). Suite 191 passed in 14 files. The five
+  functions have never been run: first deploy is the test for `Deno.serve` and for PNG and WebP.
+- B22 (2026-11-18): the notes prompt no longer asks the model for image links; only images already
+  in the student's material may be reused (D18). Suite 161 passed in 13 files. Edge function not run.
+- B17 (2026-11-18): sign-up and reset answers no longer reveal who has an account; unknown provider
+  errors show one generic message (D17). One difference remains while email confirmation is off.
+  Suite 154 passed in 12 files.
+- B15 (2026-11-18, commit `9e18d7c`): the timer keeps one database row
+  per session with a status; new migration, `src/lib/studyTimer.ts`, rewritten `StudyTimer.tsx`.
+  Suite: 132 passed in 11 files; typecheck clean; migrations replay on PGlite. Details and the
+  planted-bug results are in the trace file; the decision is D15.
+
+Next (B7 since done, see the top): reproduce C9 and C10 on the live project when one exists. Phase 2 (CI layout, accessibility and contrast checks, a cross-user
+isolation test) can run beside these.
+
+Watch out for:
+- B15 changed the database (it passed CI's Postgres 15 on 2026-12-23), and `types.ts` was hand-edited for two columns: regenerate it in Phase 0. Old
+  "[IN PROGRESS]" backup rows become `abandoned` (kept, not counted), not `paused` as first
+  discussed; see D15 for why.
+- Never run a bare `npm audit fix`. It bumped dev-only rollup to 4.68.5, and Windows Application
+  Control blocked that native binary on the owner's machine, so tests and build died. Update by
+  name with `npm update <packages>`. Rollup stays at 4.24.0 (not retested after waiting, since a
+  first-load block can clear).
+- `@tiptap/core` and `@tiptap/pm` are at 3.34 while the other Tiptap packages are at 3.19; the
+  notes editor was never opened in a browser. Open it once.
+- Not verified anywhere in Phase 1 so far: behaviour in a browser, and everything live. There is
+  still no Supabase project.
+- A hook leaves empty junk files in the repo root when written text contains arrows or braces;
+  check `git status --short` after edits.
 
 ## Session of 2026-11-13: second audit, plan only
 No project code changed. What was done: a full re-audit, a browser run of every page at five
@@ -93,7 +152,7 @@ Follow-ups Phase B leaves open:
   separate cleanup.
 - Public storage (avatars, resumes and certificates share one public bucket): the owner decided on
   2026-09-30 to split it NOW (avatars public; resumes and certificates private, opened by
-  short-lived links). NOT done yet; it is the next code task (D12).
+  short-lived links). Done in code on 2026-12-23 (B7, D20).
 - Live checks once a project exists: anon-key request to an AI function gets 401, signed-in works,
   the 51st call in a day gets 429, Google sign-in returns to `/dashboard`.
 
@@ -147,7 +206,7 @@ Groq free limits, the Supabase inactivity-pause threshold, host build settings. 
 deployed, no rollback or restore drill has been done, and no alerting exists.
 
 ## Next
-Code work the owner has approved, in this order (D12): 1) the private-storage split, 2) PDF and Word
+Code work the owner has approved, in this order (D12): 1) the private-storage split (done 2026-12-23), 2) PDF and Word
 reading for AI notes (two new dependencies; record their names in DECISIONS.md), 3) the `any` fixes,
 last and only once a live project exists so they can be tried. Everything else waits on the owner's
 accounts (see "Blocked on the owner"). The detailed audit roadmap and the plans are kept privately

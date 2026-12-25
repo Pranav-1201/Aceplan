@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/auth.ts";
 import {
   GENERIC_ERROR,
@@ -6,6 +5,7 @@ import {
   isText,
   jsonResponse,
   parseAllowedOrigins,
+  parseImageType,
   parseLimit,
 } from "../_shared/http.ts";
 
@@ -24,7 +24,8 @@ const MAX_CONTEXT_CHARS = 500;
 const MAX_SUBJECTS = 50;
 const MAX_SUBJECT_NAME_CHARS = 100;
 
-serve(async (req) => {
+// Deno.serve is built in, so no std library import is needed (S14).
+Deno.serve(async (req) => {
   const cors = corsHeadersFor(req.headers.get("Origin"), allowedOrigins);
   if (req.method === "OPTIONS") return new Response(null, { headers: cors });
 
@@ -33,16 +34,22 @@ serve(async (req) => {
     const session = await requireUser(req);
     if (!session) return jsonResponse(401, { error: "Please sign in to use this feature." }, cors);
 
-    let body: { imageBase64?: unknown; additionalContext?: unknown; existingSubjects?: unknown };
+    let body: { imageBase64?: unknown; imageType?: unknown; additionalContext?: unknown; existingSubjects?: unknown };
     try {
       body = await req.json();
     } catch {
       return jsonResponse(400, { error: "Invalid request." }, cors);
     }
-    const { imageBase64, additionalContext, existingSubjects } = body ?? {};
+    const { imageBase64, imageType: rawImageType, additionalContext, existingSubjects } = body ?? {};
 
     if (!isText(imageBase64, MAX_IMAGE_BASE64_CHARS)) {
       return jsonResponse(400, { error: "The image is missing or too large." }, cors);
+    }
+    // The real type of the upload (C15). It goes into a data: URL below, so only a value from the
+    // allow-list in _shared/http.ts is accepted, never free text.
+    const imageType = parseImageType(rawImageType);
+    if (!imageType) {
+      return jsonResponse(400, { error: "Please upload a JPEG, PNG or WebP image." }, cors);
     }
     const hasContext = additionalContext !== undefined && additionalContext !== null && additionalContext !== "";
     if (hasContext && !isText(additionalContext, MAX_CONTEXT_CHARS)) {
@@ -115,7 +122,7 @@ Use the EXACT subject name from this list when there's a clear match. Only creat
               {
                 type: 'image_url',
                 image_url: {
-                  url: `data:image/jpeg;base64,${imageBase64}`
+                  url: `data:${imageType};base64,${imageBase64}`
                 }
               }
             ]

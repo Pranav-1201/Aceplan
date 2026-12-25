@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { ExternalLink, Pencil } from "lucide-react";
 import { z } from "zod";
 import { TextField } from "@/components/Fields";
@@ -12,7 +11,8 @@ import { useChange, useDelete, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { useForm } from "@/hooks/useForm";
 import { date } from "@/lib/formValues";
-import { daysUntil, parseLocalDate, todayLocal } from "@/lib/localDate";
+import { fullDate } from "@/lib/format";
+import { daysUntil, todayLocal } from "@/lib/localDate";
 import { openPrivateFile, removePrivateFiles, uploadPrivateFile } from "@/lib/privateFiles";
 import { CERTIFICATE_FILES, explainUpload } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
@@ -81,8 +81,6 @@ export const CertificateDialog = ({ certificate, onClose }: { certificate?: Row<
   );
 };
 
-const day = (value: string) => format(parseLocalDate(value), "d MMM yyyy");
-
 // Soon enough to do something about it.
 const SOON = 60;
 
@@ -109,10 +107,10 @@ export const CertificatesCard = () => {
                 <li key={id} className="flex items-start gap-1 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-semibold">{title}</p>
-                    <p className="break-words text-sm text-muted-foreground">{issuing_organization}, {day(issue_date)}</p>
+                    <p className="break-words text-sm text-muted-foreground">{issuing_organization}, {fullDate(issue_date)}</p>
                     {expires_on && left !== null && (
                       <p className={cn("text-sm", left <= SOON ? "font-semibold text-destructive" : "text-muted-foreground")}>
-                        {left < 0 ? "Expired" : "Expires"} {day(expires_on)}
+                        {left < 0 ? "Expired" : "Expires"} {fullDate(expires_on)}
                       </p>
                     )}
                   </div>

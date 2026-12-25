@@ -1,9 +1,9 @@
 import { complete, type NewRow, type Row, type Store, type TableName } from "./store";
 
 // The student's data in memory. Tests use it, so they exercise real screens without imitating Supabase
-// call by call. It is also the starting point for guest mode.
+// call by call. Guest mode keeps its contents in the browser, see ./deviceStore.ts.
 
-type Contents = { [T in TableName]?: Partial<Row<T>>[] };
+export type Contents = { [T in TableName]?: Partial<Row<T>>[] };
 
 // What the database does by itself when a row is deleted: [child table, column, what happens].
 const LINKS: { [T in TableName]?: [TableName, string, "delete" | "clear"][] } = {
@@ -21,20 +21,42 @@ const LINKS: { [T in TableName]?: [TableName, string, "delete" | "clear"][] } = 
   exams: [["exam_subjects", "exam_id", "delete"], ["exam_topics", "exam_id", "delete"]],
 };
 
-// The defaults the database would fill in, where a screen depends on them.
-const DEFAULTS: { [T in TableName]?: Partial<Row<T>> } = {
-  subjects: { is_active: true, term_id: null },
+type Nullable<R> = { [C in keyof R]-?: null extends R[C] ? C : never }[keyof R];
+
+// What the database fills in when a new row leaves a column out. The type asks for every column that can be
+// empty: screens compare with null, and a missing value is not null.
+const DEFAULTS: { [T in TableName]: Partial<Row<T>> & Pick<Row<T>, Nullable<Row<T>>> } = {
+  terms: { gpa: null, credits: null },
+  subjects: {
+    is_active: true, term_id: null, color: null, credits: null, estimated_minutes: null, exam_date: null, location: null,
+    semester: null, teacher: null,
+  },
   topics: { confidence: "new", estimated_minutes: 120, position: 0 },
-  assignments: { estimated_minutes: 60, done_at: null, max_score: 100, score: null, weight: null },
+  assignments: { estimated_minutes: 60, done_at: null, max_score: 100, score: null, weight: null, subject_id: null },
   exams: { max_score: 100, score: null, weight: null },
-  study_sessions: { status: "completed", topic_id: null, assignment_id: null, resumed_at: null },
+  exam_subjects: { topics: null },
+  exam_topics: {},
+  timetable_periods: { location: null, notes: null, subject_id: null, teacher: null },
+  study_sessions: { status: "completed", subject_id: null, topic_id: null, assignment_id: null, resumed_at: null, notes: null },
+  study_materials: { content: null, folder: null, topic_id: null, url: null },
+  folders: {},
   profiles: {
     grading_scale: "ten", week_start: 1, time_format: "12", study_minutes: [120, 120, 120, 120, 120, 120, 120],
-    weekly_goal_minutes: null, setup_done_at: null,
+    weekly_goal_minutes: null, setup_done_at: null, full_name: null, username: null, avatar_url: null, birthday: null,
+    profession: null, resume_url: null, school_name: null, age: null, current_cgpa: null, tenth_percentage: null,
+    twelfth_percentage: null, ug_college: null, ug_course: null, pg_college: null, pg_course: null,
   },
+  qualifications: { position: 0, institution: null, result: null, year: null },
+  certificates: { expires_on: null, file_url: null },
+  user_badges: {},
+  ai_notes: { content: null, refinement_history: null, source_material_ids: null, topic_id: null },
+  quiz_attempts: { source_material_reference: null },
+  semester_gpas: { credits: null },
 };
 
-export function memoryStore(contents: Contents = {}, account = "student"): Store & { rows: <T extends TableName>(table: T) => Row<T>[] } {
+type MemoryStore = Store & { rows: <T extends TableName>(table: T) => Row<T>[]; contents: () => Contents };
+
+export function memoryStore(contents: Contents = {}, account = "student"): MemoryStore {
   const tables = new Map<TableName, Record<string, unknown>[]>();
   const rows = (table: TableName) => {
     if (!tables.has(table)) tables.set(table, []);
@@ -64,6 +86,7 @@ export function memoryStore(contents: Contents = {}, account = "student"): Store
   return {
     account,
     rows: (table) => copy(rows(table)),
+    contents: () => copy(Object.fromEntries(tables)),
     list: async (table) => copy(rows(table)),
     insert: async (table, given) => copy(add(table, given)),
     update: async (table, id, changes) => {

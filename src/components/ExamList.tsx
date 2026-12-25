@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { Pencil } from "lucide-react";
 import { ExamDialog } from "@/components/ExamDialog";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { Button } from "@/components/ui/button";
 import type { Row } from "@/data/store";
 import { daysLeft, type ExamView } from "@/lib/exams";
-import { daysUntil, parseLocalDate, todayLocal } from "@/lib/localDate";
+import { weekdayFullDate } from "@/lib/format";
+import { daysUntil, todayLocal } from "@/lib/localDate";
 import { cn } from "@/lib/utils";
 
 export const ExamList = ({ exams }: { exams: ExamView[] }) => {
@@ -22,7 +22,7 @@ export const ExamList = ({ exams }: { exams: ExamView[] }) => {
               <div className="min-w-0 flex-1">
                 <p className="break-words text-lg font-semibold">{title}</p>
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                  {format(parseLocalDate(date), "EEE d MMM yyyy")}
+                  {weekdayFullDate(date)}
                   {subjects.map((subject) => (
                     <span key={subject.id} className="flex items-center gap-1.5"><SubjectSwatch color={subject.color} />{subject.name}</span>
                   ))}

@@ -8,12 +8,16 @@ import { PersonalCard } from "@/components/PersonalCard";
 import { PlanningCard } from "@/components/PlanningCard";
 import { QualificationsCard } from "@/components/QualificationsCard";
 import { ResumeCard } from "@/components/ResumeCard";
+import { GUEST } from "@/data/guest";
 import { useRows } from "@/data/hooks";
+import { useStore } from "@/data/StoreProvider";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BADGE_INFO, type BadgeType } from "@/lib/badgeUtils";
 
 const Profile = () => {
   usePageTitle("Profile");
+  // Files and badges need an account.
+  const guest = useStore().account === GUEST;
   const { rows: [profiles, badges], loading } = useRows("profiles", "user_badges");
   const { hash } = useLocation();
 
@@ -39,18 +43,18 @@ const Profile = () => {
         <div className="space-y-4">
           <QualificationsCard />
           <CertificatesCard />
-          <ResumeCard profile={profile} />
+          {!guest && <ResumeCard profile={profile} />}
           <AccountCard />
         </div>
       </div>
-      <section aria-labelledby="badges" className="mt-8">
+      {!guest && <section aria-labelledby="badges" className="mt-8">
         <h2 id="badges" className="mb-3 text-xl font-semibold">Badges, {earned.size} of {Object.keys(BADGE_INFO).length}</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {(Object.keys(BADGE_INFO) as BadgeType[]).map((type) => (
             <BadgeCard key={type} badgeType={type} earned={earned.has(type)} earnedAt={earned.get(type)} />
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 };

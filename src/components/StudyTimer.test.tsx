@@ -170,6 +170,17 @@ describe("StudyTimer", () => {
     expect(screen.getByRole("button", { name: /^pause$/i })).toBeTruthy();
   });
 
+  it("a timer forgotten for more than a day can still be saved, with the hours its day has left", async () => {
+    setUp([
+      { id: "done", subject_id: "maths", status: "completed", duration: 7200, date: "2026-11-18" },
+      { id: "forgotten", subject_id: "maths", status: "running", duration: 0, resumed_at: new Date(T0 - 40 * 3_600_000).toISOString(), date: "2026-11-18" },
+    ]);
+    await mount();
+    await click(/save/i);
+    expect(rows()[1]).toMatchObject({ status: "completed", duration: 22 * 3600, resumed_at: null });
+    expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("24 hours"));
+  });
+
   it("saving with no time studied removes the row", async () => {
     await mount();
     await chooseSubject("maths");

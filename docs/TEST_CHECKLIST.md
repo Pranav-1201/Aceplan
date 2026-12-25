@@ -7,7 +7,7 @@ legitimately change and say why in `docs/DECISIONS.md`.
 | Check | Command | Expected today |
 |---|---|---|
 | Types | `npm run typecheck` | No diagnostics, exit 0. Compiles all 104+ files under `src/` (`tsc -p tsconfig.app.json --listFilesOnly` lists them; the root tsconfig alone compiles nothing) |
-| Unit tests | `npm test` | `Test Files 39 passed (39)`, `Tests 369 passed (369)` (2026-12-24). Zero collected tests is a failure (`passWithNoTests: false`). On the owner's laptop use `npx vitest run --maxWorkers=1` |
+| Unit tests | `npm test` | `Test Files 44 passed (44)`, `Tests 415 passed (415)` (2026-12-24). Zero collected tests is a failure (`passWithNoTests: false`). On the owner's laptop use `npx vitest run --maxWorkers=1` |
 | Build | `npm run build` | Exit 0, 3579 modules, 63 JS chunks (measured 2026-12-23). One chunk-size warning, for the notes editor: 485.27 kB and no warning in CI on 2026-09-29, 507.48 kB and a warning in CI on 2026-11-18; the Tiptap update in B14 falls between the two and is the likely cause. Main entry chunk 490.04 kB (147.64 kB gzip); the notes editor chunk (507.57 kB) and the charts chunk (362.44 kB) load only on the pages that use them. It was one 1,821.88 kB (524.30 kB gzip) file before route-level splitting. A warning for any other chunk or a much larger entry chunk is a regression |
 | Types of the browser tests | `npx tsc -p e2e/tsconfig.json` | No output, exit 0. Run it after every change in `e2e/`: `npm run typecheck` does not cover that folder |
 | Lint | `npm run lint` | Exit 0: 0 errors, 5 warnings (react-refresh, in files that export more than a component). Red until 2026-12-24 (D3). Strict typing is on, so `npm run typecheck` also finds missing null checks |

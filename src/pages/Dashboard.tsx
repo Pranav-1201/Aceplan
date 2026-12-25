@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { AssignmentDialog } from "@/components/AssignmentDialog";
 import { AssignmentList } from "@/components/AssignmentList";
@@ -12,10 +11,11 @@ import UpcomingExams from "@/components/UpcomingExams";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRows } from "@/data/hooks";
+import { longDate } from "@/lib/format";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { usePlan } from "@/hooks/usePlan";
 import { useSettings } from "@/hooks/useSettings";
-import { addDays, parseLocalDate } from "@/lib/localDate";
+import { addDays } from "@/lib/localDate";
 
 // The home screen (roadmap ST4): what to study today, the timer, the next class, and what is coming up.
 const Dashboard = () => {
@@ -39,7 +39,7 @@ const Dashboard = () => {
   return (
     <div className="page">
       <h1 className="text-3xl font-bold">Today</h1>
-      <p className="mb-6 text-muted-foreground">{format(parseLocalDate(today), "EEEE, d MMMM")}</p>
+      <p className="mb-6 text-muted-foreground">{longDate(today)}</p>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
         <div className="space-y-4">
           <TodayPlan plan={plan} blocks={blocks} />

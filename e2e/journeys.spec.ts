@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, addSampleData, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
+import { PASSWORD, addSampleData, createStudent, guestData, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
 
 // Roadmap Q6: what a student actually does, on a phone and on a desktop, against a real Supabase.
 // Each result is checked again after a reload, which proves it was saved and not only shown.
@@ -351,4 +351,158 @@ test("deleting the account removes every row and file", async ({ page }) => {
 
   expect(await left()).toEqual([0, 0, 0, 0, 0, 0, 0]);
   expect((await client.auth.signInWithPassword({ email, password: PASSWORD })).error?.code).toBe("invalid_credentials");
+});
+
+// Roadmap ST5: a visitor works without an account, and later takes everything along.
+test("start without an account, come back, and move the work into an account", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Start without an account" }).click();
+  await page.getByLabel("Term (optional)").fill("Semester 3");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("textbox", { name: "Subjects" }).fill("Optics\nAlgebra");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Exam name").fill("Midterm");
+  await page.getByLabel("Date").fill(new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10));
+  await page.getByRole("button", { name: "Make my plan" }).click();
+  const start = page.getByRole("button", { name: "Start Optics" });
+  await expect(start).toBeVisible();
+  await page.reload();
+  await expect(start).toBeVisible();
+
+  const { email, client, id } = await createStudent();
+  await signInByForm(page, email, PASSWORD);
+  await page.getByRole("button", { name: "Move into my account" }).click();
+  await expect(page.getByText("Your work is in your account now")).toBeVisible();
+  await expect(start).toBeVisible();
+
+  const subjects = await client.from("subjects").select("name, user_id, terms(name)").order("name");
+  expect(subjects.data).toEqual(["Algebra", "Optics"].map((name) => ({ name, user_id: id, terms: { name: "Semester 3" } })));
+  expect((await client.from("exam_subjects").select("id")).data).toHaveLength(1);
+  // Nothing stays behind for the next person at this computer.
+  await page.reload();
+  await expect(start).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("aceplan-guest"))).toBeNull();
+});
+
+// The account's own rules (unique names, one open timer, access rules, triggers) meet every kind of row.
+test("move a guest's work into an account that is already in use", async ({ page }) => {
+  const student = await createStudent();
+  const { client, id } = student;
+  const count = async (table: string) => (await client.from(table).select("id")).data!.length;
+  await addSampleData(student); // Has a "Semester 3" too.
+  await client.from("profiles").update({ setup_done_at: new Date().toISOString(), full_name: "Own Name" }).eq("id", id);
+  const open = await client.from("study_sessions").insert({
+    user_id: id, date: new Date().toISOString().slice(0, 10), duration: 0, status: "running", resumed_at: new Date().toISOString(),
+  });
+  expect(open.error).toBeNull();
+  const guest = JSON.parse(guestData()).tables as Record<string, object[]>;
+  const tables = Object.keys(guest).filter((table) => table !== "profiles");
+  const before = Object.fromEntries(await Promise.all(tables.map(async (table) => [table, await count(table)] as const)));
+
+  await page.goto("/");
+  await page.evaluate((text) => localStorage.setItem("aceplan-guest", text), JSON.stringify({ tables: guest }));
+  await signInByForm(page, student.email, PASSWORD);
+  const move = page.getByRole("button", { name: "Move into my account" });
+  await expect(move).toBeVisible();
+
+  // "Not now" holds on the next page, and signing out does not open the guest's planner.
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.getByRole("link", { name: "Timetable" }).first().click();
+  await expect(page.getByRole("heading", { name: "Timetable" })).toBeVisible();
+  await expect(move).toHaveCount(0);
+  await signOut(page);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/auth$/);
+
+  await signInByForm(page, student.email, PASSWORD);
+  await move.click();
+  await expect(page.getByText("Your work is in your account now")).toBeVisible();
+
+  const after = Object.fromEntries(await Promise.all(tables.map(async (table) => [table, await count(table)] as const)));
+  // The term was there under the same name; everything else is new.
+  expect(after).toEqual(Object.fromEntries(tables.map((table) => [table, before[table] + (table === "terms" ? 0 : guest[table].length)])));
+  const optics = await client.from("subjects").select("terms(name, position)").eq("name", "Optics").single();
+  expect(optics.data).toEqual({ terms: { name: "Semester 3", position: 3 } });
+  const running = await client.from("study_sessions").select("id").eq("status", "running");
+  expect(running.data).toHaveLength(1);
+  const ended = await client.from("study_sessions").select("status, duration").not("assignment_id", "is", null).single();
+  expect(ended.data!.status).toBe("completed");
+  expect(ended.data!.duration).toBeGreaterThanOrEqual(660);
+  expect((await client.from("profiles").select("full_name").single()).data).toEqual({ full_name: "Own Name" });
+});
+
+test("find a topic and go to its subject", async ({ page }) => {
+  const student = await createStudent();
+  const subject = await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/exams");
+  const more = page.getByRole("button", { name: "More", exact: true });
+  const open = page.getByRole("button", { name: "Search" });
+  await expect(more.or(open).first()).toBeVisible();
+  if (await more.isVisible()) await more.click();
+  await open.click();
+  await page.getByRole("searchbox", { name: "Search your planner" }).fill("gauss");
+  await expect(page.getByText("Topic in Linear Algebra and Numerical Methods")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/subject/${subject}$`));
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+
+// Roadmap ST9. The service worker takes over with the second visit.
+test("open the app and use the timer without a connection", async ({ page, context }) => {
+  const student = await createStudent();
+  await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto("/dashboard");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Study timer" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  await context.setOffline(true);
+  await page.goto("/timetable");
+  await expect(page.getByText("You are offline.")).toBeVisible();
+  await expect(page.getByText("Physics").locator("visible=true").first()).toBeVisible();
+  await page.goto("/dashboard");
+  await page.getByLabel("Subject", { exact: true }).click();
+  await page.getByRole("option", { name: "Physics" }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.reload();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Physics session saved/)).toBeVisible();
+  const sessions = async () => (await student.client.from("study_sessions").select("id")).data!.length;
+  expect(await sessions()).toBe(4);
+
+  await context.setOffline(false);
+  await expect.poll(sessions).toBe(5);
+  await page.reload();
+  await expect(page.getByText("You are offline.")).toHaveCount(0);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("aceplan-outbox")))).toEqual([]);
+  // Nothing of the student stays after signing out.
+  await signOut(page);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("aceplan-")))).toEqual([]);
+});
+
+test("sign out without a connection", async ({ page, context }) => {
+  // Through the form: signInQuietly would sign in again on every load.
+  const { email } = await createStudent();
+  await signInByForm(page, email, PASSWORD);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => null));
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "When do you study?" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const otherTab = await context.newPage();
+  await otherTab.goto("/exams");
+  await expect(otherTab.getByRole("heading", { name: "Exams", exact: true })).toBeVisible();
+  await page.bringToFront();
+  await context.setOffline(true);
+  await signOut(page);
+  await expect(otherTab).toHaveURL(/\/auth$/);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /^(aceplan|sb)-/.test(key)))).toEqual([]);
+  await context.setOffline(false);
+  await page.goto("/dashboard");
+  await expect(page).toHaveURL(/\/auth$/);
 });

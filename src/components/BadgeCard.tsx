@@ -1,8 +1,8 @@
-import { format } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BADGE_INFO, type BadgeType } from "@/lib/badgeUtils";
 import { Lock } from "lucide-react";
+import { fullDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface BadgeCardProps {
@@ -24,7 +24,7 @@ const BadgeCard = ({ badgeType, earned = false, earnedAt }: BadgeCardProps) => {
           <p className="text-xs text-muted-foreground">{info.description}</p>
           {earned && earnedAt && (
             <Badge variant="secondary" className="text-xs">
-              {format(new Date(earnedAt), "d MMM yyyy")}
+              {fullDate(earnedAt)}
             </Badge>
           )}
           {!earned && (

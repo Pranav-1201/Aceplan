@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { forgetAccount, storedAccount } from "@/data/savedCopies";
 import type { Store, TableName } from "@/data/store";
 
 // Every table with something of the student in it. A record and not a list, so that forgetting a new
@@ -22,8 +23,10 @@ export async function exportAccount(store: Store, now = new Date()): Promise<str
 
 /** Deletes the account with all rows and files, then forgets the session in this browser. */
 export async function deleteAccount(): Promise<void> {
+  const account = storedAccount();
   const { error } = await supabase.functions.invoke("delete-account", { method: "POST" });
   if (error) throw error;
   // Only here: the server no longer knows this session, so it could not end it.
   await supabase.auth.signOut({ scope: "local" });
+  if (account) forgetAccount(account);
 }

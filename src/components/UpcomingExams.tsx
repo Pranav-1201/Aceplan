@@ -1,10 +1,10 @@
-import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useRows } from "@/data/hooks";
 import { daysLeft, viewExams } from "@/lib/exams";
-import { daysUntil, parseLocalDate, todayLocal } from "@/lib/localDate";
+import { weekdayDate } from "@/lib/format";
+import { daysUntil, todayLocal } from "@/lib/localDate";
 import { cn } from "@/lib/utils";
 
 const SHOWN = 5;
@@ -27,7 +27,7 @@ const UpcomingExams = () => {
                 <div className="min-w-0">
                   <p className="font-medium">{title}</p>
                   <p className="flex flex-wrap items-center gap-x-3 text-sm text-muted-foreground">
-                    {format(parseLocalDate(date), "EEE d MMM")}
+                    {weekdayDate(date)}
                     {subjects.map((subject) => (
                       <span key={subject.id} className="flex items-center gap-1.5"><SubjectSwatch color={subject.color} />{subject.name}</span>
                     ))}

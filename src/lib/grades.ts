@@ -1,3 +1,5 @@
+import { decimal } from "@/lib/format";
+
 // Grade arithmetic (roadmap ST13). All of it is plain numbers, so it can be checked by hand; the tests do.
 
 export type Scale = "percent" | "ten" | "four" | "letter";
@@ -22,16 +24,16 @@ const letterFor = (percent: number) => LETTERS.find((row) => percent >= row.from
 
 /** A result in percent, written in the student's scale. */
 export function inScale(percent: number, scale: Scale): string {
-  if (scale === "percent") return `${percent.toFixed(1)}%`;
-  if (scale === "ten") return (percent / 10).toFixed(2);
+  if (scale === "percent") return `${decimal(percent, 1)}%`;
+  if (scale === "ten") return decimal(percent / 10, 2);
   const { letter, points } = letterFor(percent);
-  return scale === "four" ? points.toFixed(1) : letter;
+  return scale === "four" ? decimal(points, 1) : letter;
 }
 
 /** A term's or a whole degree's grade, written in the student's scale. */
 export function showGrade(grade: number, scale: Scale): string {
-  if (scale === "percent") return `${grade.toFixed(1)}%`;
-  if (scale !== "letter") return grade.toFixed(2);
+  if (scale === "percent") return `${decimal(grade, 1)}%`;
+  if (scale !== "letter") return decimal(grade, 2);
   return LETTERS.reduce((best, row) => (Math.abs(row.points - grade) < Math.abs(best.points - grade) ? row : best)).letter;
 }
 

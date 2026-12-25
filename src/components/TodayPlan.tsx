@@ -1,4 +1,3 @@
-import { format } from "date-fns";
 import { Check, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ConfidencePicker } from "@/components/ConfidencePicker";
@@ -7,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useById, useRows } from "@/data/hooks";
 import type { PlannedBlock } from "@/hooks/usePlan";
 import { useTimer } from "@/hooks/useTimer";
-import { parseLocalDate } from "@/lib/localDate";
+import { shortDate, weekdayAndDay } from "@/lib/format";
 import { DEFAULT_SUBJECT_MINUTES, type Plan } from "@/lib/planner";
 import { formatStudyTime } from "@/lib/studyStats";
 
@@ -56,7 +55,7 @@ export const TodayPlan = ({ plan, blocks }: { plan: Plan; blocks: PlannedBlock[]
                 <p className="flex items-center gap-2 font-semibold"><SubjectSwatch color={subject?.color} />{block.title}</p>
                 <p className="text-sm text-muted-foreground">
                   {topic && subject && `${subject.name}, `}
-                  {block.assignmentId ? `due ${format(parseLocalDate(block.last), "d MMM")}` : `for ${block.goal}`}
+                  {block.assignmentId ? `due ${shortDate(block.last)}` : `for ${block.goal}`}
                 </p>
                 {assumed && (
                   <p className="text-sm text-muted-foreground">
@@ -73,7 +72,7 @@ export const TodayPlan = ({ plan, blocks }: { plan: Plan; blocks: PlannedBlock[]
                   className="w-24"
                   variant={running ? "secondary" : "default"}
                   disabled={busy || !!session}
-                  aria-label={running ? `The timer is on ${block.title}` : `Start ${block.title}`}
+                  aria-label={running ? `Started, the timer is on ${block.title}` : `Start ${block.title}`}
                   onClick={() => start({ subject_id: block.subjectId, topic_id: block.topicId, assignment_id: block.assignmentId })}
                 >
                   {running ? "Started" : <><Play className="mr-2 h-4 w-4" />Start</>}
@@ -100,7 +99,7 @@ export const TodayPlan = ({ plan, blocks }: { plan: Plan; blocks: PlannedBlock[]
           <dl className="mt-3 space-y-2 text-sm">
             {ahead.map((day) => (
               <div key={day.date} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 sm:grid-cols-[4.5rem_5rem_minmax(0,1fr)]">
-                <dt className="font-medium">{format(parseLocalDate(day.date), "EEE d")}</dt>
+                <dt className="font-medium">{weekdayAndDay(day.date)}</dt>
                 <dd>{time(day.blocks.reduce((sum, block) => sum + block.minutes, 0))}</dd>
                 <dd className="col-start-2 text-muted-foreground sm:col-start-3">{day.blocks.map((block) => block.title).join(", ")}</dd>
               </div>

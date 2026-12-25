@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
-import { addSampleData, createStudent, signInQuietly, type Student } from "./support";
+import { addSampleData, createStudent, guestData, signInQuietly, type Student } from "./support";
 
 // Roadmap Q7: every page, at five screen widths, must not scroll sideways and must have no
 // serious accessibility fault. Accessibility is checked on a phone in the light theme and on a
@@ -72,18 +72,42 @@ for (const route of SIGNED_IN) {
   });
 }
 
+for (const route of ["/dashboard", "/profile", "/quiz"]) {
+  test(`${route} (without an account)`, async ({ page }) => {
+    await page.addInitScript((text) => localStorage.setItem("aceplan-guest", text), guestData());
+    await check(page, route, route);
+  });
+}
+
 // The same check with a tab or a window open, where faults hide from a look at the page alone.
 const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   ["assignments", "/exams", (page) => page.getByRole("tab", { name: "Assignments" }).click()],
   ["grades", "/exams", (page) => page.getByRole("tab", { name: "Grades" }).click()],
   ["editing an exam", "/exams", (page) => page.getByRole("button", { name: "Edit Midterm" }).first().click()],
   ["adding a class", "/timetable", (page) => page.getByRole("button", { name: "Add a class" }).click()],
+  ["opening a calendar file", "/timetable", async (page) => {
+    await page.getByRole("button", { name: "More timetable actions" }).click();
+    await page.getByRole("menuitem", { name: "Open a calendar file" }).click();
+    await page.getByLabel("File ending in .ics").setInputFiles({ name: "a.ics", mimeType: "text/calendar", buffer: Buffer.from(
+      "BEGIN:VCALENDAR\nBEGIN:VEVENT\nDTSTART:20260105T090000\nDTEND:20260105T100000\nRRULE:FREQ=WEEKLY\nSUMMARY:Optics\nEND:VEVENT\nEND:VCALENDAR") });
+    await page.getByRole("button", { name: "Add 1" }).waitFor();
+  }],
   ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
   ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
   ["cropping a picture", "/profile", async (page) => {
     await page.locator("input[type=file][accept='image/*']").first().setInputFiles("public/icon-512.png");
     await page.getByRole("slider", { name: "Zoom" }).waitFor();
+  }],
+  ["moving a guest's work", "/dashboard", async (page) => {
+    await page.evaluate((text) => localStorage.setItem("aceplan-guest", text), guestData());
+    await page.reload();
+    await page.getByRole("button", { name: "Move into my account" }).waitFor();
+  }],
+  ["searching", "/exams", async (page) => {
+    await page.keyboard.press("Control+k");
+    await page.getByRole("searchbox", { name: "Search your planner" }).fill("eigen");
+    await page.getByRole("link", { name: /Eigenvalues and eigenvectors/ }).waitFor();
   }],
   ["deleting the account", "/profile", (page) => page.getByRole("button", { name: "Delete account" }).click()],
 ];

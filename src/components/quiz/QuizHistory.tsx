@@ -1,8 +1,8 @@
 import { useRows } from "@/data/hooks";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
 import { Trophy, Calendar, BarChart3 } from "lucide-react";
+import { dateAndTime } from "@/lib/format";
 
 const QuizHistory = () => {
   const { rows: [saved], loading } = useRows("quiz_attempts");
@@ -48,7 +48,7 @@ const QuizHistory = () => {
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                     <Calendar className="h-3 w-3" />
-                    {format(new Date(attempt.created_at), "MMM d, yyyy h:mm a")}
+                    {dateAndTime(attempt.created_at)}
                   </div>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { MoreHorizontal, Printer, Settings, Trash2 } from "lucide-react";
+import { CalendarArrowDown, CalendarArrowUp, MoreHorizontal, Printer, Settings, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ExportCalendarDialog, ImportCalendarDialog } from "@/components/CalendarDialogs";
 import { ClearTimetableDialog } from "@/components/ClearTimetableDialog";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { PeriodDialog } from "@/components/PeriodDialog";
@@ -12,15 +13,16 @@ import { useById, useDelete, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useSettings } from "@/hooks/useSettings";
-import { AI_TOOLS } from "@/lib/site";
+import { useAiTools } from "@/hooks/useAiTools";
 
 const Timetable = () => {
   usePageTitle("Timetable");
+  const aiTools = useAiTools();
   const { rows: [periods, subjects], loading } = useRows("timetable_periods", "subjects");
   const { settings: { clock, weekStart }, loading: loadingSettings } = useSettings();
   const subjectOf = useById(subjects);
   const remove = useDelete();
-  const [dialog, setDialog] = useState<"add" | "photo" | "clear" | Row<"timetable_periods"> | null>(null);
+  const [dialog, setDialog] = useState<"add" | "photo" | "clear" | "import" | "export" | Row<"timetable_periods"> | null>(null);
   const shown = periods.map((period) => ({ ...period, subjects: subjectOf.get(period.subject_id ?? "") ?? null }));
 
   // Paper gets the light theme whichever one is on screen, also when printing from the browser menu.
@@ -51,7 +53,7 @@ const Timetable = () => {
           <h1 className="text-3xl font-bold">Timetable</h1>
           <div className="flex flex-wrap gap-2 print:hidden">
             <Button onClick={() => setDialog("add")}>Add a class</Button>
-            {AI_TOOLS && <Button onClick={() => setDialog("photo")} variant="outline">Read from a photo</Button>}
+            {aiTools && <Button onClick={() => setDialog("photo")} variant="outline">Read from a photo</Button>}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="icon" aria-label="More timetable actions">
@@ -62,6 +64,14 @@ const Timetable = () => {
                 <DropdownMenuItem onClick={() => window.print()} disabled={periods.length === 0}>
                   <Printer className="mr-2 h-4 w-4" />
                   Print
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDialog("export")}>
+                  <CalendarArrowDown className="mr-2 h-4 w-4" />
+                  Save as a calendar file
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDialog("import")}>
+                  <CalendarArrowUp className="mr-2 h-4 w-4" />
+                  Open a calendar file
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link to="/my-subjects"><Settings className="mr-2 h-4 w-4" />Subjects</Link>
@@ -80,8 +90,8 @@ const Timetable = () => {
             <h2 className="mb-1 text-xl font-semibold">No classes yet</h2>
             <p className="text-muted-foreground">
               {subjects.length === 0
-                ? `Add your subjects first and then your classes${AI_TOOLS ? ", or read your timetable from a photo" : ""}.`
-                : `Add your first class${AI_TOOLS ? ", or read your whole timetable from a photo" : ""}.`}
+                ? `Add your subjects first and then your classes${aiTools ? ", or read your timetable from a photo" : ""}.`
+                : `Add your first class${aiTools ? ", or read your whole timetable from a photo" : ""}.`}
             </p>
           </div>
         ) : (
@@ -90,6 +100,8 @@ const Timetable = () => {
           </div>
         )}
       </div>
+      {dialog === "export" && <ExportCalendarDialog onClose={() => setDialog(null)} />}
+      {dialog === "import" && <ImportCalendarDialog onClose={() => setDialog(null)} />}
       {dialog === "add" && <PeriodDialog onClose={() => setDialog(null)} />}
       {dialog && typeof dialog === "object" && <PeriodDialog period={dialog} onClose={() => setDialog(null)} />}
       <UploadTimetableDialog open={dialog === "photo"} onOpenChange={(open) => !open && setDialog(null)} />

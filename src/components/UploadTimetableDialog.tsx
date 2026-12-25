@@ -1,7 +1,5 @@
-import { randomSubjectColor } from "@/lib/subjectColors";
+import { addClasses } from "@/lib/addClasses";
 import { useChange, useRows } from "@/data/hooks";
-import type { NewRow, Row } from "@/data/store";
-import { matchSubject } from "@/lib/matchSubject";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -88,23 +86,10 @@ export const UploadTimetableDialog = ({
 
       const parsedPeriods = data.periods as ParsedPeriod[];
 
-      const saved = await change(async (store) => {
-        // One after the other, so that a new subject with several classes is made only once.
-        const known: Pick<Row<"subjects">, "id" | "name">[] = [...subjects];
-        const rows: NewRow<"timetable_periods">[] = [];
-        for (const period of parsedPeriods) {
-          let subject = matchSubject(period.subject, known);
-          if (!subject) {
-            [subject] = await store.insert("subjects", [{ name: period.subject.trim().slice(0, 100), color: randomSubjectColor() }]);
-            known.push(subject);
-          }
-          rows.push({
-            subject_id: subject.id, day_of_week: period.day_of_week, start_time: period.start_time, end_time: period.end_time,
-            location: period.location || null, teacher: period.teacher || null,
-          });
-        }
-        await store.insert("timetable_periods", rows);
-      }, { done: `${parsedPeriods.length} classes added from your photo` });
+      const saved = await change((store) => addClasses(store, parsedPeriods.map((period) => ({
+        name: period.subject, day: period.day_of_week, start: period.start_time, end: period.end_time,
+        location: period.location, teacher: period.teacher,
+      })), subjects), { done: `${parsedPeriods.length} classes added from your photo` });
       if (!saved) return;
       setFile(null);
       setInstructions("");

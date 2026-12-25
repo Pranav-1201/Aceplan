@@ -32,6 +32,18 @@ export function elapsedSeconds(row: TimerRow, now: number): number {
   return row.duration + Math.max(0, Math.floor((now - resumed) / 1000));
 }
 
+/**
+ * Seconds that this session may still have on its day. The database refuses more than 24 hours for one date
+ * (validate_daily_study_time), so a timer forgotten for longer could otherwise never be paused or stopped.
+ */
+export function roomInDay(
+  session: { id: string; date: string },
+  sessions: { id: string; date: string; status: string; duration: number }[],
+): number {
+  const others = sessions.filter((row) => row.id !== session.id && row.date === session.date && row.status !== "abandoned");
+  return Math.max(0, 86_400 - others.reduce((sum, row) => sum + row.duration, 0));
+}
+
 /** What the student is studying. */
 export interface StudyTarget {
   subject_id: string | null;

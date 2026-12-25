@@ -472,3 +472,62 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - `.github/workflows/watch.yml` asks every hour whether the site and the database answer and whether there
   were reports. A failed run makes GitHub send an email. A crash can therefore take an hour to be noticed.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D35: Using the app without an account
+- A guest's data is one text in the browser's storage, behind the same `Store` interface as the database, so
+  no screen has a second version. Anonymous Supabase accounts were rejected: every curious visitor would
+  leave a row on the server, and the data would be lost with the browser anyway.
+- Each action reads, changes and writes the text in one go, so two open tabs cannot undo each other.
+- Files, badges and the AI tools need an account. The browser's storage is too small for files, and badges are
+  awarded by the database.
+- After signing in the student is asked whether to move the work. It is not moved by itself, because on a
+  shared computer it can be somebody else's.
+- Once somebody has signed in, a guest's work left in the browser waits until it is asked for ("without an
+  account" on the sign-in page). Otherwise a student whose session ends would take it for their own planner.
+- The guest store refuses what the database refuses: double names and pairs, a second open timer, more than 24
+  hours in a day. Data that breaks a rule could never be moved.
+- When account and guest have time on the same day, the moved sessions are cut to the 24 hours of that day.
+- A move deletes the copy on the device only after everything has arrived. Rows keep their ids, so a move that
+  failed can be repeated without doubles. Settings of an account that is already in use stay as they are.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D36: Calendar files
+- Written and read by our own code (`src/lib/calendarFile.ts`), without a library: the app needs a small part
+  of the format, and a new dependency needs the owner's approval.
+- Class times are written with the student's time zone and its rules in the file. Times without a zone would be
+  shorter, but reports differ on what calendar apps make of them.
+- When reading, a time with a zone is taken as written: nine o'clock at the university is nine o'clock in the
+  timetable. Only times in UTC are converted.
+- The app does not know when a term ends, so it asks for the last day of classes when saving a file.
+- Nothing is added before the student has seen the list. Exams and assignments are recognised by words in the
+  title; other appointments are listed but not chosen.
+- The private feed, which a calendar app reads by itself, is not built. It needs an address that answers without
+  a sign-in, and that is the owner's decision.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D37: Without a connection
+- Everything can be read as it was loaded last, and the study timer works. All other changes need a connection
+  and say so. Editing everything offline would need rules for every kind of conflict; a timer needs few.
+- Timer changes wait in the browser, one entry for each session, and are sent when the connection is back. A
+  session gets its id before the first try, so one whose answer was lost is not counted twice. If another device
+  has started a timer meanwhile, that one goes on and this one ends with its time.
+- Materials, notes and quizzes are not copied: long texts would fill the browser's storage.
+- Signing out deletes the copies. Study time that could not be sent stays, because it exists nowhere else.
+- The service worker is written by `scripts/prerender.mjs`, without a library. Pages come from the network first,
+  so a release shows at once. It is registered only inside the app, not on the public pages.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D38: Dates and numbers
+- `src/lib/format.ts` is the only file that turns them into text; a test looks for others.
+- The order follows the region of the browser ("5 Mar" in India, "Mar 5" in the United States), the words stay
+  English like the rest of the app. The clock and the first day of the week are the student's own settings.
+- The app's words are not collected in one place for translation yet. That is worth doing when a second language
+  is decided.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D39: Reminders
+- They are part of the calendar file: the student's own calendar app does the reminding, also when AcePlan is
+  closed. Each app decides whether it takes reminders from a file.
+- Reminders sent by AcePlan are not built. Email needs a domain and a sending service, and notifications to a
+  closed app need a server that sends them on time. Both need the live project and a decision of the owner.
+Recorded by claude-opus-5-6, 2026-12-24.

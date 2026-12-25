@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { PasswordInput } from "@/components/PasswordInput";
 import { SampleExamCalendar } from "@/components/SampleExamCalendar";
+import { readGuest } from "@/data/guest";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import {
   RESET_SENT_NOTICE,
@@ -221,6 +222,11 @@ const Auth = () => {
             </form>
           </TabsContent>
         </Tabs>}
+        <p className="mt-6 text-sm text-muted-foreground">
+          {readGuest() !== null
+            ? <>Your work in this browser can move into your account after you sign in. Or <Link to="/dashboard?guest" className="underline underline-offset-4">go on without an account</Link>.</>
+            : <>Just looking? <Link to="/dashboard?guest" className="underline underline-offset-4">Try it without an account</Link>.</>}
+        </p>
       </main>
 
       <aside className="hidden flex-col justify-center bg-card px-12 lg:flex xl:px-20">

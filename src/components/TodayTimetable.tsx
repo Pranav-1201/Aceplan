@@ -4,7 +4,8 @@ import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useById, useRows } from "@/data/hooks";
 import { useSettings } from "@/hooks/useSettings";
-import { cn, formatTime } from "@/lib/utils";
+import { formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 const clockNow = () => new Date().toTimeString().slice(0, 8);
 

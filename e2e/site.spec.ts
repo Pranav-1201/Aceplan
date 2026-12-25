@@ -47,6 +47,13 @@ test("unknown addresses answer 404", async ({ request }) => {
   for (const path of ["/no-such-page", "/assets/old-chunk.js"]) expect((await request.get(path)).status()).toBe(404);
 });
 
+test("the service worker keeps files that exist", async ({ request }) => {
+  const script = await (await request.get("/sw.js")).text();
+  const files: string[] = JSON.parse(/const FILES = (\[.*\]);/.exec(script)![1]);
+  expect(files.length).toBeGreaterThan(20);
+  for (const file of files) expect((await request.get(file, { maxRedirects: 0 })).status(), file).toBe(200);
+});
+
 test("security headers are on every page", async ({ request }) => {
   for (const path of ["/", "/dashboard", "/no-such-page"]) {
     const headers = (await request.get(path)).headers();

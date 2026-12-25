@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useChange, useRows } from "@/data/hooks";
 import type { Row, Store } from "@/data/store";
 import { todayLocal } from "@/lib/localDate";
-import { pauseUpdate, resumeUpdate, startInsert, stopUpdate, type SessionStatus, type StudyTarget, type TimerRow } from "@/lib/studyTimer";
+import { pauseUpdate, resumeUpdate, roomInDay, startInsert, stopUpdate, type SessionStatus, type StudyTarget, type TimerRow } from "@/lib/studyTimer";
 
 // The study timer, for every screen that shows or starts it. The open (running or paused)
 // `study_sessions` row is the whole state; the database allows one per student (migration
@@ -39,17 +39,21 @@ export function useTimer() {
     }
   };
 
+  // A timer that ran for longer than its day has room for is cut, and not refused by the database.
+  const fit = <U extends { duration: number }>(update: U): U => ({ ...update, duration: Math.min(update.duration, roomInDay(session!, sessions)) });
+
   return {
     session,
     sessions,
     busy: busy || loading,
     start: (about: StudyTarget) =>
       run((store) => store.insert("study_sessions", [startInsert(about, Date.now(), todayLocal())]), "Could not start the timer"),
-    pause: () => run((store) => store.update("study_sessions", session!.id, pauseUpdate(session!, Date.now())), "Could not pause the timer"),
+    pause: () => run((store) => store.update("study_sessions", session!.id, fit(pauseUpdate(session!, Date.now()))), "Could not pause the timer"),
     resume: () => run((store) => store.update("study_sessions", session!.id, resumeUpdate(session!, Date.now())), "Could not resume the timer"),
     /** Finishes the session, whether it is running or paused. */
     save: async (name: string) => {
-      const final = stopUpdate(session!, Date.now());
+      const full = stopUpdate(session!, Date.now());
+      const final = fit(full);
       const empty = final.duration <= 0;
       const saved = await run(
         (store) => empty ? store.remove("study_sessions", [session!.id]) : store.update("study_sessions", session!.id, final),
@@ -57,6 +61,7 @@ export function useTimer() {
       );
       if (saved && empty) toast.info("No time recorded to save");
       else if (saved) toast.success(`${name} session saved: ${clockTime(final.duration)}`);
+      if (saved && final.duration < full.duration) toast.info("The session was shortened: a day has only 24 hours");
     },
   };
 }

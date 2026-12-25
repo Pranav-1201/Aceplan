@@ -4,9 +4,11 @@
 //   app.html                     an empty page that starts the app, for every address behind the sign-in
 //   404.html                     the same, sent with status 404 for addresses that do not exist
 //   _redirects, _headers         rules for Cloudflare Pages
+//   sw.js                        keeps the app in the browser, for the time without a connection
 //   sitemap.xml                  only when SITE_URL is set, because it needs full addresses
 // Usage: node scripts/prerender.mjs [folder of the build, default "dist"] [folder of the server build, default "dist-ssr"]
-import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -67,6 +69,7 @@ const policy = [
   `img-src 'self' data: blob: ${supabase}`,
   `connect-src 'self' ${supabase}`,
   "manifest-src 'self'",
+  "worker-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
   "frame-ancestors 'none'",
@@ -80,6 +83,29 @@ write("_headers", `/*
   ! Access-Control-Allow-Origin
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+`);
+
+// The service worker (roadmap ST9, decision D37). Pages come from the network first, so a new release shows at
+// once; the kept app is used only when the network does not answer. The files have their content in their name
+// and never change. A new release is kept beside the old one until the last tab with the old one is closed.
+const kept = ["/app", "/theme.js", "/favicon.svg", "/icon-192.png", "/manifest.webmanifest",
+  ...readdirSync(join(dist, "assets")).sort().map((name) => `/assets/${name}`)];
+const contents = createHash("sha256");
+for (const file of kept) contents.update(file).update(readFileSync(join(dist, file === "/app" ? "app.html" : file)));
+write("sw.js", `const CACHE = "aceplan-${contents.digest("hex").slice(0, 16)}";
+const FILES = ${JSON.stringify(kept)};
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "no-cache" })))));
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((names) => Promise.all(names.filter((name) => name !== CACHE).map((name) => caches.delete(name)))));
+});
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
+  if (request.mode === "navigate") event.respondWith(fetch(request).catch(() => caches.match("/app")));
+  else event.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
+});
 `);
 
 if (siteUrl) {

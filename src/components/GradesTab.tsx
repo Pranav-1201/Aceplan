@@ -1,12 +1,11 @@
 import { lazy, Suspense } from "react";
-import { format } from "date-fns";
 import { SubjectGrades } from "@/components/SubjectGrades";
 import { TermGrades } from "@/components/TermGrades";
 import { useRows } from "@/data/hooks";
 import { useSettings } from "@/hooks/useSettings";
 import type { ExamView } from "@/lib/exams";
+import { shortDate } from "@/lib/format";
 import { overall, SCALES } from "@/lib/grades";
-import { parseLocalDate } from "@/lib/localDate";
 import { sortTerms } from "@/lib/terms";
 
 // The chart library is large, so it loads only when there is something to draw.
@@ -22,7 +21,7 @@ export const GradesTab = ({ exams }: { exams: ExamView[] }) => {
   // Percent, so that an exam out of 30 can be compared with one out of 100.
   const scored = exams.filter(({ exam }) => exam.score !== null)
     .map((view) => ({ ...view, percent: Math.round((view.exam.score! / view.exam.max_score) * 1000) / 10 }));
-  const scoreTrend = scored.map(({ title, date, percent }) => ({ title, date: format(parseLocalDate(date), "d MMM"), score: percent }));
+  const scoreTrend = scored.map(({ title, date, percent }) => ({ title, date: shortDate(date), score: percent }));
   const subjects = [...new Map(scored.flatMap((view) => view.subjects).map((subject) => [subject.id, subject])).values()];
   const subjectStats = subjects.map(({ id, name, color }) => ({
     name, color: color ?? "", average: Math.round(average(scored.filter((view) => view.subjects.some((subject) => subject.id === id)).map((view) => view.percent)) * 10) / 10,

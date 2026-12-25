@@ -4,6 +4,7 @@ import {
   pauseUpdate,
   resumeUpdate,
   startInsert,
+  roomInDay,
   stopUpdate,
   type TimerRow,
 } from "./studyTimer";
@@ -116,6 +117,15 @@ describe("stopUpdate", () => {
 
   it("refuses a row that is already completed", () => {
     expect(() => stopUpdate(completed(300), at(0))).toThrow();
+  });
+});
+
+describe("roomInDay", () => {
+  const row = (id: string, date: string, duration: number, status = "completed") => ({ id, date, duration, status });
+  it("is 24 hours minus the other sessions of the same date", () => {
+    const all = [row("a", "2026-11-18", 3600), row("b", "2026-11-17", 5000), row("c", "2026-11-18", 9000, "abandoned"), row("me", "2026-11-18", 700)];
+    expect(roomInDay(all[3], all)).toBe(82_800);
+    expect(roomInDay(all[3], [row("a", "2026-11-18", 90_000)])).toBe(0);
   });
 });
 

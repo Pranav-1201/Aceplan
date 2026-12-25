@@ -57,12 +57,38 @@ export async function signInByForm(page: Page, email: string, password: string) 
 
 // In the sidebar on a desktop, behind "More" on a phone.
 export async function signOut(page: Page) {
-  const more = page.getByRole("button", { name: "More" });
+  const more = page.getByRole("button", { name: "More", exact: true });
   const direct = page.getByRole("button", { name: "Sign out" });
   await expect(more.or(direct).first()).toBeVisible();
   if (await more.isVisible()) await more.click();
   await direct.click();
   await expect(page).toHaveURL(/\/auth$/);
+}
+
+// What a guest's browser holds: a row in every table that a guest can fill, with a timer that still runs.
+export function guestData() {
+  const id = () => crypto.randomUUID();
+  const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+  const [term, subject, topic, exam, assignment] = [id(), id(), id(), id(), id()];
+  return JSON.stringify({ tables: {
+    profiles: [{ id: "guest", email: "", setup_done_at: new Date().toISOString(), full_name: "Sample Guest" }],
+    terms: [{ id: term, name: "Semester 3", position: 1 }],
+    subjects: [{ id: subject, name: "Optics", term_id: term, color: "#3B82F6" }],
+    topics: [{ id: topic, subject_id: subject, name: "Lenses" }],
+    folders: [{ id: id(), subject_id: subject, name: "Slides", color: "#3B82F6" }],
+    exams: [{ id: exam, title: "Guest midterm", exam_date: day(12) }],
+    exam_subjects: [{ id: id(), exam_id: exam, subject_id: subject }],
+    exam_topics: [{ id: id(), exam_id: exam, topic_id: topic }],
+    assignments: [{ id: assignment, subject_id: subject, title: "Sheet 1", due_date: day(4) }],
+    timetable_periods: [{ id: id(), subject_id: subject, day_of_week: 1, start_time: "09:00", end_time: "10:00" }],
+    study_materials: [{ id: id(), subject_id: subject, topic_id: topic, title: "Week 1", type: "notes", content: "Light", folder: "Slides" }],
+    qualifications: [{ id: id(), title: "Class 12" }],
+    certificates: [{ id: id(), title: "First aid", issuing_organization: "Sample Academy", issue_date: day(-30) }],
+    study_sessions: [
+      { id: id(), subject_id: subject, topic_id: topic, date: day(-1), duration: 1500 },
+      { id: id(), subject_id: subject, assignment_id: assignment, date: day(0), duration: 60, status: "running", resumed_at: new Date(Date.now() - 600_000).toISOString() },
+    ],
+  } });
 }
 
 // Waits for the newest email to this address and returns the link inside it.

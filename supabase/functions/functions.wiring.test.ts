@@ -20,9 +20,10 @@ const sharedFiles = readdirSync(join(root, "_shared"))
 const sources = [...functionDirs.map((dir) => `${dir}/index.ts`), ...sharedFiles];
 
 describe("the scan itself", () => {
-  it("finds all six functions, so an empty scan cannot pass silently", () => {
+  it("finds all seven functions, so an empty scan cannot pass silently", () => {
     expect(functionDirs.sort()).toEqual([
       "delete-account",
+      "draft-flashcards",
       "generate-ai-notes",
       "generate-ai-quiz",
       "grade-ai-quiz",
@@ -77,12 +78,13 @@ describe("remote imports (S14)", () => {
     expect(floating).toEqual([]);
   });
 
-  it("uses the same supabase-js version the app is installed and tested with", () => {
-    const installed = JSON.parse(
-      readFileSync(resolve(process.cwd(), "node_modules/@supabase/supabase-js/package.json"), "utf8"),
-    ).version;
-    const urls = imports.filter(({ url }) => url.includes("@supabase/supabase-js")).map(({ url }) => url);
-    expect(urls).toEqual([`https://esm.sh/@supabase/supabase-js@${installed}`]);
+  it("uses the versions the app is installed and tested with", () => {
+    const version = (name: string) =>
+      JSON.parse(readFileSync(resolve(process.cwd(), `node_modules/${name}/package.json`), "utf8")).version;
+    expect([...new Set(imports.map(({ url }) => url))].sort()).toEqual([
+      `https://esm.sh/@supabase/supabase-js@${version("@supabase/supabase-js")}`,
+      `https://esm.sh/zod@${version("zod")}/v4`,
+    ]);
   });
 });
 
@@ -95,7 +97,7 @@ describe("timetable image type (C15)", () => {
   });
 
   it("refuses an upload whose type is not on the list, with a 400", () => {
-    expect(source).toMatch(/if \(!imageType\) \{\s*return jsonResponse\(400,/);
+    expect(source).toMatch(/if \(!imageType\) throw new Refusal\(400,/);
   });
 
   it("no longer labels every image as JPEG", () => {

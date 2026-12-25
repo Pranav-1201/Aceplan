@@ -10,7 +10,7 @@
     "build": "vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "typecheck": "tsc -p tsconfig.functions.json && tsc -p tsconfig.app.json --noEmit",
     "test": "vitest run",
     "preview": "vite preview"
   },

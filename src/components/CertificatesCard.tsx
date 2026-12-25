@@ -14,6 +14,7 @@ import { useForm } from "@/hooks/useForm";
 import { date } from "@/lib/formValues";
 import { daysUntil, parseLocalDate, todayLocal } from "@/lib/localDate";
 import { openPrivateFile, removePrivateFiles, uploadPrivateFile } from "@/lib/privateFiles";
+import { CERTIFICATE_FILES, explainUpload } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
 const schema = z.object({
@@ -48,7 +49,7 @@ export const CertificateDialog = ({ certificate, onClose }: { certificate?: Row<
         throw error;
       }
       if (certificate) await removePrivateFiles([certificate.file_url]);
-    }, { done: certificate ? "Certificate saved" : "Certificate added" });
+    }, { done: certificate ? "Certificate saved" : "Certificate added", explain: explainUpload });
     if (saved) onClose();
   });
 
@@ -73,7 +74,8 @@ export const CertificateDialog = ({ certificate, onClose }: { certificate?: Row<
       </div>
       <div className="space-y-2">
         <Label htmlFor="certificate-file">{certificate?.file_url ? "Replace the file (optional)" : "File (optional)"}</Label>
-        <Input id="certificate-file" type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <Input id="certificate-file" type="file" accept={CERTIFICATE_FILES} aria-describedby="certificate-file-hint" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+        <p id="certificate-file-hint" className="text-sm text-muted-foreground">PDF, JPEG or PNG, up to 20 MB.</p>
       </div>
     </FormDialog>
   );

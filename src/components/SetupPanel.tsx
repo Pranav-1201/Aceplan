@@ -7,6 +7,7 @@ import { useChange } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { useForm } from "@/hooks/useForm";
 import { date, optionalNumber } from "@/lib/formValues";
+import { AI_TOOLS } from "@/lib/site";
 import { SUBJECT_COLORS } from "@/lib/subjectColors";
 import { termId } from "@/lib/terms";
 
@@ -80,9 +81,11 @@ export const SetupPanel = ({ profile }: { profile: Row<"profiles"> }) => {
         {step === 2 && (
           <>
             <TextAreaField autoFocus label="Subjects" rows={5} placeholder={"Mathematics\nPhysics"} field={listForm.field("subjects")} />
-            <p className="text-sm text-muted-foreground">
-              Or <Link to="/timetable" className="underline underline-offset-4">read them from a photo of your timetable</Link>.
-            </p>
+            {AI_TOOLS && (
+              <p className="text-sm text-muted-foreground">
+                Or <Link to="/timetable" className="underline underline-offset-4">read them from a photo of your timetable</Link>.
+              </p>
+            )}
           </>
         )}
         {step === 3 && (

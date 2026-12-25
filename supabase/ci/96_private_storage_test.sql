@@ -1,4 +1,5 @@
--- Behavioural checks for migration 20261223000000_private_file_storage.sql (roadmap B7).
+-- Behavioural checks for migrations 20261223000000_private_file_storage.sql (roadmap B7) and
+-- 20261225100000_upload_limits.sql (B20 and B28).
 -- Run by replay.sh after the migrations. Uses the rows planted by
 -- before/20261223000000_private_file_storage.sql, and deletes them at the end.
 --
@@ -56,16 +57,19 @@ begin
     if n <> 1 then raise exception '%: the owner should see their own file, saw %', bucket, n; end if;
     update storage.objects set owner = d where bucket_id = bucket;
     get diagnostics n = row_count;
-    if n <> 1 then raise exception '%: the owner should be able to replace their file', bucket; end if;
+    -- A picture is replaced in place. A private file never is: that would get around the space limit.
+    if n <> (case bucket when 'avatars' then 1 else 0 end) then
+      raise exception '%: the owner replaced % file(s)', bucket, n;
+    end if;
 
-    -- The owner cannot move the file into someone else's folder.
-    refused := false;
+    -- The owner cannot move the file into someone else's folder: refused, or it touches nothing.
     begin
       update storage.objects set name = e || file where bucket_id = bucket;
+      get diagnostics n = row_count;
     exception when insufficient_privilege then
-      refused := true;
+      n := 0;
     end;
-    if not refused then raise exception '%: moving a file into another folder should be refused', bucket; end if;
+    if n <> 0 then raise exception '%: a file was moved into another folder', bucket; end if;
 
     -- The public bucket takes one fixed file per student, not a folder of anything.
     if bucket = 'avatars' then
@@ -119,8 +123,53 @@ begin
     reset role;
   end loop;
 
+  -- The space limit. Files in two folders just under 100 MB: one more upload is allowed, and then none.
+  insert into storage.objects (bucket_id, name, metadata) values
+    ('study-materials', d || '/1.pdf', '{"size": 100000000}'),
+    ('study-materials', d || '/certificates/2.pdf', '{"size": 4857599}'),
+    ('avatars', d || '/avatar.jpg', '{"size": 5000000}');
+  perform set_config('request.jwt.claim.sub', d::text, true);
+  set local role authenticated;
+  if public.storage_used() <> 104857599 then raise exception 'storage_used should count both folders and no picture, says %', public.storage_used(); end if;
+  insert into storage.objects (bucket_id, name) values ('study-materials', d || '/3.pdf');
+  reset role;
+  -- When its real size arrives, it has to fit: one byte too many is refused, the last byte is not.
+  refused := false;
+  begin
+    update storage.objects set metadata = '{"size": 2}' where name = d || '/3.pdf';
+  exception when insufficient_privilege then
+    refused := true;
+  end;
+  if not refused then raise exception 'a file larger than the space left should be refused'; end if;
+  update storage.objects set metadata = '{"size": 1}' where name = d || '/3.pdf';
+  set local role authenticated;
+  refused := false;
+  begin
+    insert into storage.objects (bucket_id, name) values ('study-materials', d || '/4.pdf');
+  exception when insufficient_privilege then
+    refused := true;
+  end;
+  if not refused then raise exception 'an upload over the space limit should be refused'; end if;
+  -- Another student has their own space.
+  perform set_config('request.jwt.claim.sub', e::text, true);
+  if public.storage_used() <> 0 then raise exception 'someone else''s files were counted'; end if;
+  insert into storage.objects (bucket_id, name) values ('study-materials', e || '/1.pdf');
+  reset role;
+  delete from storage.objects where bucket_id in ('study-materials', 'avatars');
+
   delete from public.certificates where user_id in (d, e);
   delete from auth.users where id in (d, e);
+
+  -- The token of a deleted account stays valid for a while. It must not bring files back.
+  set local role authenticated;
+  refused := false;
+  begin
+    insert into storage.objects (bucket_id, name) values ('study-materials', e || '/1.pdf');
+  exception when insufficient_privilege then
+    refused := true;
+  end;
+  reset role;
+  if not refused then raise exception 'a deleted account could still upload'; end if;
 end
 $$;
 

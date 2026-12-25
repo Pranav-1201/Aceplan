@@ -13,7 +13,8 @@ const h = vi.hoisted(() => ({
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { storage: { from: h.from } } }));
 vi.mock("sonner", () => ({ toast: { error: h.toastError } }));
 
-import { openPrivateFile } from "./privateFiles";
+import { openPrivateFile, uploadPrivateFile } from "./privateFiles";
+import { UploadRefused } from "./uploads";
 
 const makeTab = () => ({ opener: "app" as unknown, location: { replace: vi.fn() }, close: vi.fn() });
 
@@ -80,6 +81,36 @@ describe("openPrivateFile", () => {
     await openPrivateFile("u1/resume.pdf");
     expect(h.toastError.mock.calls[0][0]).toContain("pop-ups");
     expect(h.createSignedUrl).not.toHaveBeenCalled();
+  });
+});
+
+describe("uploadPrivateFile", () => {
+  const upload = vi.fn();
+  beforeEach(() => h.from.mockReturnValue({ upload }));
+
+  it("stores the type of the ending, whatever the browser says, under a new name", async () => {
+    upload.mockResolvedValue({ error: null });
+    const path = await uploadPrivateFile("u1", new File(["%PDF-1.7"], "My notes.PDF", { type: "text/html" }), "certificates/");
+    expect(path).toMatch(/^u1\/certificates\/[0-9a-f-]{36}\.pdf$/);
+    const [sentPath, body] = upload.mock.calls[0];
+    expect(sentPath).toBe(path);
+    expect(body.type).toBe("application/pdf");
+    expect(body.size).toBe(8);
+  });
+
+  it("sends nothing when the file is not allowed", async () => {
+    await expect(uploadPrivateFile("u1", new File(["<html>"], "a.html"))).rejects.toBeInstanceOf(UploadRefused);
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it("says when the space is full, and passes any other failure on", async () => {
+    const pdf = new File(["%PDF-1.7"], "a.pdf");
+    for (const message of ["new row violates row-level security policy", "The space for files is full"]) {
+      upload.mockResolvedValue({ error: new Error(message) });
+      await expect(uploadPrivateFile("u1", pdf)).rejects.toThrow("Your 100 MB for files are full");
+    }
+    upload.mockResolvedValue({ error: new Error("network down") });
+    await expect(uploadPrivateFile("u1", pdf)).rejects.toThrow("network down");
   });
 });
 

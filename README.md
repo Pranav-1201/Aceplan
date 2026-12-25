@@ -130,11 +130,14 @@ project values (Supabase dashboard, Project Settings, API):
 
 ```
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=<anon key>
+VITE_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 VITE_SUPABASE_PROJECT_ID=<project-ref>
+# Off unless they say on: accounts with a password, and the AI tools
+VITE_EMAIL_SIGN_UP=on
+VITE_AI_TOOLS=on
 ```
 
-The anon key is public by design. Edge function secrets such as `GROQ_API_KEY` are set
+The publishable key is public by design. Edge function secrets such as `GROQ_API_KEY` are set
 on the Supabase project, not in `.env`. Full backend setup: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 Going live (hosting, backups, rollback, monitoring): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 

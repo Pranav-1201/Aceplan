@@ -35,6 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { AI_TOOLS } from "@/lib/site";
 import RefinementDialog from "./RefinementDialog";
 
 const NoteEditor = ({
@@ -200,13 +201,11 @@ const NoteEditor = ({
           {saving && (
             <span className="text-xs text-muted-foreground">Saving...</span>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowRefinement(true)}
-          >
-            Refine with AI
-          </Button>
+          {AI_TOOLS && (
+            <Button variant="outline" size="sm" onClick={() => setShowRefinement(true)}>
+              Refine with AI
+            </Button>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm">

@@ -16,5 +16,7 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}", "supabase/**/*.test.ts"],
     passWithNoTests: false,
+    // Everything on, as in the browser tests; src/lib/site.test.tsx covers the switches being off.
+    env: { VITE_EMAIL_SIGN_UP: "on", VITE_AI_TOOLS: "on" },
   },
 });

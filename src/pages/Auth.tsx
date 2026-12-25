@@ -18,6 +18,7 @@ import {
   signInWithGoogle,
   signUpWithEmail,
 } from "@/lib/auth";
+import { EMAIL_SIGN_UP } from "@/lib/site";
 
 const Auth = () => {
   usePageTitle("Sign in");
@@ -114,15 +115,24 @@ const Auth = () => {
     }
   };
 
+  const googleButton = (
+    <Button type="button" variant={EMAIL_SIGN_UP ? "outline" : "default"} className="w-full" onClick={handleGoogleSignIn}>
+      Continue with Google
+    </Button>
+  );
   const google = (
     <>
       <p className="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
         or
       </p>
-      <Button type="button" variant="outline" className="w-full" onClick={handleGoogleSignIn}>
-        Continue with Google
-      </Button>
+      {googleButton}
     </>
+  );
+  const agreement = (
+    <p className="text-sm text-muted-foreground">
+      By creating an account you agree to the <Link to="/terms" className="underline underline-offset-4">terms</Link>. The{" "}
+      <Link to="/privacy" className="underline underline-offset-4">privacy page</Link> says what is stored.
+    </p>
   );
 
   return (
@@ -131,8 +141,16 @@ const Auth = () => {
         <Link to="/" className="mb-10 self-start rounded-md font-display text-2xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           AcePlan
         </Link>
-        <h1 className="sr-only">Sign in or create an account</h1>
-        <Tabs defaultValue={params.has("new") ? "signup" : "signin"}>
+        {!EMAIL_SIGN_UP && (
+          <div className="space-y-5">
+            <h1 className="text-3xl font-bold">Sign in or create an account</h1>
+            <p className="text-muted-foreground">Both work with your Google account. The first time makes your AcePlan account.</p>
+            {googleButton}
+            {agreement}
+          </div>
+        )}
+        {EMAIL_SIGN_UP && <h1 className="sr-only">Sign in or create an account</h1>}
+        {EMAIL_SIGN_UP && <Tabs defaultValue={params.has("new") ? "signup" : "signin"}>
           <TabsList className="mb-6 grid w-full grid-cols-2">
             <TabsTrigger value="signin">Sign In</TabsTrigger>
             <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -199,9 +217,10 @@ const Auth = () => {
                 {loading ? "Creating account..." : "Sign Up"}
               </Button>
               {google}
+              {agreement}
             </form>
           </TabsContent>
-        </Tabs>
+        </Tabs>}
       </main>
 
       <aside className="hidden flex-col justify-center bg-card px-12 lg:flex xl:px-20">

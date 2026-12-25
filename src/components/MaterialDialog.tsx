@@ -8,6 +8,7 @@ import { useChange, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { useForm } from "@/hooks/useForm";
 import { removePrivateFiles, uploadPrivateFile } from "@/lib/privateFiles";
+import { MATERIAL_FILES, explainUpload } from "@/lib/uploads";
 
 const TYPES = { notes: "Notes", pdf: "PDF", ppt: "Slides", video: "Video", link: "Link", other: "Other" };
 
@@ -58,7 +59,7 @@ export const MaterialDialog = ({ subjectId, material, folders, folder = "", onCl
         await removePrivateFiles(paths);
         throw error;
       }
-    }, { done: material ? "Material saved" : files.length > 1 ? `${files.length} materials added` : "Material added" });
+    }, { done: material ? "Material saved" : files.length > 1 ? `${files.length} materials added` : "Material added", explain: explainUpload });
     if (saved) onClose();
   });
 
@@ -79,9 +80,11 @@ export const MaterialDialog = ({ subjectId, material, folders, folder = "", onCl
             id="material-files"
             type="file"
             multiple
-            accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.mp4,.mp3"
+            accept={MATERIAL_FILES}
+            aria-describedby="material-files-hint"
             onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
           />
+          <p id="material-files-hint" className="text-sm text-muted-foreground">Documents, slides, pictures, MP4 or MP3, up to 20 MB each.</p>
         </div>
       )}
       <TextAreaField label="Notes or link (optional)" rows={4} field={form.field("content")} />

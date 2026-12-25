@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PASSWORD, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
+import { PASSWORD, addSampleData, createStudent, linkFromEmail, newEmail, signInByForm, signInQuietly, signOut } from "./support";
 
 // Roadmap Q6: what a student actually does, on a phone and on a desktop, against a real Supabase.
 // Each result is checked again after a reload, which proves it was saved and not only shown.
@@ -284,4 +284,71 @@ test("the next student on the same computer sees nothing of the previous one", a
   expect(await page.getByText("Optics").count()).toBe(0);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByText("Optics")).toHaveCount(0);
+});
+
+// Roadmap B20: uploading through the page, and the limits of the bucket when someone goes around the page.
+test("upload a resume and a material, and be refused a wrong file", async ({ page }) => {
+  const student = await createStudent();
+  const { client, id } = student;
+  const subjectId = await addSampleData(student);
+  await signInQuietly(page, student);
+  const pdf = { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 sample") };
+
+  await page.goto("/profile");
+  await page.getByLabel("Upload resume").setInputFiles({ ...pdf, buffer: Buffer.from("<html>") });
+  await expect(page.getByText("is not really a .pdf file")).toBeVisible();
+  await page.getByLabel("Upload resume").setInputFiles(pdf);
+  await expect(page.getByText("Resume saved")).toBeVisible();
+
+  await page.goto(`/subject/${subjectId}`);
+  await page.getByRole("button", { name: "Add material" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("Week 2");
+  await dialog.getByLabel("Files (optional)").setInputFiles({ ...pdf, name: "week2.pdf" });
+  await dialog.getByRole("button", { name: "Add material" }).click();
+  await expect(page.getByText("Material added")).toBeVisible();
+
+  const files = client.storage.from("study-materials");
+  const { data: stored } = await files.list(id);
+  expect(stored!.map((file) => file.metadata?.mimetype)).toEqual(["application/pdf", "application/pdf"]);
+  const used = await client.rpc("storage_used");
+  expect(used.data).toBe(2 * pdf.buffer.length);
+});
+
+// Roadmap B21. Looked up as the student: their token stays valid for a while after the account is gone.
+test("deleting the account removes every row and file", async ({ page }) => {
+  const student = await createStudent();
+  const { client, id, email } = student;
+  await addSampleData(student);
+  const pdf = new Blob(["%PDF-1.4 sample"], { type: "application/pdf" });
+  const files = client.storage.from("study-materials");
+  for (const path of [`${id}/sample.pdf`, `${id}/certificates/sample.pdf`]) {
+    expect((await files.upload(path, pdf)).error).toBeNull();
+  }
+  const left = async () => {
+    const counts = await Promise.all(["profiles", "subjects", "exams", "certificates", "user_badges"].map(async (table) =>
+      (await client.from(table).select("*").throwOnError()).data!.length));
+    const folders = await Promise.all([id, `${id}/certificates`].map(async (folder) => (await files.list(folder)).data!.length));
+    return [...counts, ...folders];
+  };
+  // First proves that this way of looking finds things.
+  expect(Math.min(...(await left()))).toBeGreaterThan(0);
+
+  await signInQuietly(page, student);
+  await page.goto("/profile");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download my data" }).click();
+  expect((await download).suggestedFilename()).toMatch(/^aceplan-.*\.json$/);
+
+  await page.getByRole("button", { name: "Delete account" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByRole("textbox").fill("delete");
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByText("Your account and everything in it is deleted")).toBeVisible({ timeout: 20_000 });
+  await expect(page).toHaveURL(/\/$/);
+
+  expect(await left()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  expect((await client.auth.signInWithPassword({ email, password: PASSWORD })).error?.code).toBe("invalid_credentials");
 });

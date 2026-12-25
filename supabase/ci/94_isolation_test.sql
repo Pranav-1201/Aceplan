@@ -30,6 +30,7 @@ declare
   reason text;
   n integer;
   checked integer := 0;
+  others jsonb := '{}';  -- table name to the number of rows that are not A's
 begin
   insert into auth.users (id, email) values (a, 'iso-a@example.test'), (b, 'iso-b@example.test');
 
@@ -174,12 +175,26 @@ begin
 
   raise notice 'isolation checked on % tables', checked;
 
-  -- Not every table is linked to auth.users, so deleting the users alone would leave rows behind.
-  foreach t in array array['certificates', 'exams', 'folders', 'semester_gpas', 'ai_notes',
-                           'quiz_attempts', 'timetable_periods', 'user_badges'] loop
-    execute format('delete from public.%I where user_id in (%L, %L)', t, a, b);
+  -- Roadmap B21: deleting account A takes all of its rows, in every table, and nobody else's. A session
+  -- with a subject and a topic is there because both links are cleared on the way.
+  update public.study_sessions s set topic_id = (select id from public.topics where user_id = a) where user_id = a;
+  for t in select tablename from pg_tables where schemaname = 'public' order by tablename loop
+    owner_is := case t
+      when 'profiles' then 'id = %L'
+      when 'exam_subjects' then 'exam_id in (select id from public.exams where user_id = %L)'
+      when 'exam_topics' then 'exam_id in (select id from public.exams where user_id = %L)'
+      else 'user_id = %L' end;
+    execute format('select count(*) from public.%I x where not (' || owner_is || ')', t, a) into n;
+    others := others || jsonb_build_object(t, n);
   end loop;
-  delete from auth.users where id in (a, b);
+  delete from auth.users where id = a;
+  for t in select tablename from pg_tables where schemaname = 'public' order by tablename loop
+    execute format('select count(*) from public.%I', t) into n;
+    if n <> (others ->> t)::integer then
+      raise exception '%: % rows after deleting an account, expected %', t, n, others ->> t;
+    end if;
+  end loop;
+  delete from auth.users where id = b;
 end
 $$;
 

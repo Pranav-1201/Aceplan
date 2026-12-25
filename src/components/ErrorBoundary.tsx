@@ -1,13 +1,13 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { reportError } from "@/lib/reportError";
 
 // Catches a crash while a page is drawn, so one broken page is not a blank app (roadmap F14). Used
 // around the whole app (src/App.tsx) and around each signed-in page (AppShell).
 //
-// The report id ties what a student tells us to the line in the browser's console. Nothing is sent
-// anywhere yet; error reporting is roadmap item B20.
+// The report id ties what a student tells us to the report in the database and the line in the console.
 export class ErrorBoundary extends Component<{ children: ReactNode }, { reportId: string | null }> {
-  state = { reportId: null };
+  state: { reportId: string | null } = { reportId: null };
 
   static getDerivedStateFromError() {
     return { reportId: crypto.randomUUID().slice(0, 8) };
@@ -15,6 +15,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { reportId
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error(`Page crashed, report ${this.state.reportId}`, error, info.componentStack);
+    void reportError(error, this.state.reportId ?? undefined);
   }
 
   render() {

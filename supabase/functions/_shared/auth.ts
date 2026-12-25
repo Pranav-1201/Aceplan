@@ -5,7 +5,7 @@
 // with no change in this repository. Keep it equal to the version in package-lock.json; the
 // wiring test (../functions.wiring.test.ts) fails if they differ. Resolves on esm.sh (checked).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.78.0";
-import { bearerToken, publicApiKey } from "./http.ts";
+import { apiKey, bearerToken } from "./http.ts";
 
 export type SignedInUser = {
   user: { id: string; email?: string };
@@ -19,10 +19,10 @@ export async function requireUser(req: Request): Promise<SignedInUser | null> {
   const token = bearerToken(req.headers.get("Authorization"));
   if (!token) return null;
 
-  const apiKey = publicApiKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"), Deno.env.get("SUPABASE_ANON_KEY"));
-  if (!apiKey) throw new Error("No public Supabase key is available to this function");
+  const publicKey = apiKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS"), Deno.env.get("SUPABASE_ANON_KEY"));
+  if (!publicKey) throw new Error("No public Supabase key is available to this function");
 
-  const client = createClient(Deno.env.get("SUPABASE_URL")!, apiKey, {
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, publicKey, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false },
   });
@@ -32,4 +32,12 @@ export async function requireUser(req: Request): Promise<SignedInUser | null> {
   if (error || !data.user) return null;
 
   return { user: { id: data.user.id, email: data.user.email }, client };
+}
+
+// A client that no policy holds back. Only delete-account uses it, for the one thing a student cannot do
+// as themselves; the wiring test fails when another function starts to.
+export function adminClient(): ReturnType<typeof createClient> {
+  const secretKey = apiKey(Deno.env.get("SUPABASE_SECRET_KEYS"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+  if (!secretKey) throw new Error("No secret Supabase key is available to this function");
+  return createClient(Deno.env.get("SUPABASE_URL")!, secretKey, { auth: { persistSession: false } });
 }

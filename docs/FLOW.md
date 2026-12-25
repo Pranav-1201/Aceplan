@@ -9,6 +9,13 @@ React Query provider, `next-themes` theme provider and tooltip provider, then re
 router. Every page talks to Supabase through the one client in
 `src/integrations/supabase/client.ts`.
 
+The public pages already contain their text: `npm run build` renders them (`src/prerender.tsx`,
+`scripts/prerender.mjs`), and `FirstPaint` keeps that text on screen until the page's code has loaded.
+
+## When something breaks
+`ErrorBoundary` (a page that crashed) and `reportUncaught` in `main.tsx` (everything else) call `reportError`,
+which sends the message without personal details to the database function `report_error`. See D34.
+
 ## Reads and writes (every page)
 `ProtectedRoute` finds the account, `AppShell` makes the store for it. A screen calls
 `useRows("subjects", "exams")` and gets whole tables, loaded once and shared. It saves with
@@ -73,3 +80,9 @@ one goes through `openPrivateFile` in `src/lib/privateFiles.ts`: it opens an emp
 link that expires (5 minutes, or 1 hour for materials) and sends the tab there. Avatars upload to the
 public `avatars` bucket and are shown by plain URL. The first folder of every path is the user id,
 which is what the storage policies check. See D20.
+`uploadPrivateFile` first checks kind and size (`src/lib/uploads.ts`). The bucket checks them again, and the
+database keeps each student under 100 MB. See D31.
+
+## Leaving (`src/components/AccountCard.tsx`)
+"Download my data" reads every table through the store and saves one JSON file. "Delete my account" calls
+the function `delete-account`, which removes the files and then the account; the rows go with it. See D30.

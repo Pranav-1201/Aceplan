@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useChange } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { openPrivateFile, removePrivateFiles, uploadPrivateFile } from "@/lib/privateFiles";
+import { DOCUMENT_FILES, explainUpload } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
 export const ResumeCard = ({ profile }: { profile: Row<"profiles"> }) => {
@@ -27,7 +28,7 @@ export const ResumeCard = ({ profile }: { profile: Row<"profiles"> }) => {
         throw error;
       }
       await removePrivateFiles([resume_url]);
-    }, { done: "Resume saved", failed: "Could not upload the resume. Check your connection and try again." });
+    }, { done: "Resume saved", failed: "Could not upload the resume. Check your connection and try again.", explain: explainUpload });
     setUploading(false);
   };
 
@@ -40,10 +41,10 @@ export const ResumeCard = ({ profile }: { profile: Row<"profiles"> }) => {
           <label className={cn("relative", fileButton)}>
             <Upload aria-hidden="true" className="h-4 w-4" />
             {uploading ? "Uploading" : resume_url ? "Replace" : "Upload resume"}
-            <input type="file" accept=".pdf,.doc,.docx" className="sr-only" onChange={upload} disabled={uploading} />
+            <input type="file" accept={DOCUMENT_FILES} className="sr-only" onChange={upload} disabled={uploading} />
           </label>
         </div>
-        <p className="text-sm text-muted-foreground">PDF or Word. Only you can open it.</p>
+        <p className="text-sm text-muted-foreground">PDF or Word, up to 20 MB. Only you can open it.</p>
       </CardContent>
     </Card>
   );

@@ -1,7 +1,9 @@
 import { requireUser } from "../_shared/auth.ts";
 import {
+  AI_OFF,
   GENERIC_ERROR,
   corsHeadersFor,
+  isOn,
   isText,
   jsonResponse,
   parseAllowedOrigins,
@@ -12,6 +14,7 @@ import {
 // Secrets/config (set with `supabase secrets set`): GROQ_API_KEY, ALLOWED_ORIGINS (comma
 // separated site origins), AI_DAILY_LIMIT (calls per user per day), GROQ_VISION_MODEL.
 const allowedOrigins = parseAllowedOrigins(Deno.env.get("ALLOWED_ORIGINS"));
+const aiOn = isOn(Deno.env.get("AI_TOOLS"));
 const dailyLimit = parseLimit(Deno.env.get("AI_DAILY_LIMIT"), 50);
 // This call sends an image, so it needs a Groq model that accepts images. The value used before
 // ("google/gemini-2.5-flash") is not a Groq model. The default below is a Groq vision model as
@@ -33,6 +36,7 @@ Deno.serve(async (req) => {
     // Only real signed-in users may spend AI credits (the public anon key does not count).
     const session = await requireUser(req);
     if (!session) return jsonResponse(401, { error: "Please sign in to use this feature." }, cors);
+    if (!aiOn) return jsonResponse(503, { error: AI_OFF }, cors);
 
     let body: { imageBase64?: unknown; imageType?: unknown; additionalContext?: unknown; existingSubjects?: unknown };
     try {

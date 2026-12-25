@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { PageSkeleton } from "@/components/PageSkeleton";
+import { FirstPaint } from "@/components/FirstPaint";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { supabase } from "@/integrations/supabase/client";
 import { forgetDataOnAccountChange } from "@/lib/accountCache";
@@ -13,6 +13,10 @@ import { forgetDataOnAccountChange } from "@/lib/accountCache";
 // Every page is loaded on demand, so the first visit downloads only the code for the page it
 // opens instead of the whole app in one file.
 const Index = lazy(() => import("./pages/Index"));
+const About = lazy(() => import("./pages/public/About"));
+const Contact = lazy(() => import("./pages/public/Contact"));
+const Privacy = lazy(() => import("./pages/public/Privacy"));
+const Terms = lazy(() => import("./pages/public/Terms"));
 const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 // Visitors who are not signed in never need the frame of the app.
@@ -38,9 +42,14 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ErrorBoundary>
-          <Suspense fallback={<PageSkeleton />}>
+          <Suspense fallback={<FirstPaint />}>
             <Routes>
               <Route path="/" element={<Index />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              {/* A new address below also goes into APP_ROUTES in scripts/prerender.mjs; a test compares them. */}
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               {/* Pages that need a signed-in user; signed-out visitors are sent to /auth. */}

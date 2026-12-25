@@ -4,6 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import NotesList from "@/components/ai-notes/NotesList";
 import GenerateNotes from "@/components/ai-notes/GenerateNotes";
 import { PageSkeleton } from "@/components/PageSkeleton";
+import { AI_TOOLS } from "@/lib/site";
 
 // Loaded only when a note is opened, because the editor is large.
 const NoteEditor = lazy(() => import("@/components/ai-notes/NoteEditor"));
@@ -34,7 +35,7 @@ const AINotes = () => {
         <Tabs defaultValue="my-notes">
           <TabsList>
             <TabsTrigger value="my-notes">My AI Notes</TabsTrigger>
-            <TabsTrigger value="generate">Generate New</TabsTrigger>
+            {AI_TOOLS && <TabsTrigger value="generate">Generate New</TabsTrigger>}
           </TabsList>
           <TabsContent value="my-notes" className="mt-6">
             <NotesList

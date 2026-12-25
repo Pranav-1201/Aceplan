@@ -15,11 +15,11 @@ export function bearerToken(header: string | null | undefined): string | null {
   return token === "" ? null : token;
 }
 
-// The project's public key. Supabase gives functions the new keys as a JSON object of names, such as
-// {"default":"sb_publishable_..."}, and supports the older plain anon key only until the end of
-// 2026. The new one wins; the old one covers a project that has no new keys yet. Returns null when
+// One of the project's keys, the public or the secret one. Supabase gives functions the new keys as a JSON object of names, such as
+// {"default":"sb_publishable_..."}, and is retiring the older plain keys (from the
+// end of 2026). The new one wins; the old one covers a project that has no new keys yet. Returns null when
 // there is neither, so the caller can say so instead of failing on an empty key.
-export function publicApiKey(newKeys: string | undefined, legacyKey: string | undefined): string | null {
+export function apiKey(newKeys: string | undefined, legacyKey: string | undefined): string | null {
   try {
     const key = JSON.parse(newKeys ?? "null")?.default;
     if (typeof key === "string" && key !== "") return key;
@@ -52,6 +52,14 @@ export function corsHeadersFor(origin: string | null, allowed: string[]): Record
     headers["Access-Control-Allow-Origin"] = origin;
   }
   return headers;
+}
+
+export const AI_OFF = "The AI tools are switched off at the moment.";
+
+// Whether a switch such as the secret AI_TOOLS is on. Anything but "on" is off, so a project where nobody
+// has set it spends nothing.
+export function isOn(raw: string | null | undefined): boolean {
+  return raw?.trim().toLowerCase() === "on";
 }
 
 // Reads a positive whole number from a secret such as AI_DAILY_LIMIT. Unset, blank, non-numeric,

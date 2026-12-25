@@ -7,14 +7,14 @@ legitimately change and say why in `docs/DECISIONS.md`.
 | Check | Command | Expected today |
 |---|---|---|
 | Types | `npm run typecheck` | No diagnostics, exit 0. Compiles all 104+ files under `src/` (`tsc -p tsconfig.app.json --listFilesOnly` lists them; the root tsconfig alone compiles nothing) |
-| Unit tests | `npm test` | `Test Files 32 passed (32)`, `Tests 315 passed (315)` (2026-12-24). Zero collected tests is a failure (`passWithNoTests: false`). On the owner's laptop use `npx vitest run --maxWorkers=1` |
+| Unit tests | `npm test` | `Test Files 39 passed (39)`, `Tests 369 passed (369)` (2026-12-24). Zero collected tests is a failure (`passWithNoTests: false`). On the owner's laptop use `npx vitest run --maxWorkers=1` |
 | Build | `npm run build` | Exit 0, 3579 modules, 63 JS chunks (measured 2026-12-23). One chunk-size warning, for the notes editor: 485.27 kB and no warning in CI on 2026-09-29, 507.48 kB and a warning in CI on 2026-11-18; the Tiptap update in B14 falls between the two and is the likely cause. Main entry chunk 490.04 kB (147.64 kB gzip); the notes editor chunk (507.57 kB) and the charts chunk (362.44 kB) load only on the pages that use them. It was one 1,821.88 kB (524.30 kB gzip) file before route-level splitting. A warning for any other chunk or a much larger entry chunk is a regression |
 | Types of the browser tests | `npx tsc -p e2e/tsconfig.json` | No output, exit 0. Run it after every change in `e2e/`: `npm run typecheck` does not cover that folder |
 | Lint | `npm run lint` | Exit 0: 0 errors, 5 warnings (react-refresh, in files that export more than a component). Red until 2026-12-24 (D3). Strict typing is on, so `npm run typecheck` also finds missing null checks |
-| Migrations | `bash supabase/ci/replay.sh` with `PGHOST PGUSER PGPASSWORD PGDATABASE` set to an EMPTY Postgres | 22 migrations apply (`ci/before/<migration>.sql`, when present, seeds old-shaped rows just before that migration); the storage test prints `private storage checks passed`; the session status test prints `session status checks passed`; the quota behaviour test prints `quota checks passed`; the checks print `public_tables` = 19; exit 0. (Measured 2026-12-23 with `replay.sh` itself, in a throwaway `postgres:15` Docker container.) |
-| Isolation can fail | `bash supabase/ci/planted_bugs.sh` after the replay | `planted bugs caught: N of N` (every line of the script). CI runs both on Postgres 15 (with `AUTO_GRANTS=1`) and 17 |
-| First load | `node scripts/bundle-budget.mjs` after a build | About 475 kB of 500 kB (2026-12-24) |
-| Browser tests | CI job `e2e` (not on the owner's laptop) | All pass, one skipped (the keyboard journey on a phone): 10 journeys on a phone and a desktop, 13 pages at five widths, 7 opened tabs and dialogs |
+| Migrations | `bash supabase/ci/replay.sh` with `PGHOST PGUSER PGPASSWORD PGDATABASE` set to an EMPTY Postgres | 25 migrations apply (`ci/before/<migration>.sql`, when present, seeds old-shaped rows just before that migration); the storage test prints `private storage checks passed`; the session status test prints `session status checks passed`; the quota behaviour test prints `quota checks passed`; the checks print `public_tables` = 19; exit 0. (Measured 2026-12-23 with `replay.sh` itself, in a throwaway `postgres:15` Docker container.) |
+| Isolation can fail | `bash supabase/ci/planted_bugs.sh` after the replay | `planted bugs caught: 19 of 19`. CI runs both on Postgres 15 (with `AUTO_GRANTS=1`) and 17 |
+| First load | `node scripts/bundle-budget.mjs` after a build | About 477 kB of 500 kB (2026-12-24) |
+| Browser tests | CI job `e2e` (not on the owner's laptop) | All pass, one skipped (the keyboard journey on a phone): 66 passed on 2026-12-24. Student journeys on a phone and a desktop, 17 pages at five widths, 9 opened tabs and dialogs, uploads and deletion through the API, and what the host sends (text, headers, 404) |
 | Working tree | `git status --short` | Empty after a commit (no stray files) |
 
 ## How the checks were proven able to fail
@@ -39,11 +39,11 @@ legitimately change and say why in `docs/DECISIONS.md`.
    `src/integrations/supabase/types.ts`.
 
 ## Not covered by any automated check yet
-Google sign-in, AI notes and quizzes, file
-uploads, and the five AI edge functions themselves (no Deno and no project on the dev machine, so
-only their shared helpers are tested). These are exercised only by hand once a Supabase project
+Google sign-in, AI notes and quizzes, and the five AI edge functions themselves (only their shared
+helpers and the order of their checks are tested). These are exercised only by hand once a Supabase project
 exists. When it does, check by hand: a request to an AI function with only the public key gets
-401; a signed-in request works; the 51st call in a day gets 429. For files (B7): upload a resume, a
+401; a signed-in request gets 503
+while `AI_TOOLS` is not `on`, and works when it is; the 51st call in a day gets 429. For files (B7): upload a resume, a
 certificate and a picture; the picture shows, and the other two open in a new tab. Put the resume's
 path into `/storage/v1/object/public/study-materials/PATH` on the project address: it must be
 refused. Open a resume link again after 5 minutes: it must have expired.

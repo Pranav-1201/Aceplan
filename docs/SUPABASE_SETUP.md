@@ -8,7 +8,8 @@ wording changes over time; if a step does not match what you see, follow Supabas
 1. Create a project at supabase.com (free plan). Note the project ref (the part before
    `.supabase.co` in the project URL).
 2. In Settings, API Keys: copy the publishable key (`sb_publishable_...`), not the older `anon` key,
-   which Supabase supports only until the end of 2026. The Data API must be on. Automatic access for
+   which Supabase supports only until the end of 2026. The Data API must be on. Do not add the
+   schema `private` to it: crash reports are kept there (D34). Automatic access for
    new tables can stay off: the migrations grant access themselves (D22).
 3. Create `.env` in the repo root (see README) with `VITE_SUPABASE_URL`,
    `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PROJECT_ID`. Never commit `.env`.
@@ -37,7 +38,8 @@ Run `npm test` afterwards: the badge test checks the code and the database enum 
 ## 3. Authentication: Google plus email and password
 Decision: `docs/DECISIONS.md` D2. The sign-in screen is rewritten in a later phase; this step
 prepares the project side.
-1. Authentication, Providers: keep Email enabled.
+1. Authentication, Providers: turn Email OFF for the first public release, because only Google sign-in is
+   offered (D33). Keep it on in a project used only for trying things out.
 2. Email confirmation: Supabase's default sender only reaches project team members and is
    capped at 2 messages an hour, so turn confirmation OFF until a custom email sender exists.
 3. Google provider: in Google Cloud Console create an OAuth client of type "Web application".
@@ -61,6 +63,9 @@ npx supabase secrets set GROQ_API_KEY=<your Groq key>
 npx supabase secrets set ALLOWED_ORIGINS=http://localhost:8080
 npx supabase functions deploy
 ```
+The AI functions refuse every call until `npx supabase secrets set AI_TOOLS=on` (D33); only then is
+`GROQ_API_KEY` needed. For local work with them, also put `VITE_AI_TOOLS=on` and `VITE_EMAIL_SIGN_UP=on` in
+`.env`.
 `ALLOWED_ORIGINS` is a comma-separated list of the site addresses allowed to call the AI functions
 (add the production address once you have one). Optional: `AI_DAILY_LIMIT` (calls per user per
 day, default 50), `GROQ_TEXT_MODEL` and `GROQ_VISION_MODEL` (check Groq's current model list; the

@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { StoreProvider } from "@/data/StoreProvider";
 import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
+import { AI_TOOLS } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 type Destination = { to: string; label: string; icon: LucideIcon };
@@ -24,8 +25,9 @@ const DESTINATIONS: Destination[] = [
   { to: "/exams", label: "Exams", icon: ClipboardList },
   { to: "/my-subjects", label: "Subjects", icon: BookOpen },
   { to: "/statistics", label: "Statistics", icon: BarChart3 },
-  { to: "/ai-notes", label: "Notes", icon: FileText },
-  { to: "/quiz", label: "Quiz", icon: ListChecks },
+  ...(AI_TOOLS
+    ? [{ to: "/ai-notes", label: "Notes", icon: FileText }, { to: "/quiz", label: "Quiz", icon: ListChecks }]
+    : []),
 ];
 const PROFILE: Destination = { to: "/profile", label: "Profile", icon: User };
 const PHONE_TABS = 4;

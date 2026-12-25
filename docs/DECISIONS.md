@@ -412,3 +412,63 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - A replaced resume or certificate file is deleted. The file of a deleted certificate is kept, so that
   Undo can bring everything back.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D30: Deleting and exporting an account
+- The function `delete-account` does it, because only the secret key can delete an account. It takes the
+  account from the verified token and reads nothing from the request. `verify_jwt` is off, as for the other
+  functions and for the same reason: the function checks the student itself.
+- Order: files, then the account; the rows follow by their link to it. If a file cannot be deleted, the
+  account stays and the student can try again. Files are found by looking into the student's folder,
+  because the file of a deleted certificate is kept without a row (D29).
+- Files are deleted as the student, not with the secret key, so the storage policies still apply.
+- The migration links eight older tables to the account and first removes rows whose account is gone.
+- The student types "delete" to confirm. Asking for the password was rejected: people who sign in with
+  Google have none.
+- The export is one JSON file made in the browser. Uploaded files are only named in it, because packing
+  them would need another library.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D31: Limits on uploaded files
+- 20 MB for a file and 100 MB for a student. The free plan had 1 GB for everyone when checked on
+  2026-09-29, so about ten students can fill their space. Both numbers are one line each in the migration
+  and in `src/lib/uploads.ts`; a test compares them.
+- The bucket enforces type and size, the upload policy enforces the space. The app checks too, so that the
+  student hears about it before a long upload, and looks at how the file begins: a renamed file is refused.
+- The space is counted twice. The upload policy refuses early but does not know the size of the new file.
+  A trigger counts again when the finished upload is written, one upload of a student at a time, so
+  uploads that run side by side cannot go over the limit together.
+- Private files can no longer be written over. The app never did, and it would get around the limit.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D32: Public pages are written into the HTML at build time (replaces D11)
+- `npm run build` renders the landing, about, contact, privacy and terms pages into HTML files
+  (`scripts/prerender.mjs`), so search engines and link previews get the text. A framework with a server
+  was rejected: five pages of text do not need one.
+- New evidence against D11: without a `404.html`, Cloudflare Pages answers 200 with the start page for every
+  address that does not exist. Now `404.html` exists, and `_redirects` names every address of the app. A
+  test compares that list with the routes in `src/App.tsx`.
+- The browser draws the page again instead of taking over the HTML, because dates and theme differ from the
+  build. The ready text stays on screen until then (`src/components/FirstPaint.tsx`), so nothing flickers.
+- The security headers are made at the same time, because they name the Supabase address. Pictures from
+  other sites are blocked, also inside notes.
+- The privacy page takes its list from `src/lib/storedData.ts`. Its type covers every table and column, so a
+  new column does not compile until it is described.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D33: What is off until somebody turns it on
+- Email sign-up and the AI tools are off unless the build has `VITE_EMAIL_SIGN_UP=on` and
+  `VITE_AI_TOOLS=on`. Off is the default, so a forgotten setting cannot open something unready.
+- Hiding a button protects nothing, so the server has its own switches: the function secret `AI_TOOLS`,
+  and the Email provider in the Supabase dashboard.
+- With the AI tools off, existing notes and quizzes stay readable at their addresses.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D34: Crash reports in our own database, alerts from GitHub
+- The browser sends the message and the page of a crash to a table that the API does not serve. No account,
+  name or email address goes with it, and ids and addresses are taken out of the message. A monitoring
+  service was rejected for now: another company would handle student data, and it adds to the first load.
+- Anyone can call the function, so it keeps at most 50 reports an hour and 30 days of them. The hourly check
+  counts two hours, so whoever fills the quota with noise sets off the alarm and cannot silence it.
+- `.github/workflows/watch.yml` asks every hour whether the site and the database answer and whether there
+  were reports. A failed run makes GitHub send an email. A crash can therefore take an hour to be noticed.
+Recorded by claude-opus-5-6, 2026-12-24.

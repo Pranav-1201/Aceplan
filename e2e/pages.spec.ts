@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
+import { samplePdf } from "../src/test/samplePdf";
 import { addSampleData, createStudent, guestData, signInQuietly, type Student } from "./support";
 
 // Roadmap Q7: every page, at five screen widths, must not scroll sideways and must have no
@@ -104,6 +105,12 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
     await page.getByRole("button", { name: "Review 1" }).click();
     await page.getByRole("button", { name: "Show the answer" }).click();
   }],
+  ["drafting flashcards", "/subject/:id", async (page) => {
+    await page.getByRole("button", { name: "Draft with AI" }).click();
+    await page.getByLabel("Files").setInputFiles({ name: "Book.pdf", mimeType: "application/pdf", buffer: Buffer.from(samplePdf(["Vectors have a direction", "Matrices have rows"])) });
+    await page.getByLabel("First page of Book.pdf").waitFor();
+  }],
+  ["generating notes", "/ai-notes", (page) => page.getByRole("tab", { name: "Generate New" }).click()],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
   ["cropping a picture", "/profile", async (page) => {
     await page.locator("input[type=file][accept='image/*']").first().setInputFiles("public/icon-512.png");

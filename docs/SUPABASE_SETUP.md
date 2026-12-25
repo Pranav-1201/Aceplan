@@ -59,17 +59,14 @@ prepares the project side.
 
 ## 4. Edge functions and secrets
 ```bash
-npx supabase secrets set GROQ_API_KEY=<your Groq key>
 npx supabase secrets set ALLOWED_ORIGINS=http://localhost:8080
 npx supabase functions deploy
 ```
-The AI functions refuse every call until `npx supabase secrets set AI_TOOLS=on` (D33); only then is
-`GROQ_API_KEY` needed. For local work with them, also put `VITE_AI_TOOLS=on` and `VITE_EMAIL_SIGN_UP=on` in
+The AI functions refuse every call until `npx supabase secrets set AI_TOOLS=on` (D33); only then are
+the other `AI_` settings needed; "Turning the AI on" in `docs/DEPLOYMENT.md` lists them. For local work with them, also put `VITE_AI_TOOLS=on` and `VITE_EMAIL_SIGN_UP=on` in
 `.env`.
 `ALLOWED_ORIGINS` is a comma-separated list of the site addresses allowed to call the AI functions
-(add the production address once you have one). Optional: `AI_DAILY_LIMIT` (calls per user per
-day, default 50), `GROQ_TEXT_MODEL` and `GROQ_VISION_MODEL` (check Groq's current model list; the
-vision default is a best guess).
+(add the production address once you have one).
 `SUPABASE_URL` and the public keys are provided to functions by Supabase. Do not
 put secrets in the repo. Before sharing the app publicly, complete the security phase of the
 project roadmap.

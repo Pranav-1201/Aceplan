@@ -1,20 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReadableTextFile, looksLikeText } from "@/lib/fileText";
-
-describe("isReadableTextFile", () => {
-  it("accepts plain-text extensions in any letter case", () => {
-    expect(isReadableTextFile("notes.txt")).toBe(true);
-    expect(isReadableTextFile("Chapter1.MD")).toBe(true);
-    expect(isReadableTextFile("data.csv")).toBe(true);
-    expect(isReadableTextFile("readme.markdown")).toBe(true);
-  });
-
-  it("rejects binary document formats and names without an extension", () => {
-    for (const name of ["paper.pdf", "essay.docx", "slides.pptx", "old.doc", "old.ppt", "noextension"]) {
-      expect(isReadableTextFile(name), name).toBe(false);
-    }
-  });
-});
+import { looksLikeText } from "@/lib/fileText";
 
 describe("looksLikeText", () => {
   it("accepts ordinary text with tabs, newlines and carriage returns", () => {

@@ -325,7 +325,7 @@ QueryClientProvider (TanStack React Query)
 | day | DATE (PK part) | Calendar day |
 | used | INTEGER | AI calls counted for that user on that day |
 
-**How:** Written only by the `consume_ai_quota` database function, which the AI edge functions call before spending AI credits (default limit 50 calls per user per day, set by `AI_DAILY_LIMIT`). Row level security is on with no policies, so nobody reads or writes it directly. The former `email_otps` table was dropped together with the custom one-time-code login.
+**How:** Written only by the `take_ai_call` database function, which the AI edge functions call before spending AI credits (5 calls per user and 20 for everybody per day, set in `private.ai_limits`). Row level security is on with no policies, so nobody reads or writes it directly. The former `email_otps` table was dropped together with the custom one-time-code login.
 
 ### Database Functions & Triggers
 
@@ -570,7 +570,7 @@ The custom email one-time-code login (the `send-otp` and `verify-otp` functions 
 1. Receives: `imageBase64`, `additionalContext`, `existingSubjects`
 2. Constructs prompt asking AI to extract periods (subject, day, time, location, teacher)
 3. If existing subjects provided, instructs AI to match abbreviations (e.g., "CN" → "Computer Networks")
-4. Calls Groq with a vision-capable model (`GROQ_VISION_MODEL`) and the image + prompt
+4. Calls the AI provider with a vision-capable model (`AI_VISION_MODEL`) and the image + prompt
 5. Parses JSON array from AI response using regex match
 6. Returns extracted periods array
 7. Frontend then matches/creates subjects and inserts into `timetable_periods`
@@ -579,7 +579,7 @@ The custom email one-time-code login (the `send-otp` and `verify-otp` functions 
 
 ### 7.2 `generate-ai-notes`, `refine-ai-notes`, `generate-ai-quiz`, `grade-ai-quiz`
 
-**What:** The AI notes and quiz functions. They call Groq with `GROQ_TEXT_MODEL` (default `llama-3.3-70b-versatile`).
+**What:** The AI notes and quiz functions. They call the AI provider with `AI_TEXT_MODEL`; there is no default.
 
 **Where:** `supabase/functions/<name>/index.ts`
 
@@ -591,7 +591,7 @@ Shared code lives in `supabase/functions/_shared/`.
 1. **CORS allowlist:** only origins listed in the `ALLOWED_ORIGINS` secret are answered.
 2. **Signed-in user:** the caller's token must belong to a real user (`requireUser`); the public anon key is refused.
 3. **Input size limits:** oversized or missing input is rejected before any AI cost.
-4. **Daily limit:** the `consume_ai_quota` database function counts each AI call per user per day (`AI_DAILY_LIMIT`, default 50).
+4. **Daily limit:** the `take_ai_call` database function counts each AI call per user and for everybody (`private.ai_limits`).
 5. **Generic errors:** callers get a fixed message; details go to the function logs only.
 
 **Removed:** the earlier `send-otp` and `verify-otp` functions (custom email one-time-code login) no longer exist; see section 5.
@@ -664,7 +664,7 @@ CREATE POLICY "Users can delete own [table]" ON public.[table]
 - `profiles`: Uses `auth.uid() = id` (id IS the user_id). No DELETE policy.
 - `user_badges`: No UPDATE or DELETE policies (badges are permanent).
 - `exam_subjects`: Policies check ownership via JOIN to `exams` table.
-- `ai_usage`: RLS is on with no policies; only the `consume_ai_quota` function writes it.
+- `ai_usage`: RLS is on with no policies; only the `take_ai_call` function writes it.
 
 ### Input Validation
 - **Client-side:** Zod schemas validate email format, password length, name length
@@ -725,7 +725,7 @@ Built on **shadcn/ui** (Radix UI primitives):
 - **Auth:** Built-in email/password + OAuth providers
 - **Storage:** `study-materials` bucket (private) for PDFs, resumes, certificates; `avatars` bucket (public) for profile pictures
 - **Edge Functions:** Deno-based serverless functions, auto-deployed on code change
-- **Secrets:** `RESEND_API_KEY`, `GROQ_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` managed securely
+- **Secrets:** `RESEND_API_KEY`, `AI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY` managed securely
 
 ### Environment Variables
 | Variable | Purpose |
@@ -734,7 +734,7 @@ Built on **shadcn/ui** (Radix UI primitives):
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Anon key for client (client-side) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Admin key (edge functions only) |
 | `RESEND_API_KEY` | Email sending service |
-| `GROQ_API_KEY` | Groq API key used by the AI edge functions (set as a Supabase secret) |
+| `AI_API_KEY` | Key of the AI provider, used by the AI edge functions (set as a Supabase secret) |
 
 ---
 

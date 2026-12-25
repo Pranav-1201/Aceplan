@@ -4,13 +4,13 @@
 // Pinned to an exact version (finding S14): "@2" floats, so a new release could change behaviour
 // with no change in this repository. Keep it equal to the version in package-lock.json; the
 // wiring test (../functions.wiring.test.ts) fails if they differ. Resolves on esm.sh (checked).
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.78.0";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.78.0";
 import { apiKey, bearerToken } from "./http.ts";
 
 export type SignedInUser = {
   user: { id: string; email?: string };
   // A client that acts as this user (row level security applies to everything it does).
-  client: ReturnType<typeof createClient>;
+  client: SupabaseClient;
 };
 
 // Returns the signed-in user and a client acting as them, or null when the request carries no
@@ -36,7 +36,7 @@ export async function requireUser(req: Request): Promise<SignedInUser | null> {
 
 // A client that no policy holds back. Only delete-account uses it, for the one thing a student cannot do
 // as themselves; the wiring test fails when another function starts to.
-export function adminClient(): ReturnType<typeof createClient> {
+export function adminClient(): SupabaseClient {
   const secretKey = apiKey(Deno.env.get("SUPABASE_SECRET_KEYS"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   if (!secretKey) throw new Error("No secret Supabase key is available to this function");
   return createClient(Deno.env.get("SUPABASE_URL")!, secretKey, { auth: { persistSession: false } });

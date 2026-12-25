@@ -63,7 +63,7 @@ begin
     insert into public.past_papers (user_id, subject_id, title, taken_on) values (person, subject, 'Paper', '2027-01-04') returning id into paper;
     insert into public.past_paper_topics (paper_id, topic_id) values (paper, topic);
     insert into public.flashcards (user_id, subject_id, front, back, due) values (person, subject, 'Q', 'A', '2027-01-04');
-    if not public.consume_ai_quota(5) then raise exception 'the quota function should work for a student'; end if;
+    if public.take_ai_call() <> 'ok' then raise exception 'the quota function should work for a student'; end if;
     reset role;
   end loop;
   b_exam := exam;

@@ -1,39 +1,19 @@
-import { fullDate } from "@/lib/format";
-import { subjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
-import { useChange } from "@/data/hooks";
-import { useSubjectMaterials, type SubjectWithMaterials } from "@/hooks/useSubjectMaterials";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { AiSource, useAiSource } from "@/components/AiSource";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { toast } from "sonner";
-import { authHeaders } from "@/lib/functionsAuth";
-import { isReadableTextFile, looksLikeText } from "@/lib/fileText";
+import { Textarea } from "@/components/ui/textarea";
+import { useChange, useRows } from "@/data/hooks";
+import { aiMessage, askAi, readStream } from "@/lib/askAi";
+import { count, fullDate } from "@/lib/format";
 import { renderMarkdown } from "@/lib/safeHtml";
-import {
-  ArrowRight,
-  ArrowLeft,
-  Loader2,
-  Upload,
-  ChevronRight,
-  FolderOpen,
-} from "lucide-react";
+import { DETAIL_LEVELS, MAX_INSTRUCTION_CHARS } from "../../../supabase/functions/_shared/limits";
 
 const GenerateNotes = ({
   onNoteCreated,
@@ -43,13 +23,8 @@ const GenerateNotes = ({
   const [step, setStep] = useState(1);
 
   // Step 1
-  const [sourceType, setSourceType] = useState<"existing" | "text" | "upload">("text");
-  const [selectedMaterialIds, setSelectedMaterialIds] = useState<string[]>([]);
-  const [pastedText, setPastedText] = useState("");
+  const source = useAiSource();
   const [title, setTitle] = useState("");
-  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
-  const [extractedText, setExtractedText] = useState("");
-  const [isExtracting, setIsExtracting] = useState(false);
   const [userPrompt, setUserPrompt] = useState("");
 
   // Step 2
@@ -63,177 +38,36 @@ const GenerateNotes = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedContent, setGeneratedContent] = useState("");
 
-  // Subject folders open state
-  const [openSubjects, setOpenSubjects] = useState<Set<string>>(new Set());
-
-  const subjectsWithMaterials = useSubjectMaterials();
+  const { rows: [materials] } = useRows("study_materials");
   const change = useChange();
 
-  const toggleSubject = (id: string) => {
-    setOpenSubjects((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleMaterial = (id: string) => {
-    setSelectedMaterialIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (!files.length) return;
-    setUploadedFiles(files);
-    setIsExtracting(true);
-    setExtractedText("");
-
-    // Only plain-text formats can be read in the browser. PDF, Word and PowerPoint files are
-    // binary: reading them as text used to send garbage to the AI as if it were the material.
-    let allText = "";
-    const unreadable: string[] = [];
-    for (const file of files) {
-      if (!isReadableTextFile(file.name)) {
-        unreadable.push(file.name);
-        continue;
-      }
-      try {
-        const text = await file.text();
-        if (looksLikeText(text)) {
-          allText += text + "\n\n";
-        } else {
-          unreadable.push(file.name);
-        }
-      } catch {
-        unreadable.push(file.name);
-      }
-    }
-    if (unreadable.length > 0) {
-      toast.error(
-        `Can't read ${unreadable.join(", ")}. Upload .txt, .md or .csv files, or paste the text instead.`,
-      );
-    }
-    setExtractedText(allText);
-    setIsExtracting(false);
-  };
-
-  const canProceedStep1 =
-    sourceType === "text"
-      ? pastedText.trim().length > 0
-      : sourceType === "upload"
-        ? extractedText.trim().length > 0
-        : selectedMaterialIds.length > 0;
-
   const handleGenerate = async () => {
-    let materialContent = "";
-    if (sourceType === "text") {
-      materialContent = pastedText;
-    } else if (sourceType === "upload") {
-      materialContent = extractedText;
-    } else {
-      const allMaterials = subjectsWithMaterials?.flatMap((s) => s.materials) || [];
-      const selected = allMaterials.filter((m) => selectedMaterialIds.includes(m.id));
-      materialContent = selected
-        .map((m) => `## ${m.title}\n${m.content || ""}`)
-        .join("\n\n");
-    }
-
-    if (!materialContent.trim()) {
-      toast.error("No content to generate notes from");
-      return;
-    }
-
     setIsGenerating(true);
     setGeneratedContent("");
     setStep(3);
-
     try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-ai-notes`,
-        {
-          method: "POST",
-          headers: await authHeaders(),
-          body: JSON.stringify({
-            materialContent,
-            userPrompt: userPrompt.trim() || undefined,
-            preferences: {
-              detailLevel,
-              style,
-              includeTables,
-              includeDiagrams,
-              includeExamples,
-            },
-          }),
-        }
-      );
-
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({ error: "Generation failed" }));
-        toast.error(err.error || "Failed to generate notes");
-        setIsGenerating(false);
-        return;
-      }
-
-      const reader = resp.body!.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let fullContent = "";
-      let streamDone = false;
-
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        let idx: number;
-        while ((idx = buffer.indexOf("\n")) !== -1) {
-          let line = buffer.slice(0, idx);
-          buffer = buffer.slice(idx + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") {
-            streamDone = true;
-            break;
-          }
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const delta = parsed.choices?.[0]?.delta?.content;
-            if (delta) {
-              fullContent += delta;
-              setGeneratedContent(fullContent);
-            }
-          } catch {
-            buffer = line + "\n" + buffer;
-            break;
-          }
-        }
-      }
-
-      const noteTitle =
-        title.trim() || `AI Notes - ${fullDate(new Date())}`;
-      const htmlContent = renderMarkdown(fullContent);
-
-      await change(async (store) => {
+      const response = await askAi("generate-ai-notes", {
+        materialContent: source.text,
+        userPrompt: userPrompt.trim() || undefined,
+        preferences: { detailLevel, style, includeTables, includeDiagrams, includeExamples },
+      });
+      const { text, cut } = await readStream(response, setGeneratedContent);
+      if (cut) toast.warning("The AI reached its limit, so the end of the notes is missing.");
+      const chosen = source.sources.map(({ id }) => id).filter((id) => materials.some((material) => material.id === id));
+      const saved = await change(async (store) => {
         const [note] = await store.insert("ai_notes", [{
-          title: noteTitle, content: htmlContent, source_material_ids: selectedMaterialIds, refinement_history: [],
+          title: title.trim() || `AI Notes - ${fullDate(new Date())}`, content: renderMarkdown(text), source_material_ids: chosen, refinement_history: [],
         }]);
-        setTimeout(() => onNoteCreated(note.id), 500);
+        onNoteCreated(note.id);
       }, { done: "Notes generated and saved" });
-    } catch (e) {
-      console.error(e);
-      toast.error("Failed to generate notes");
+      if (!saved) setStep(2);
+    } catch (error) {
+      toast.error(aiMessage(error));
+      setStep(2);
     } finally {
       setIsGenerating(false);
     }
   };
-
-  const activeSubjects = subjectsWithMaterials.filter((s) => s.is_active);
-  const pastSubjects = subjectsWithMaterials.filter((s) => !s.is_active);
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -287,127 +121,17 @@ const GenerateNotes = ({
               <Textarea
                 id="note-instructions"
                 value={userPrompt}
+                maxLength={MAX_INSTRUCTION_CHARS}
                 onChange={(e) => setUserPrompt(e.target.value)}
                 placeholder="E.g., Focus on exam-relevant topics, explain with real-world examples, emphasize formulas..."
                 rows={3}
               />
             </div>
 
-            <div className="flex gap-2 flex-wrap">
-              <Button
-                variant={sourceType === "text" ? "default" : "outline"}
-                onClick={() => setSourceType("text")}
-                size="sm"
-              >
-                Paste Text
-              </Button>
-              <Button
-                variant={sourceType === "upload" ? "default" : "outline"}
-                onClick={() => setSourceType("upload")}
-                size="sm"
-              >
-                <Upload className="h-4 w-4 mr-1" /> Upload File
-              </Button>
-              <Button
-                variant={sourceType === "existing" ? "default" : "outline"}
-                onClick={() => setSourceType("existing")}
-                size="sm"
-              >
-                Existing Materials
-              </Button>
-            </div>
-
-            {sourceType === "text" && (
-              <Textarea
-                aria-label="Text to make notes from"
-                value={pastedText}
-                onChange={(e) => setPastedText(e.target.value)}
-                placeholder="Paste your study material, lecture notes, or any text content here..."
-                rows={10}
-              />
-            )}
-
-            {sourceType === "upload" && (
-              <div className="space-y-3">
-                <div className="border-2 border-dashed rounded-lg p-6 text-center">
-                  <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground mb-3">
-                    Upload text files (.txt, .md, .csv). For PDF or Word files, paste the text instead.
-                  </p>
-                  <Input
-                    aria-label="Files to make notes from"
-                    type="file"
-                    accept=".txt,.md,.markdown,.csv"
-                    multiple
-                    onChange={handleFileChange}
-                    className="max-w-xs mx-auto"
-                  />
-                </div>
-                {isExtracting && (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Extracting text...
-                  </div>
-                )}
-                {uploadedFiles.length > 0 && (
-                  <div className="text-sm text-muted-foreground">
-                    {uploadedFiles.map((f) => f.name).join(", ")}
-                  </div>
-                )}
-                {extractedText && (
-                  <Textarea
-                    aria-label="Text read from your files"
-                    value={extractedText}
-                    onChange={(e) => setExtractedText(e.target.value)}
-                    placeholder="Extracted text will appear here. You can edit it before generating."
-                    rows={8}
-                  />
-                )}
-              </div>
-            )}
-
-            {sourceType === "existing" && (
-              <div className="space-y-3 max-h-80 overflow-y-auto">
-                {activeSubjects.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1">Active Subjects</p>
-                    {activeSubjects.map((subject) => (
-                      <SubjectFolder
-                        key={subject.id}
-                        subject={subject}
-                        isOpen={openSubjects.has(subject.id)}
-                        onToggle={() => toggleSubject(subject.id)}
-                        selectedIds={selectedMaterialIds}
-                        onToggleMaterial={toggleMaterial}
-                      />
-                    ))}
-                  </div>
-                )}
-                {pastSubjects.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1 mt-4">Past Subjects</p>
-                    {pastSubjects.map((subject) => (
-                      <SubjectFolder
-                        key={subject.id}
-                        subject={subject}
-                        isOpen={openSubjects.has(subject.id)}
-                        onToggle={() => toggleSubject(subject.id)}
-                        selectedIds={selectedMaterialIds}
-                        onToggleMaterial={toggleMaterial}
-                      />
-                    ))}
-                  </div>
-                )}
-                {!subjectsWithMaterials?.length && (
-                  <p className="text-muted-foreground text-sm">
-                    No study materials found. Add some from the Subjects page or
-                    use another source option.
-                  </p>
-                )}
-              </div>
-            )}
+            <AiSource source={source} />
 
             <div className="flex justify-end">
-              <Button onClick={() => setStep(2)} disabled={!canProceedStep1}>
+              <Button onClick={() => setStep(2)} disabled={!source.ready}>
                 Next <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
@@ -429,9 +153,9 @@ const GenerateNotes = ({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Brief">Brief (~4-5K chars)</SelectItem>
-                    <SelectItem value="Standard">Standard (~7-8K chars)</SelectItem>
-                    <SelectItem value="Comprehensive">Comprehensive (~10-12K chars)</SelectItem>
+                    {Object.entries(DETAIL_LEVELS).map(([level, most]) => (
+                      <SelectItem key={level} value={level}>{level} (up to {count(most)} characters)</SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
@@ -507,58 +231,5 @@ const GenerateNotes = ({
     </div>
   );
 };
-
-function SubjectFolder({
-  subject,
-  isOpen,
-  onToggle,
-  selectedIds,
-  onToggleMaterial,
-}: {
-  subject: SubjectWithMaterials;
-  isOpen: boolean;
-  onToggle: () => void;
-  selectedIds: string[];
-  onToggleMaterial: (id: string) => void;
-}) {
-  const selectedCount = subject.materials.filter((m) =>
-    selectedIds.includes(m.id)
-  ).length;
-
-  return (
-    <Collapsible open={isOpen} onOpenChange={onToggle}>
-      <CollapsibleTrigger className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-muted/50 text-left">
-        <ChevronRight
-          className={`h-4 w-4 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
-        />
-        <FolderOpen
-          className="h-4 w-4 shrink-0"
-          style={{ color: subjectColor(subject.color) }}
-        />
-        <span className="font-medium text-sm flex-1">{subject.name}</span>
-        <span className="text-xs text-muted-foreground">
-          {selectedCount > 0 && `${selectedCount}/`}{subject.materials.length}
-        </span>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="ml-6 space-y-1 mt-1">
-        {subject.materials.map((m) => (
-          <label
-            key={m.id}
-            className="flex items-center gap-3 p-2 border rounded-md cursor-pointer hover:bg-muted/50"
-          >
-            <Checkbox
-              checked={selectedIds.includes(m.id)}
-              onCheckedChange={() => onToggleMaterial(m.id)}
-            />
-            <div className="min-w-0">
-              <p className="font-medium text-sm truncate">{m.title}</p>
-              <p className="text-xs text-muted-foreground">{m.type}</p>
-            </div>
-          </label>
-        ))}
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
 
 export default GenerateNotes;

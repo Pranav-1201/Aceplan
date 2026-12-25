@@ -42,7 +42,7 @@ and AcePlan works out what to study today. AI notes and quizzes are an optional 
   - Edge Functions
 
 ## AI
-- Groq (llama models for notes, quizzes and grading; a vision model for timetable images), called only from Edge Functions
+- An AI provider with OpenAI's chat format, such as Groq, chosen by settings and called only from Edge Functions
 
 ---
 
@@ -137,7 +137,7 @@ VITE_EMAIL_SIGN_UP=on
 VITE_AI_TOOLS=on
 ```
 
-The publishable key is public by design. Edge function secrets such as `GROQ_API_KEY` are set
+The publishable key is public by design. Edge function secrets such as `AI_API_KEY` are set
 on the Supabase project, not in `.env`. Full backend setup: [docs/SUPABASE_SETUP.md](docs/SUPABASE_SETUP.md).
 Going live (hosting, backups, rollback, monitoring): [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 

@@ -7,9 +7,12 @@ import path from "path";
 export default defineConfig({
   plugins: [react()],
   resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(__dirname, "./src") },
+      // The edge functions load their libraries by address. The tests use the installed ones, and
+      // supabase/functions/functions.wiring.test.ts checks that the versions are the same.
+      { find: /^https:\/\/esm\.sh\/((?:@[^/@]+\/)?[^/@]+)@[\d.]+/, replacement: "$1" },
+    ],
   },
   test: {
     environment: "jsdom",

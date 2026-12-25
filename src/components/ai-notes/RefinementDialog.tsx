@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { authHeaders } from "@/lib/functionsAuth";
+import { aiMessage, askAi, readStream } from "@/lib/askAi";
 import { renderMarkdown } from "@/lib/safeHtml";
 import TurndownService from "turndown";
 import { useChange, useRows } from "@/data/hooks";
+import { MAX_INSTRUCTION_CHARS, MAX_MATERIAL_CHARS } from "../../../supabase/functions/_shared/limits";
 
 interface RefinementDialogProps {
   open: boolean;
@@ -58,62 +59,17 @@ const RefinementDialog = ({
       const td = new TurndownService();
       const markdownContent = td.turndown(currentContent);
 
-      const resp = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/refine-ai-notes`,
-        {
-          method: "POST",
-          headers: await authHeaders(),
-          body: JSON.stringify({
-            currentContent: markdownContent,
-            instruction: instruction.trim(),
-          }),
-        }
-      );
-
-      if (!resp.ok) {
-        const err = await resp
-          .json()
-          .catch(() => ({ error: "Refinement failed" }));
-        toast.error(err.error || "Refinement failed");
-        setIsRefining(false);
+      if (markdownContent.length > MAX_MATERIAL_CHARS) {
+        toast.error("This note is too long for one AI call. Split it into two notes first.");
         return;
       }
 
-      const reader = resp.body!.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let fullContent = "";
-      let streamDone = false;
-
-      while (!streamDone) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-
-        let idx: number;
-        while ((idx = buffer.indexOf("\n")) !== -1) {
-          let line = buffer.slice(0, idx);
-          buffer = buffer.slice(idx + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (line.startsWith(":") || line.trim() === "") continue;
-          if (!line.startsWith("data: ")) continue;
-          const jsonStr = line.slice(6).trim();
-          if (jsonStr === "[DONE]") {
-            streamDone = true;
-            break;
-          }
-          try {
-            const parsed = JSON.parse(jsonStr);
-            const delta = parsed.choices?.[0]?.delta?.content;
-            if (delta) {
-              fullContent += delta;
-              setPreview(fullContent);
-            }
-          } catch {
-            buffer = line + "\n" + buffer;
-            break;
-          }
-        }
+      const response = await askAi("refine-ai-notes", { currentContent: markdownContent, instruction: instruction.trim() });
+      const { text, cut } = await readStream(response, setPreview);
+      // The end would be lost when the shorter text takes the place of the note.
+      if (cut) {
+        toast.error("The AI reached its limit before the end, so your note was left as it is.");
+        return;
       }
 
       // Store previous version in refinement_history
@@ -129,13 +85,12 @@ const RefinementDialog = ({
       // Without the earlier version saved, the refined one must not replace it.
       if (!(await change((store) => store.update("ai_notes", noteId, { refinement_history: history })))) return;
 
-      const htmlContent = renderMarkdown(fullContent);
+      const htmlContent = renderMarkdown(text);
       onRefined(htmlContent);
       setInstruction("");
       setPreview("");
     } catch (e) {
-      console.error(e);
-      toast.error("Refinement failed");
+      toast.error(aiMessage(e));
     } finally {
       setIsRefining(false);
     }
@@ -164,6 +119,7 @@ const RefinementDialog = ({
           <Textarea
             aria-label="What to change"
             value={instruction}
+            maxLength={MAX_INSTRUCTION_CHARS}
             onChange={(e) => setInstruction(e.target.value)}
             placeholder="Enter your refinement instruction..."
             rows={3}

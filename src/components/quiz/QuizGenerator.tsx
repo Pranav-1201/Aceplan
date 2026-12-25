@@ -1,26 +1,18 @@
-import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState } from "react";
-import { useChange, useRows } from "@/data/hooks";
-import { useSubjectMaterials } from "@/hooks/useSubjectMaterials";
-import { authHeaders } from "@/lib/functionsAuth";
+import { AiSource, useAiSource } from "@/components/AiSource";
+import { useChange } from "@/data/hooks";
+import { aiMessage, askAi } from "@/lib/askAi";
+import { QUIZ_LEVELS } from "../../../supabase/functions/_shared/limits";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import {
   ArrowRight,
   ArrowLeft,
   Loader2,
-  ChevronRight,
-  FolderOpen,
   CheckCircle2,
   XCircle,
   MinusCircle,
@@ -71,11 +63,7 @@ const QuizGenerator = () => {
   const [step, setStep] = useState(1);
   
   // Step 1 - Source
-  const [sourceType, setSourceType] = useState<"notes" | "materials" | "text">("text");
-  const [selectedNoteIds, setSelectedNoteIds] = useState<string[]>([]);
-  const [selectedMaterialIds, setSelectedMaterialIds] = useState<string[]>([]);
-  const [pastedText, setPastedText] = useState("");
-  const [openSubjects, setOpenSubjects] = useState<Set<string>>(new Set());
+  const source = useAiSource();
 
   // Step 2 - Level
   const [quizLevel, setQuizLevel] = useState<"quick" | "detailed" | "comprehensive">("quick");
@@ -91,74 +79,21 @@ const QuizGenerator = () => {
   const [isGrading, setIsGrading] = useState(false);
   const [results, setResults] = useState<GradingResult | null>(null);
 
-  const { rows: [notes] } = useRows("ai_notes");
-  const aiNotes = [...notes].reverse();
-  const subjectsWithMaterials = useSubjectMaterials();
   const change = useChange();
 
-  const toggleSubject = (id: string) => {
-    setOpenSubjects((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
-
-  const canProceedStep1 =
-    sourceType === "text" ? pastedText.trim().length > 0
-    : sourceType === "notes" ? selectedNoteIds.length > 0
-    : selectedMaterialIds.length > 0;
-
-  const getMaterialContent = (): string => {
-    if (sourceType === "text") return pastedText;
-    if (sourceType === "notes") {
-      return (aiNotes || [])
-        .filter((n) => selectedNoteIds.includes(n.id))
-        .map((n) => `## ${n.title}\n${n.content || ""}`)
-        .join("\n\n");
-    }
-    const allMaterials = subjectsWithMaterials?.flatMap((s) => s.materials) || [];
-    return allMaterials
-      .filter((m) => selectedMaterialIds.includes(m.id))
-      .map((m) => `## ${m.title}\n${m.content || ""}`)
-      .join("\n\n");
-  };
-
   const handleGenerate = async () => {
-    const content = getMaterialContent();
-    if (!content.trim()) { toast.error("No content to generate quiz from"); return; }
-
     setIsGenerating(true);
     setStep(3);
     setMcqAnswers({});
     setSubjectiveAnswers({});
     setResults(null);
-
     try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-ai-quiz`,
-        {
-          method: "POST",
-          headers: await authHeaders(),
-          body: JSON.stringify({ materialContent: content, quizLevel }),
-        }
-      );
-
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({ error: "Generation failed" }));
-        toast.error(err.error || "Failed to generate quiz");
-        setStep(2);
-        setIsGenerating(false);
-        return;
-      }
-
-      const quiz = await resp.json();
-      setMcqs(quiz.mcqs || []);
-      setSubjective(quiz.subjective || []);
+      const quiz = await (await askAi("generate-ai-quiz", { materialContent: source.text, quizLevel })).json();
+      setMcqs(quiz.mcqs);
+      setSubjective(quiz.subjective);
       toast.success("Quiz generated!");
-    } catch (e) {
-      console.error(e);
-      toast.error("Failed to generate quiz");
+    } catch (error) {
+      toast.error(aiMessage(error));
       setStep(2);
     } finally {
       setIsGenerating(false);
@@ -174,34 +109,18 @@ const QuizGenerator = () => {
 
     setIsGrading(true);
     try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/grade-ai-quiz`,
-        {
-          method: "POST",
-          headers: await authHeaders(),
-          body: JSON.stringify({
-            mcqs,
-            subjective,
-            userMcqAnswers: mcqs.map((_, i) => mcqAnswers[i] || ""),
-            userSubjectiveAnswers: subjective.map((_, i) => subjectiveAnswers[i] || ""),
-          }),
-        }
-      );
-
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({ error: "Grading failed" }));
-        toast.error(err.error || "Failed to grade quiz");
-        setIsGrading(false);
-        return;
-      }
-
-      const gradingResult = await resp.json();
+      const gradingResult: GradingResult = await (await askAi("grade-ai-quiz", {
+        mcqs,
+        subjective,
+        userMcqAnswers: mcqs.map((_, i) => mcqAnswers[i] || ""),
+        userSubjectiveAnswers: subjective.map((_, i) => subjectiveAnswers[i] || ""),
+      })).json();
       setResults(gradingResult);
       setStep(4);
 
       await change((store) => store.insert("quiz_attempts", [{
         quiz_level: quizLevel,
-        source_material_reference: sourceType,
+        source_material_reference: source.sources.map(({ title }) => title).join(", ").slice(0, 500) || "text",
         questions_json: { mcqs, subjective },
         user_answers_json: { mcqAnswers, subjectiveAnswers },
         grading_result_json: gradingResult,
@@ -209,8 +128,7 @@ const QuizGenerator = () => {
         obtained_marks: gradingResult.obtainedMarks,
       }]), { done: "Quiz graded and saved", failed: "Your quiz is graded, but the result could not be saved." });
     } catch (e) {
-      console.error(e);
-      toast.error("Failed to grade quiz");
+      toast.error(aiMessage(e));
     } finally {
       setIsGrading(false);
     }
@@ -223,13 +141,8 @@ const QuizGenerator = () => {
     setMcqAnswers({});
     setSubjectiveAnswers({});
     setResults(null);
-    setPastedText("");
-    setSelectedNoteIds([]);
-    setSelectedMaterialIds([]);
+    source.clear();
   };
-
-  const activeSubjects = subjectsWithMaterials?.filter((s) => s.is_active) || [];
-  const pastSubjects = subjectsWithMaterials?.filter((s) => !s.is_active) || [];
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -258,83 +171,10 @@ const QuizGenerator = () => {
             <CardDescription>Choose what content to generate quiz questions from</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="flex gap-2 flex-wrap">
-              <Button variant={sourceType === "text" ? "default" : "outline"} onClick={() => setSourceType("text")} size="sm">Paste Text</Button>
-              <Button variant={sourceType === "notes" ? "default" : "outline"} onClick={() => setSourceType("notes")} size="sm">AI Notes</Button>
-              <Button variant={sourceType === "materials" ? "default" : "outline"} onClick={() => setSourceType("materials")} size="sm">Study Materials</Button>
-            </div>
-
-            {sourceType === "text" && (
-              <Textarea aria-label="Text to make a quiz from" value={pastedText} onChange={(e) => setPastedText(e.target.value)} placeholder="Paste your study content here..." rows={10} />
-            )}
-
-            {sourceType === "notes" && (
-              <div className="space-y-2 max-h-80 overflow-y-auto">
-                {(aiNotes || []).length === 0 && <p className="text-sm text-muted-foreground">No AI notes found. Generate some first.</p>}
-                {(aiNotes || []).map((note) => (
-                  <label key={note.id} className="flex items-center gap-3 p-3 rounded-lg border cursor-pointer hover:bg-accent/50 transition-colors">
-                    <Checkbox checked={selectedNoteIds.includes(note.id)} onCheckedChange={() => {
-                      setSelectedNoteIds((prev) => prev.includes(note.id) ? prev.filter((x) => x !== note.id) : [...prev, note.id]);
-                    }} />
-                    <span className="text-sm font-medium">{note.title}</span>
-                  </label>
-                ))}
-              </div>
-            )}
-
-            {sourceType === "materials" && (
-              <div className="space-y-2 max-h-80 overflow-y-auto">
-                {activeSubjects.map((subject) => (
-                  <Collapsible key={subject.id} open={openSubjects.has(subject.id)} onOpenChange={() => toggleSubject(subject.id)}>
-                    <CollapsibleTrigger className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-accent/50 transition-colors">
-                      <ChevronRight className={`h-4 w-4 transition-transform ${openSubjects.has(subject.id) ? "rotate-90" : ""}`} />
-                      <SubjectSwatch color={subject.color} />
-                      <span className="text-sm font-medium">{subject.name}</span>
-                      <span className="text-xs text-muted-foreground ml-auto">{subject.materials.length} items</span>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="pl-8 space-y-1 mt-1">
-                      {subject.materials.map((m) => (
-                        <label key={m.id} className="flex items-center gap-2 p-2 rounded hover:bg-accent/30 cursor-pointer">
-                          <Checkbox checked={selectedMaterialIds.includes(m.id)} onCheckedChange={() => {
-                            setSelectedMaterialIds((prev) => prev.includes(m.id) ? prev.filter((x) => x !== m.id) : [...prev, m.id]);
-                          }} />
-                          <FolderOpen className="h-3 w-3 text-muted-foreground" />
-                          <span className="text-sm">{m.title}</span>
-                        </label>
-                      ))}
-                    </CollapsibleContent>
-                  </Collapsible>
-                ))}
-                {pastSubjects.length > 0 && (
-                  <>
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide px-1 mt-4">Past Subjects</p>
-                    {pastSubjects.map((subject) => (
-                      <Collapsible key={subject.id} open={openSubjects.has(subject.id)} onOpenChange={() => toggleSubject(subject.id)}>
-                        <CollapsibleTrigger className="flex items-center gap-2 w-full p-2 rounded-lg hover:bg-accent/50">
-                          <ChevronRight className={`h-4 w-4 transition-transform ${openSubjects.has(subject.id) ? "rotate-90" : ""}`} />
-                          <SubjectSwatch color={subject.color} />
-                          <span className="text-sm font-medium opacity-70">{subject.name}</span>
-                        </CollapsibleTrigger>
-                        <CollapsibleContent className="pl-8 space-y-1 mt-1">
-                          {subject.materials.map((m) => (
-                            <label key={m.id} className="flex items-center gap-2 p-2 rounded hover:bg-accent/30 cursor-pointer">
-                              <Checkbox checked={selectedMaterialIds.includes(m.id)} onCheckedChange={() => {
-                                setSelectedMaterialIds((prev) => prev.includes(m.id) ? prev.filter((x) => x !== m.id) : [...prev, m.id]);
-                              }} />
-                              <span className="text-sm">{m.title}</span>
-                            </label>
-                          ))}
-                        </CollapsibleContent>
-                      </Collapsible>
-                    ))}
-                  </>
-                )}
-                {!subjectsWithMaterials?.length && <p className="text-sm text-muted-foreground">No study materials found.</p>}
-              </div>
-            )}
+            <AiSource source={source} notes />
 
             <div className="flex justify-end">
-              <Button onClick={() => setStep(2)} disabled={!canProceedStep1}>
+              <Button onClick={() => setStep(2)} disabled={!source.ready}>
                 Next <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
@@ -352,9 +192,9 @@ const QuizGenerator = () => {
           <CardContent className="space-y-4">
             <RadioGroup value={quizLevel} onValueChange={(v) => setQuizLevel(v as typeof quizLevel)} className="space-y-3">
               {[
-                { value: "quick", label: "Quick", desc: "10 MCQ questions • Fast review" },
-                { value: "detailed", label: "Detailed", desc: "15 MCQs + 5 Subjective • Thorough test" },
-                { value: "comprehensive", label: "Comprehensive", desc: "20 MCQs + 10 Subjective • Full exam" },
+                { value: "quick", label: "Quick", desc: `${QUIZ_LEVELS.quick.mcqs} questions with options` },
+                { value: "detailed", label: "Detailed", desc: `${QUIZ_LEVELS.detailed.mcqs} questions with options, ${QUIZ_LEVELS.detailed.subjective} written answers` },
+                { value: "comprehensive", label: "Comprehensive", desc: `${QUIZ_LEVELS.comprehensive.mcqs} questions with options, ${QUIZ_LEVELS.comprehensive.subjective} written answers` },
               ].map((opt) => (
                 <label key={opt.value} className={`flex items-center gap-3 p-4 rounded-lg border cursor-pointer transition-colors ${
                   quizLevel === opt.value ? "border-primary bg-primary/5" : "hover:bg-accent/50"
@@ -409,7 +249,7 @@ const QuizGenerator = () => {
                             mcqAnswers[i] === letter ? "border-primary bg-primary/5" : "hover:bg-accent/50"
                           }`}>
                             <RadioGroupItem value={letter} />
-                            <span className="text-sm">{opt}</span>
+                            <span className="text-sm">{letter}. {opt}</span>
                           </label>
                         );
                       })}
@@ -432,6 +272,7 @@ const QuizGenerator = () => {
                       onChange={(e) => setSubjectiveAnswers((prev) => ({ ...prev, [i]: e.target.value }))}
                       placeholder="Type your answer here..."
                       rows={4}
+                      maxLength={2000}
                     />
                   </CardContent>
                 </Card>

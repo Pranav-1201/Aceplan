@@ -485,10 +485,7 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "consume_ai_quota":
-{ Args: { "p_limit": number }; Returns: boolean
-                           },
-"give_badges":
+            "give_badges":
 { Args: { "p_badges": (string)[],"p_user": string }; Returns: undefined
                            },
 "recent_error_count":
@@ -502,6 +499,9 @@ isOneToOne: false
                            },
 "storage_used":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"take_ai_call":
+{ Args: Record<PropertyKey, never>; Returns: string
                            }
           }
           Enums: {

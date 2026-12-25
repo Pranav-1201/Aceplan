@@ -6,12 +6,17 @@ import { createStudent } from "./support";
 const pdf = (size = 8) => new Blob(["%PDF-1.4".padEnd(size)], { type: "application/pdf" });
 const MB = 1024 * 1024;
 
-test("nobody can delete an account without being signed in", async ({ request }) => {
+// Every one of them does its own sign-in check, because the gateway lets the public key through (D46).
+const FUNCTIONS = ["delete-account", "draft-flashcards", "generate-ai-notes", "generate-ai-quiz", "grade-ai-quiz", "parse-timetable", "refine-ai-notes"];
+
+test("no function works without being signed in", async ({ request }) => {
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY!;
-  const address = `${process.env.VITE_SUPABASE_URL}/functions/v1/delete-account`;
   const attempts: Record<string, string>[] = [{ apikey: key }, { apikey: key, Authorization: `Bearer ${key}` }];
-  for (const headers of attempts) {
-    expect((await request.post(address, { headers })).status()).toBe(401);
+  for (const name of FUNCTIONS) {
+    for (const headers of attempts) {
+      const answer = await request.post(`${process.env.VITE_SUPABASE_URL}/functions/v1/${name}`, { headers, data: {} });
+      expect(answer.status(), name).toBe(401);
+    }
   }
 });
 

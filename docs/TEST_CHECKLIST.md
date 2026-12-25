@@ -43,7 +43,7 @@ Google sign-in, AI notes and quizzes, and the five AI edge functions themselves 
 helpers and the order of their checks are tested). These are exercised only by hand once a Supabase project
 exists. When it does, check by hand: a request to an AI function with only the public key gets
 401; a signed-in request gets 503
-while `AI_TOOLS` is not `on`, and works when it is; the 51st call in a day gets 429. For files (B7): upload a resume, a
+while `AI_TOOLS` is not `on`, and works when it is; the 6th call in a day gets 429. For files (B7): upload a resume, a
 certificate and a picture; the picture shows, and the other two open in a new tab. Put the resume's
 path into `/storage/v1/object/public/study-materials/PATH` on the project address: it must be
 refused. Open a resume link again after 5 minutes: it must have expired.

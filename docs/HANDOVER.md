@@ -1,14 +1,29 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
+Last updated: 2026-12-25, model claude-opus-5-6. The newest section comes first.
 
-## Latest on 2026-12-24: Phase 7 (study tools), complete
+## Latest on 2026-12-25: Phase 8 (AI extras), code complete
+Branch `phase-8/ai-extras`, draft pull request 9 into `phase-7/study-tools`. Trace: `docs/work/phase-8-ai-extras.md`;
+decisions D46 to D49. **The AI stays off in production.**
+- Done in code: PDF and Word files for the AI tools; the provider as a setting; one daily budget for everybody; replies
+  checked against a schema; notes that keep to the material; flashcards drafted by the AI.
+- Both models named in the old code were shut down by Groq in summer 2026. No model is named in the code any more.
+- Not tried with a real model, only with a played provider. "Turning the AI on" in `docs/DEPLOYMENT.md` says what to set.
+- Watch out for: an AI function is `Deno.serve(aiEndpoint(...))` and nothing else calls the provider. A new one goes into
+  the lists in `functions.wiring.test.ts` and `site.test.tsx`, and into `supabase/config.toml`.
+- Watch out for: the newest migration is dated 2026-12-28, ahead of the calendar. The next one needs a later number,
+  because they are applied in the order of their names.
+- Next: every phase of the roadmap is done in code, and what is left waits for the owner. In this order: merge pull
+  requests 1 to 9; make the Supabase project (`docs/SUPABASE_SETUP.md`); go live (`docs/LAUNCH_CHECKLIST.md`); try each AI
+  tool with a real model and turn the AI on. To decide: a library for importing timetables from Excel (ST22),
+  the private calendar feed (D36), reminders that AcePlan sends (D39), a visitor counter.
+
+## Earlier on 2026-12-24: Phase 7 (study tools), complete
 Branch `phase-7/study-tools`, draft pull request 8 into `phase-6/reach`. Trace: `docs/work/phase-7-study-tools.md`;
 decisions D40 to D45.
 - Done in code: focus mode; a portfolio to print; weekly review; attendance; past papers; flashcards; files that open
   inside the app, with tags and a link to an exam.
-- Next: Phase 8, starting with reading PDF and Word files (F7). It is on the branch `phase-8/ai-extras`.
 - Watch out for: a topic is lowered by a past paper in the app, not in the database (D43). A new kind of file for the
   viewer needs its type in `src/lib/materials.ts`, never the type the server reports (D45).
 - CI keeps pictures of all pages for a week: `gh run download RUN -n pictures -D FOLDER`.
@@ -237,9 +252,9 @@ the "AI gateway" error wording.
 
 | Item | State |
 |---|---|
-| Notes uploader read PDF/Word as text | Fixed and committed: plain-text files only, binary refused with a message (`src/lib/fileText.ts`, 9 tests, 8 planted bugs caught after one gap was closed). The owner decided on 2026-09-30 to add real PDF and Word support (D12); NOT done yet, it is a code task after the storage split |
+| Notes uploader read PDF/Word as text | Fixed and committed: plain-text files only, binary refused with a message (`src/lib/fileText.ts`, 9 tests, 8 planted bugs caught after one gap was closed). The owner decided on 2026-09-30 to add real PDF and Word support (D12); done in Phase 8 (D49) |
 | Grader trusts the quiz key sent by the browser | Deliberately NOT done. The only person it can help is the student cheating their own practice score, so a server-side quiz store is not worth its cost now. Revisit if scores are ever shared or ranked |
-| JSON mode for quiz and grading replies | NOT done. A malformed reply now returns a clear retry message instead of crashing; Groq's JSON mode would not fit the grader's array reply and was not verified |
+| JSON mode for quiz and grading replies | Done in Phase 8 (D48): every reply is checked against a schema |
 
 ## Phase D (frontend and UX): status
 Trace: `docs/work/phase-d-frontend.md`.
@@ -252,10 +267,7 @@ Trace: `docs/work/phase-d-frontend.md`.
 | Split `Exams.tsx`, remove the 89 remaining `any` types, TanStack Query, accessibility pass | NOT done: need the running app to verify safely; see the trace file. The `any` fixes are the owner's chosen lint route (D12) and come last |
 | Hosting fallback file | Not added (D11): only needed if the host is Netlify |
 
-Function settings to set on the new project (all optional except the key): `GROQ_API_KEY`,
-`ALLOWED_ORIGINS` (comma-separated site origins), `AI_DAILY_LIMIT` (default 50),
-`GROQ_TEXT_MODEL`, `GROQ_VISION_MODEL`. Check Groq's current model list: the vision default is a
-best guess and was not verified.
+Function settings to set on the new project: see `docs/DEPLOYMENT.md`.
 
 ## Blocked on the owner
 1. New Supabase project (needs their account), then Google OAuth client (needs Google Cloud), a

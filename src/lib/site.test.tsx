@@ -45,14 +45,12 @@ describe("switches", () => {
 });
 
 describe("the functions that cost money", () => {
-  const NAMES = ["generate-ai-notes", "generate-ai-quiz", "grade-ai-quiz", "parse-timetable", "refine-ai-notes"];
+  const NAMES = ["draft-flashcards", "generate-ai-notes", "generate-ai-quiz", "grade-ai-quiz", "parse-timetable", "refine-ai-notes"];
 
-  it.each(NAMES)("%s checks its switch before it counts or spends anything", (name) => {
+  // The endpoint checks the sign-in, the switch and the budget; supabase/functions/ai.test.ts tests that.
+  it.each(NAMES)("%s reaches the AI only through the shared endpoint", (name) => {
     const code = readFileSync(`supabase/functions/${name}/index.ts`, "utf8");
-    const check = code.indexOf("if (!aiOn) return");
-    expect(code).toContain('isOn(Deno.env.get("AI_TOOLS"))');
-    expect(check).toBeGreaterThan(0);
-    expect(check).toBeLessThan(code.indexOf("consume_ai_quota"));
-    expect(check).toBeLessThan(code.indexOf("await fetch("));
+    expect(code).toContain(`Deno.serve(aiEndpoint("${name}", `);
+    expect(code).not.toMatch(/fetch\(|Deno\.env/);
   });
 });

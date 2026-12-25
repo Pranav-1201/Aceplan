@@ -50,6 +50,9 @@ export const dateAndTime = dateFormat({ dateStyle: "medium", timeStyle: "short" 
 export const decimal = (value: number, places: number): string =>
   value.toLocaleString(LOCALE, { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false });
 
+/** A count with its separators: 12,000 */
+export const count = (value: number): string => value.toLocaleString(LOCALE);
+
 /** "09:00" or "09:00:00" the way the student reads the clock. */
 export function formatTime(time: string, clock: "12" | "24"): string {
   const [hours, minutes] = time.split(":");

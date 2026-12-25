@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Upload, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { aiMessage, askAi } from "@/lib/askAi";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface ParsedPeriod {
@@ -67,24 +67,20 @@ export const UploadTimetableDialog = ({
       const imageBase64 = await convertFileToBase64(file);
 
       // Call edge function to parse timetable with existing subjects for better matching
-      const { data, error } = await supabase.functions.invoke('parse-timetable', {
-        body: {
-          imageBase64,
-          // The real type of the file. The function used to call every upload a JPEG (C15).
-          imageType: file.type,
-          additionalContext: instructions || undefined,
-          existingSubjects: subjects.filter(s => s.is_active).map(s => ({ name: s.name }))
-        }
-      });
+      const data: { periods: ParsedPeriod[] } = await (await askAi("parse-timetable", {
+        imageBase64,
+        // The real type of the file. The function used to call every upload a JPEG (C15).
+        imageType: file.type,
+        additionalContext: instructions.trim() || undefined,
+        existingSubjects: subjects.filter((s) => s.is_active).map((s) => ({ name: s.name.slice(0, 100) })),
+      })).json();
 
-      if (error) throw error;
-
-      if (!data.periods || data.periods.length === 0) {
+      if (data.periods.length === 0) {
         toast.error("No periods found in the image. Please try a clearer image.");
         return;
       }
 
-      const parsedPeriods = data.periods as ParsedPeriod[];
+      const parsedPeriods = data.periods;
 
       const saved = await change((store) => addClasses(store, parsedPeriods.map((period) => ({
         name: period.subject, day: period.day_of_week, start: period.start_time, end: period.end_time,
@@ -95,8 +91,7 @@ export const UploadTimetableDialog = ({
       setInstructions("");
       onOpenChange(false);
     } catch (error) {
-      console.error("Error uploading timetable:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to parse timetable");
+      toast.error(aiMessage(error));
     } finally {
       setIsUploading(false);
     }

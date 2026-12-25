@@ -43,27 +43,23 @@ them and shows toasts. A signed-in session sends the user to `/dashboard`. The f
 sign-up is stored as user metadata (`full_name`) for the profile trigger to copy.
 
 ## AI notes (`src/components/ai-notes/GenerateNotes.tsx`)
-1. User picks material (pasted text, uploaded file, or saved materials). Uploaded files must be
-   `.txt`, `.md`, `.markdown` or `.csv`; PDF, Word and PowerPoint files are refused with a clear
-   message (`src/lib/fileText.ts`) instead of being read as text, and the user is told to paste
-   the text.
-2. `authHeaders()` (`src/lib/functionsAuth.ts`) supplies the signed-in user's access token, then
-   `fetch` POST to `<supabase url>/functions/v1/generate-ai-notes`.
-3. The function checks the caller is a real signed-in user (`_shared/auth.ts`), size-checks the
-   input, counts the call against the user's daily allowance (`consume_ai_quota`), then calls
-   Groq with `stream: true` and returns the event stream.
-4. The component reads the stream, renders Markdown with `renderMarkdown` (`src/lib/safeHtml.ts`:
+1. `AiSource.tsx` collects text: typed, from PDF, Word and text files, from materials or notes. The browser
+   reads the files (`src/lib/readFile.ts`), and the student chooses the pages and sees what will be sent.
+2. `askAi()` (`src/lib/askAi.ts`) sends it with the student's access token to the function `generate-ai-notes`.
+3. `aiEndpoint()` (`functions/_shared/ai.ts`) checks the sign-in and the switch, the function checks its input,
+   `take_ai_call()` counts the call for the student and for everybody, and then the provider is called.
+4. `readStream()` puts the stream together; one that breaks off is an error. The component renders Markdown with `renderMarkdown` (`src/lib/safeHtml.ts`:
    `marked` plus DOMPurify, so the HTML is sanitized), and loads it into the Tiptap
    editor (`NoteEditor.tsx`). Refinement goes the same way through `refine-ai-notes`.
 5. The note is saved into `ai_notes`; the editor saves two seconds after the last change.
 
 ## Quiz (`src/components/quiz/QuizGenerator.tsx`)
 `generate-ai-quiz` returns JSON questions; the answers are sent to `grade-ai-quiz` (multiple
-choice checked in the function, written answers graded by Groq). The attempt is saved into
+choice checked in the function, written answers graded by the AI). The attempt is saved into
 `quiz_attempts`.
 
 ## Timetable image (`src/components/UploadTimetableDialog.tsx`)
-Image to base64, then `supabase.functions.invoke("parse-timetable")`, which returns periods as
+Image to base64, then `askAi("parse-timetable")`, which returns periods as
 JSON. The student checks the list and matches each name to a subject (`src/lib/matchSubject.ts`) before
 anything is saved.
 

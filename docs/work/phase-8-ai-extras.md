@@ -3,7 +3,7 @@
 - Type: feature
 - Status: code complete; not tried with a real AI model
 - Owner and model: Pranav, claude-opus-5-6
-- Started: 2026-12-25
+- Started: 2026-12-24
 
 ## Found or scoped
 Roadmap Phase 8: B26, B19, B9, F7, B12, B8 and flashcards drafted by the AI. Decisions D46 to D49.
@@ -28,7 +28,15 @@ Roadmap Phase 8: B26, B19, B9, F7, B12, B8 and flashcards drafted by the AI. Dec
   reached the student; the quiz sent saved notes as HTML.
 
 ## Verification
-VERIFY
+CI run 51823478853 on `27cd8e3`, all six jobs passed:
+- `npx vitest run`: `Test Files 58 passed (58)`, `Tests 488 passed (488)`.
+- Browser tests: `104 passed (1.9m)`, `1 skipped`. One of them makes notes from a PDF, a quiz and flashcards through the
+  real functions, on a desktop and a phone, with the provider played by `e2e/ai-provider.mjs`.
+- `node scripts/bundle-budget.mjs`: `First load: 478.51 kB of 500 kB`.
+- The database tests on both versions of Postgres, with `98_quota_test.sql` for the budget.
+
+A second provider through settings alone, and the strict schema mode, are tested in `supabase/functions/ai.test.ts`.
+The check that all functions answer 401 without a sign-in (`e2e/api.spec.ts`) came after that run.
 
 ## Open items
-- Owner: a key, the limits in the Groq console, and one try of each tool with a real model before turning the AI on.
+- Owner: a key, the limits in the Groq console, and one try of each tool at its largest with a real model before turning the AI on.

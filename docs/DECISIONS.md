@@ -63,6 +63,7 @@ new runtime dependency added in Phase B.
 Decided by: claude-sonnet-5-5, 2026-09-29.
 
 ## D9: Function limits and models are settings; the defaults are guesses to check
+Replaced by D46 and D47.
 Why: input caps (60,000 characters of material, 1,000 of instructions, 6,000,000 characters of
 image) and the daily limit (50 calls) were chosen for safety, not measured. Models come from
 `GROQ_TEXT_MODEL` and `GROQ_VISION_MODEL`; the vision default was not verified against Groq's
@@ -70,6 +71,7 @@ current list. Tune all of these from real use.
 Decided by: claude-sonnet-5-5, 2026-09-29.
 
 ## D10: The notes uploader reads only plain-text files; PDF and Word are refused
+Replaced by D49.
 Why: the uploader accepted PDF, Word and PowerPoint files but read them with `File.text()`, which
 produces garbage that was then sent to the AI as the student's material. It now accepts only
 `.txt`, `.md`, `.markdown` and `.csv`, refuses anything that decodes as binary, and tells the user

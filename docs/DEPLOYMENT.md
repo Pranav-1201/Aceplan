@@ -98,12 +98,17 @@ code. There are no defaults, so a missing setting is an error in the function's 
 | `AI_API_KEY` | The key of the provider |
 | `AI_TEXT_MODEL` | Groq: `openai/gpt-oss-120b` |
 | `AI_VISION_MODEL` | Reads timetable photos. Groq: `qwen/qwen3.8-27b`, which Groq calls a preview, so it can disappear at short notice |
-| `AI_JSON_MODE` | `schema` when the text model supports a strict JSON schema (both models above do). Leave it out otherwise |
+| `AI_JSON_MODE` | `schema` when the text model supports a strict JSON schema, as the one above does. Leave it out otherwise. Photos never use it |
 | `AI_TEXT_EXTRA`, `AI_VISION_EXTRA` | Optional: more fields for the request as JSON. For `openai/gpt-oss-120b`: `{"reasoning_effort":"low"}` |
 | `AI_MAX_OUTPUT_TOKENS` | Optional, default 4000 |
 
 The models are those in Groq's documentation on 2026-12-24 (console.groq.com/docs/models, /deprecations). Nothing has
-been tried with a real key yet: try each tool once before students can use it.
+been tried with a real key yet. Before students can use it, try each tool at its largest: 12,000 characters of
+material, detailed notes, and a quiz of 20 and 5 questions. Only that shows whether the longest answer
+(`AI_MAX_OUTPUT_TOKENS`, which a model's reasoning uses too) and the provider's limit for a minute are enough.
+
+Set the two `EXTRA` values in the Supabase dashboard, or with `supabase secrets set --env-file FILE` and a file outside this
+repository. Windows PowerShell removes the quotation marks of JSON on the command line.
 
 The daily limits are in the database, where only the owner can reach them: 5 calls for each student and 20 for all
 together. Change them in the SQL editor, `update private.ai_limits set per_student = 5, everyone = 20;`. A 0 for

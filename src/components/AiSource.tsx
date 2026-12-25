@@ -143,6 +143,7 @@ export const AiSource = ({ source: { typed, setTyped, sources, setSources, text,
                 <p className="break-words font-medium">{source.title}</p>
                 <p className="text-sm text-muted-foreground">{count(chosenText(source)?.length ?? 0)} characters</p>
               </div>
+              <Button variant="ghost" size="icon" className="sm:order-last" aria-label={`Remove ${source.title}`} onClick={() => remove(source.id)}><X className="h-4 w-4" /></Button>
               {source.pages.length > 1 && (
                 <div className="flex items-center gap-2 text-sm">
                   Pages
@@ -151,7 +152,6 @@ export const AiSource = ({ source: { typed, setTyped, sources, setSources, text,
                   <Input className="w-16" inputMode="numeric" aria-label={`Last page of ${source.title}`} value={source.to} onChange={(event) => change(source.id, { to: event.target.value })} />
                 </div>
               )}
-              <Button variant="ghost" size="icon" aria-label={`Remove ${source.title}`} onClick={() => remove(source.id)}><X className="h-4 w-4" /></Button>
             </li>
           ))}
         </ul>

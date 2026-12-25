@@ -28,3 +28,9 @@ Branch `phase-7/study-tools`, on top of `phase-6/reach`. Decisions D40 to D45.
 - A class that is deleted and brought back with "Undo" no longer knows its attendance, so a day can be marked twice.
 
 ## Verification
+CI run 51641303173 on `9aceba6`, 2026-12-24, all six jobs passed:
+- `Test Files 53 passed (53)`, `Tests 454 passed (454)`.
+- Browser tests: `100 passed (1.8m)`, `1 skipped`; one journey for each tool, on a desktop and a phone.
+- `First load: 478.56 kB of 500 kB`.
+- Pictures of the pages, from the run before it (`9533fb0`), were looked at by the model. Two flaws of layout were
+  found and fixed: the pencil of a topic on its own line on a phone, and a gap above a portfolio without a name.

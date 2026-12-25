@@ -3,15 +3,12 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
 
-## Latest on 2026-12-24: Phase 7 (study tools), code complete
+## Latest on 2026-12-24: Phase 7 (study tools), complete
 Branch `phase-7/study-tools`, draft pull request 8 into `phase-6/reach`. Trace: `docs/work/phase-7-study-tools.md`;
 decisions D40 to D45.
 - Done in code: focus mode; a portfolio to print; weekly review; attendance; past papers; flashcards; files that open
   inside the app, with tags and a link to an exam.
-- First: read the CI result of the last commit here. The browser tests of Phase 7 had not passed completely when the
-  session ended. Then look at the "pictures" file of that run, because nobody has looked at the new screens yet.
-- Next: Phase 8, starting with reading PDF and Word files (F7). The local branch `phase-8/ai-extras` holds only the two
-  libraries approved in D12; bring this branch into it first.
+- Next: Phase 8, starting with reading PDF and Word files (F7). It is on the branch `phase-8/ai-extras`.
 - Watch out for: a topic is lowered by a past paper in the app, not in the database (D43). A new kind of file for the
   viewer needs its type in `src/lib/materials.ts`, never the type the server reports (D45).
 - CI keeps pictures of all pages for a week: `gh run download RUN -n pictures -D FOLDER`.

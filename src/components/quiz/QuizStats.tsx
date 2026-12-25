@@ -1,23 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useRows } from "@/data/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { format } from "date-fns";
 import { TrendingUp } from "lucide-react";
 
 const QuizStats = () => {
-  const { data: attempts, isLoading } = useQuery({
-    queryKey: ["quiz-attempts-stats"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-      const { data } = await (supabase as any).from("quiz_attempts").select("*").order("created_at", { ascending: true });
-      return data || [];
-    },
-  });
+  const { rows: [attempts], loading } = useRows("quiz_attempts");
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading statistics...</p>;
-  if (!attempts?.length) return (
+  if (loading) return <p className="text-sm text-muted-foreground">Loading statistics...</p>;
+  if (attempts.length === 0) return (
     <div className="text-center py-12 border-2 border-dashed rounded-lg">
       <TrendingUp className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
       <h3 className="text-lg font-semibold mb-2">No quiz data yet</h3>
@@ -26,14 +17,14 @@ const QuizStats = () => {
   );
 
   // Score progression
-  const progressionData = attempts.map((a: any) => ({
+  const progressionData = attempts.map((a) => ({
     date: format(new Date(a.created_at), "MMM d"),
     percentage: a.total_marks > 0 ? Math.round((a.obtained_marks / a.total_marks) * 100) : 0,
   }));
 
   // Performance by level
   const levelMap: Record<string, { total: number; count: number }> = {};
-  attempts.forEach((a: any) => {
+  attempts.forEach((a) => {
     if (!levelMap[a.quiz_level]) levelMap[a.quiz_level] = { total: 0, count: 0 };
     const pct = a.total_marks > 0 ? Math.round((a.obtained_marks / a.total_marks) * 100) : 0;
     levelMap[a.quiz_level].total += pct;
@@ -47,7 +38,7 @@ const QuizStats = () => {
   // Accuracy pie
   let totalCorrect = 0;
   let totalWrong = 0;
-  attempts.forEach((a: any) => {
+  attempts.forEach((a) => {
     totalCorrect += a.obtained_marks;
     totalWrong += (a.total_marks - a.obtained_marks);
   });
@@ -68,7 +59,7 @@ const QuizStats = () => {
         <Card>
           <CardContent className="pt-6 text-center">
             <p className="text-3xl font-bold">
-              {Math.round(progressionData.reduce((s: number, d: any) => s + d.percentage, 0) / progressionData.length)}%
+              {Math.round(progressionData.reduce((s, d) => s + d.percentage, 0) / progressionData.length)}%
             </p>
             <p className="text-sm text-muted-foreground">Average Score</p>
           </CardContent>
@@ -76,7 +67,7 @@ const QuizStats = () => {
         <Card>
           <CardContent className="pt-6 text-center">
             <p className="text-3xl font-bold">
-              {Math.max(...progressionData.map((d: any) => d.percentage))}%
+              {Math.max(...progressionData.map((d) => d.percentage))}%
             </p>
             <p className="text-sm text-muted-foreground">Best Score</p>
           </CardContent>

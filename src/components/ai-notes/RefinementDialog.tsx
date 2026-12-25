@@ -13,7 +13,7 @@ import { Loader2 } from "lucide-react";
 import { authHeaders } from "@/lib/functionsAuth";
 import { renderMarkdown } from "@/lib/safeHtml";
 import TurndownService from "turndown";
-import { supabase } from "@/integrations/supabase/client";
+import { useChange, useRows } from "@/data/hooks";
 
 interface RefinementDialogProps {
   open: boolean;
@@ -33,6 +33,8 @@ const RefinementDialog = ({
   const [instruction, setInstruction] = useState("");
   const [isRefining, setIsRefining] = useState(false);
   const [preview, setPreview] = useState("");
+  const { rows: [notes] } = useRows("ai_notes");
+  const change = useChange();
 
   const quickActions = [
     "Make simpler",
@@ -115,24 +117,17 @@ const RefinementDialog = ({
       }
 
       // Store previous version in refinement_history
-      const { data: noteData } = await supabase
-        .from("ai_notes")
-        .select("refinement_history, content")
-        .eq("id", noteId)
-        .single();
-
-      const saved = noteData?.refinement_history;
-      const history = Array.isArray(saved) ? saved : [];
+      const note = notes.find(({ id }) => id === noteId);
+      const saved = note?.refinement_history;
+      const history = Array.isArray(saved) ? [...saved] : [];
       history.push({
-        content: noteData?.content,
+        content: note?.content ?? null,
         instruction: instruction.trim(),
         timestamp: new Date().toISOString(),
       });
 
-      await supabase
-        .from("ai_notes")
-        .update({ refinement_history: history })
-        .eq("id", noteId);
+      // Without the earlier version saved, the refined one must not replace it.
+      if (!(await change((store) => store.update("ai_notes", noteId, { refinement_history: history })))) return;
 
       const htmlContent = renderMarkdown(fullContent);
       onRefined(htmlContent);

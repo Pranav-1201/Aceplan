@@ -15,7 +15,10 @@ declare
   person uuid;
   subject uuid;
   exam uuid;
+  topic uuid;
   b_exam uuid;
+  a_count integer;
+  b_count integer;
   t text;
   owner_is text;     -- condition selecting one person's rows; %L is the person
   give_away text;    -- assignment that would hand a row to B
@@ -31,7 +34,8 @@ begin
   insert into auth.users (id, email) values (a, 'iso-a@example.test'), (b, 'iso-b@example.test');
 
   -- Each student creates one row per table as themselves, which also proves that inserting works.
-  -- The profile row comes from the sign-up trigger, the ai_usage row from the quota function.
+  -- The profile row comes from the sign-up trigger, the ai_usage row from the quota function, and the
+  -- badges from the triggers that award them.
   foreach person in array array[a, b] loop
     perform set_config('request.jwt.claim.sub', person::text, true);
     set local role authenticated;
@@ -42,7 +46,11 @@ begin
     insert into public.study_sessions (user_id, subject_id, duration) values (person, subject, 60);
     insert into public.certificates (user_id, title, issuing_organization, issue_date) values (person, 'C', 'Org', '2026-01-01');
     insert into public.timetable_periods (user_id, subject_id, day_of_week, start_time, end_time) values (person, subject, 1, '09:00', '10:00');
-    insert into public.user_badges (user_id, badge_type) values (person, 'first_subject');
+    insert into public.terms (user_id, name) values (person, 'Term');
+    insert into public.topics (user_id, subject_id, name) values (person, subject, 'Topic') returning id into topic;
+    insert into public.exam_topics (exam_id, topic_id) values (exam, topic);
+    insert into public.assignments (user_id, subject_id, title, due_date) values (person, subject, 'Essay', '2027-01-10');
+    insert into public.qualifications (user_id, title) values (person, 'Class 10');
     insert into public.folders (user_id, subject_id, name) values (person, subject, 'Folder');
     insert into public.semester_gpas (user_id, semester, gpa) values (person, 'Semester 1', 8);
     insert into public.ai_notes (user_id, title) values (person, 'Note');
@@ -56,14 +64,16 @@ begin
     owner_is := case t
       when 'profiles' then 'id = %L'
       when 'exam_subjects' then 'exam_id in (select id from public.exams where user_id = %L)'
+      when 'exam_topics' then 'exam_id in (select id from public.exams where user_id = %L)'
       else 'user_id = %L' end;
     give_away := case t
       when 'profiles' then format('id = %L', b)
       when 'exam_subjects' then format('exam_id = %L', b_exam)
+      when 'exam_topics' then format('exam_id = %L', b_exam)
       else format('user_id = %L', b) end;
     expected := case t
       when 'profiles' then 'SELECT INSERT UPDATE'
-      when 'user_badges' then 'SELECT INSERT'
+      when 'user_badges' then 'SELECT'
       when 'ai_usage' then ''
       else 'SELECT INSERT UPDATE DELETE' end;
 
@@ -71,6 +81,8 @@ begin
     if a_rows is null then
       raise exception '%: new table? Add a row for it to this test', t;
     end if;
+    a_count := jsonb_array_length(a_rows);
+    execute format('select count(*) from public.%I x where ' || owner_is, t, b) into b_count;
 
     -- Exactly the intended actions are granted, and visitors have none.
     select coalesce(string_agg(p, ' ' order by i), '') into actual
@@ -98,7 +110,7 @@ begin
       exception when sqlstate 'ZZ001' then
         null;
       end;
-      if n <> 1 then raise exception '%: "%" by the owner touched % rows, not 1', t, statement, n; end if;
+      if n <> a_count then raise exception '%: "%" by the owner touched % rows, not %', t, statement, n, a_count; end if;
     end loop;
 
     -- A cannot hand a row to B.
@@ -120,8 +132,10 @@ begin
       set local role authenticated;
       execute format('select count(*) from public.%I', t) into n;
       reset role;
-      if n <> 1 then raise exception '%: B should see 1 row, sees %', t, n; end if;
+      if n <> b_count then raise exception '%: B should see % row, sees %', t, b_count, n; end if;
+    end if;
 
+    if position('INSERT' in expected) > 0 then
       refused := false;
       begin
         set local role authenticated;

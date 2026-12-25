@@ -10,7 +10,7 @@
 // Accounting model: `duration` is the seconds already banked. While status is "running",
 // `resumed_at` is the instant the current stretch began, and elapsed = duration + time since
 // resumed_at. Nothing here reads the clock; callers pass `now` (epoch ms), which keeps this file
-// free of time zones and makes it testable. Called by src/components/StudyTimer.tsx.
+// free of time zones and makes it testable. Called by src/hooks/useTimer.ts.
 
 // "abandoned" marks old backup rows from before this redesign; the timer never creates one.
 export type SessionStatus = "running" | "paused" | "completed" | "abandoned";
@@ -32,11 +32,17 @@ export function elapsedSeconds(row: TimerRow, now: number): number {
   return row.duration + Math.max(0, Math.floor((now - resumed) / 1000));
 }
 
+/** What the student is studying. */
+export interface StudyTarget {
+  subject_id: string | null;
+  topic_id?: string | null;
+  assignment_id?: string | null;
+}
+
 /** The row to insert when the student presses Start. `localDate` is the student's local day. */
-export function startInsert(userId: string, subjectId: string, now: number, localDate: string) {
+export function startInsert(about: StudyTarget, now: number, localDate: string) {
   return {
-    user_id: userId,
-    subject_id: subjectId,
+    ...about,
     date: localDate,
     duration: 0,
     status: "running" as const,

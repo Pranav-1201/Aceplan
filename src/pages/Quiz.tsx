@@ -1,5 +1,5 @@
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import QuizGenerator from "@/components/quiz/QuizGenerator";
 import QuizHistory from "@/components/quiz/QuizHistory";
@@ -10,8 +10,6 @@ const QuizStats = lazy(() => import("@/components/quiz/QuizStats"));
 
 const Quiz = () => {
   usePageTitle("Quiz");
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
-
   return (
       <div className="page">
         <h1 className="mb-6 text-3xl font-bold">AI Quiz Generator</h1>
@@ -22,10 +20,10 @@ const Quiz = () => {
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
           </TabsList>
           <TabsContent value="generate" className="mt-6">
-            <QuizGenerator onQuizSaved={() => setRefreshTrigger((p) => p + 1)} />
+            <QuizGenerator />
           </TabsContent>
           <TabsContent value="history" className="mt-6">
-            <QuizHistory refreshTrigger={refreshTrigger} />
+            <QuizHistory />
           </TabsContent>
           <TabsContent value="statistics" className="mt-6">
             <Suspense fallback={<PageSkeleton />}>

@@ -1,23 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useRows } from "@/data/hooks";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Trophy, Calendar, BarChart3 } from "lucide-react";
 
-const QuizHistory = ({ refreshTrigger }: { refreshTrigger: number }) => {
-  const { data: attempts, isLoading } = useQuery({
-    queryKey: ["quiz-attempts", refreshTrigger],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return [];
-      const { data } = await (supabase as any).from("quiz_attempts").select("*").order("created_at", { ascending: false });
-      return data || [];
-    },
-  });
+const QuizHistory = () => {
+  const { rows: [saved], loading } = useRows("quiz_attempts");
+  const attempts = [...saved].reverse();
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">Loading history...</p>;
-  if (!attempts?.length) return (
+  if (loading) return <p className="text-sm text-muted-foreground">Loading history...</p>;
+  if (attempts.length === 0) return (
     <div className="text-center py-12 border-2 border-dashed rounded-lg">
       <Trophy className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
       <h3 className="text-lg font-semibold mb-2">No quizzes yet</h3>
@@ -27,7 +19,7 @@ const QuizHistory = ({ refreshTrigger }: { refreshTrigger: number }) => {
 
   return (
     <div className="space-y-3">
-      {attempts.map((attempt: any) => {
+      {attempts.map((attempt) => {
         const percentage = attempt.total_marks > 0 ? Math.round((attempt.obtained_marks / attempt.total_marks) * 100) : 0;
         const levelColors: Record<string, string> = {
           quick: "bg-success/10 text-success",

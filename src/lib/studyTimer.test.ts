@@ -24,9 +24,9 @@ const completed = (duration: number): TimerRow => ({ status: "completed", durati
 
 describe("startInsert", () => {
   it("creates a running row with no time yet, stamped with the start instant", () => {
-    expect(startInsert("user-1", "subject-1", at(0), "2026-11-18")).toEqual({
-      user_id: "user-1",
+    expect(startInsert({ subject_id: "subject-1", topic_id: "topic-1" }, at(0), "2026-11-18")).toEqual({
       subject_id: "subject-1",
+      topic_id: "topic-1",
       date: "2026-11-18",
       duration: 0,
       status: "running",
@@ -131,7 +131,7 @@ describe("abandoned rows (old backups) are never touched by the timer", () => {
 describe("a whole session: start, pause, resume, pause, resume, stop", () => {
   it("totals exactly the running segments and nothing else", () => {
     // Segments of 120 s, 60 s and 30 s with long pauses between them.
-    let row: TimerRow = { ...startInsert("u", "s", at(0), "2026-11-18") };
+    let row: TimerRow = { ...startInsert({ subject_id: "s" }, at(0), "2026-11-18") };
     row = { ...row, ...pauseUpdate(row, at(120)) }; //  0 to 120 running
     row = { ...row, ...resumeUpdate(row, at(1000)) }; // paused 880 s
     row = { ...row, ...pauseUpdate(row, at(1060)) }; //  60 s running
@@ -141,7 +141,7 @@ describe("a whole session: start, pause, resume, pause, resume, stop", () => {
   });
 
   it("a reload mid-session reads the same elapsed time from the row alone", () => {
-    const row = { ...startInsert("u", "s", at(0), "2026-11-18") };
+    const row = { ...startInsert({ subject_id: "s" }, at(0), "2026-11-18") };
     expect(elapsedSeconds(row, at(75))).toBe(75);
   });
 });

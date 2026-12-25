@@ -1,14 +1,17 @@
-import { Suspense, useEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Link, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import {
   BarChart3, BookOpen, CalendarDays, ClipboardList, FileText, LayoutDashboard, ListChecks, LogOut, Menu, User,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BadgeAnnouncer } from "@/components/BadgeAnnouncer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { StoreProvider } from "@/data/StoreProvider";
+import { supabaseStore } from "@/data/store";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +19,7 @@ type Destination = { to: string; label: string; icon: LucideIcon };
 
 // The first four are also the tabs of the phone bar; the others sit behind "More" there.
 const DESTINATIONS: Destination[] = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/dashboard", label: "Today", icon: LayoutDashboard },
   { to: "/timetable", label: "Timetable", icon: CalendarDays },
   { to: "/exams", label: "Exams", icon: ClipboardList },
   { to: "/my-subjects", label: "Subjects", icon: BookOpen },
@@ -50,6 +53,8 @@ const RowLink = ({ to, label, icon: Icon, onClick }: Destination & { onClick?: (
 // student can always go somewhere else.
 const AppShell = () => {
   const navigate = useNavigate();
+  const account = useOutletContext<string>();
+  const store = useMemo(() => supabaseStore(supabase, account), [account]);
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
@@ -75,7 +80,7 @@ const AppShell = () => {
   };
 
   // Profile, theme and sign-out: at the foot of the side panel, and at the end of "More" on phones.
-  const account = (close?: () => void) => (
+  const accountRows = (close?: () => void) => (
     <>
       <RowLink {...PROFILE} onClick={close} />
       <ThemeToggle className={cn(row, quiet)} />
@@ -90,6 +95,7 @@ const AppShell = () => {
   const tab = "flex h-14 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring";
 
   return (
+    <StoreProvider store={store}>
     <div className="min-h-screen pb-20 lg:pb-0 lg:pl-56 print:p-0">
       <a
         href="#main"
@@ -105,12 +111,13 @@ const AppShell = () => {
         <nav aria-label="Main" className="space-y-1">
           {DESTINATIONS.map((item) => <RowLink key={item.to} {...item} />)}
         </nav>
-        <div className="mt-auto space-y-1 border-t border-sidebar-border pt-4">{account()}</div>
+        <div className="mt-auto space-y-1 border-t border-sidebar-border pt-4">{accountRows()}</div>
       </aside>
 
       <main ref={main} id="main" tabIndex={-1} className="focus:outline-none">
         {/* The key clears a shown error when the student moves to another page. */}
         <ErrorBoundary key={pathname}>
+          <BadgeAnnouncer />
           <Suspense fallback={<PageSkeleton />}>
             <Outlet />
           </Suspense>
@@ -136,12 +143,13 @@ const AppShell = () => {
             </SheetHeader>
             <div className="space-y-1">
               {DESTINATIONS.slice(PHONE_TABS).map((item) => <RowLink key={item.to} {...item} onClick={() => setMoreOpen(false)} />)}
-              {account(() => setMoreOpen(false))}
+              {accountRows(() => setMoreOpen(false))}
             </div>
           </SheetContent>
         </Sheet>
       </nav>
     </div>
+    </StoreProvider>
   );
 };
 

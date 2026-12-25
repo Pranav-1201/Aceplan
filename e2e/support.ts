@@ -80,25 +80,39 @@ export async function linkFromEmail(email: string): Promise<string> {
 // Fills the account with enough data for every page to show its real layout. Returns a subject id.
 export async function addSampleData({ client, id }: Student): Promise<string> {
   const save = async (table: string, rows: object | object[]) => {
-    const { data, error } = await client.from(table).insert(rows).select("id");
+    const { data, error } = await client.from(table).insert([rows].flat(), { defaultToNull: false }).select("id");
     if (error) throw new Error(`${table}: ${error.message}`);
     return data.map((row) => row.id as string);
   };
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
+  const terms = await save("terms", [
+    { user_id: id, name: "Semester 1", position: 1, gpa: 8.1, credits: 20 },
+    { user_id: id, name: "Semester 2", position: 2, gpa: 8.6, credits: 22 },
+    { user_id: id, name: "Semester 3", position: 3 },
+  ]);
   const subjects = await save("subjects", [
-    { user_id: id, name: "Linear Algebra and Numerical Methods", color: "#3B82F6", semester: "Semester 3", teacher: "Dr. Sample", location: "Room 101", exam_date: day(20) },
-    { user_id: id, name: "Physics", color: "#EF4444", semester: "Semester 3" },
-    { user_id: id, name: "Data Structures", color: "#10B981", semester: "Semester 2" },
+    { user_id: id, name: "Linear Algebra and Numerical Methods", color: "#3B82F6", term_id: terms[2], teacher: "Dr. Sample", location: "Room 101" },
+    { user_id: id, name: "Physics", color: "#EF4444", term_id: terms[2] },
+    { user_id: id, name: "Data Structures", color: "#10B981", term_id: terms[1] },
+  ]);
+  const topics = await save("topics", [
+    { user_id: id, subject_id: subjects[0], name: "Eigenvalues and eigenvectors", confidence: "new" },
+    { user_id: id, subject_id: subjects[0], name: "Gaussian elimination", confidence: "shaky" },
+  ]);
+  await save("assignments", [
+    { user_id: id, subject_id: subjects[1], title: "Problem sheet 4", due_date: day(3), weight: 20 },
+    { user_id: id, subject_id: subjects[1], title: "Essay", due_date: day(-9), done_at: new Date().toISOString(), score: 18, max_score: 20, weight: 20 },
   ]);
   const exams = await save("exams", [
-    { user_id: id, title: "Midterm", exam_date: day(14) },
-    { user_id: id, title: "First class test", exam_date: day(-30), score: 82 },
+    { user_id: id, title: "Midterm", exam_date: day(14), weight: 40 },
+    { user_id: id, title: "First class test", exam_date: day(-30), score: 82, weight: 20 },
   ]);
   await save("exam_subjects", [
     { exam_id: exams[0], subject_id: subjects[0], topics: "Chapters 1 to 4" },
     { exam_id: exams[1], subject_id: subjects[1] },
   ]);
+  await save("exam_topics", { exam_id: exams[0], topic_id: topics[0] });
   await save("timetable_periods", [1, 2, 3, 4, 5].map((weekday) => ({
     user_id: id, subject_id: subjects[weekday % 3], day_of_week: weekday, start_time: "09:00", end_time: "11:00", location: "Room 101",
   })));
@@ -106,10 +120,7 @@ export async function addSampleData({ client, id }: Student): Promise<string> {
     user_id: id, subject_id: subjects[i % 3], duration: 3600 + i * 900, date: day(offset),
   })));
   await save("study_materials", { user_id: id, subject_id: subjects[0], title: "Lecture notes, week 1", type: "notes", content: "Vectors" });
-  await save("certificates", { user_id: id, title: "Sample Course", issuing_organization: "Sample Academy", issue_date: day(-90) });
-  await save("semester_gpas", [
-    { user_id: id, semester: "Semester 1", gpa: 8.1, credits: 20 },
-    { user_id: id, semester: "Semester 2", gpa: 8.6, credits: 22 },
-  ]);
+  await save("certificates", { user_id: id, title: "Sample Course", issuing_organization: "Sample Academy", issue_date: day(-90), expires_on: day(20) });
+  await save("qualifications", { user_id: id, title: "Class 12", institution: "Sample School", result: "92%" });
   return subjects[0];
 }

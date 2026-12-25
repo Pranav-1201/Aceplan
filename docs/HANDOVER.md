@@ -3,6 +3,17 @@
 Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-24, model claude-opus-5-6. The newest section comes first.
 
+## Later on 2026-12-24: Phase 4 (study planner, data layer, grades)
+Branch `phase-4/product-loop`, pull request 5 into `phase-3/identity`. Trace:
+`docs/work/phase-4-product-loop.md`; decisions D26 to D29.
+- Done: every item of the phase in code. Lint is green for the first time and strict typing is on.
+- Left: the owner tries it with a real semester (needs Phase 0) and says whether the plan is sensible.
+- Next without the live project: Phase 5 items that need no deployment, then Phase 6.
+- Watch out for: read and write tables only through `src/data`. A new table needs a grant, a row in
+  `supabase/ci/94_isolation_test.sql`, and the regenerated `types.ts` from the CI artifact
+  `database-types`. Settings load separately: wait for `useSettings().loading` before showing a scale.
+- Merge pull requests in order: 1 into `main`, then 2, 3, 4, 5.
+
 ## 2026-12-24: Phase 3 (new look, one frame, accessible pages)
 Branch `phase-3/identity`, pull request into `phase-2/self-checks`. Trace: `docs/work/phase-3-identity.md`;
 decisions D24 and D25.

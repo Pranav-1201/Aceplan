@@ -20,7 +20,7 @@ test("sign up, stay signed in, sign out, and sign in again", async ({ page }) =>
   await page.getByRole("button", { name: "Sign Up", exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "When do you study?" })).toBeVisible();
 
   await signOut(page);
   await page.goto("/exams");
@@ -56,17 +56,67 @@ test("reset a forgotten password from the email link", async ({ page }) => {
 
 test("add a subject", async ({ page }) => {
   await signInQuietly(page, await createStudent());
-  await page.goto("/dashboard");
-  await page.getByRole("button", { name: "Add Subject" }).first().click();
+  await page.goto("/my-subjects");
+  await page.getByRole("button", { name: "Add subject" }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Subject Name").fill("Thermodynamics");
-  await dialog.getByRole("combobox").click();
-  await page.getByRole("option", { name: "Semester 3" }).click();
-  await dialog.getByRole("button", { name: "Add Subject" }).click();
-  await expect(page.getByText("Subject added successfully!")).toBeVisible();
+  // The mistake is shown at the field, and nothing is sent.
+  await dialog.getByRole("button", { name: "Add subject" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await dialog.getByLabel("Subject name").fill("Thermodynamics");
+  await dialog.getByLabel("Term", { exact: true }).fill("Semester 3");
+  await dialog.getByRole("button", { name: "Add subject" }).click();
+  await expect(page.getByText("Subject added")).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("Thermodynamics").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Semester 3" })).toBeVisible();
+});
+
+// Roadmap Phase 4: a new student reaches a study plan, and studying shows up in it and in the statistics.
+test("from the first visit to a plan, and from the plan to the timer", async ({ page }) => {
+  const student = await createStudent();
+  await signInQuietly(page, student);
+  await page.goto("/dashboard");
+  await page.getByLabel("Term (optional)").fill("Semester 3");
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("textbox", { name: "Subjects" }).fill("Optics\nAlgebra");
+  await page.getByRole("button", { name: "Next" }).click();
+  // Ten days ahead by the browser's own calendar.
+  const date = await page.evaluate(() => {
+    const day = new Date();
+    day.setDate(day.getDate() + 10);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  });
+  await page.getByLabel("Date").fill(date);
+  await page.getByRole("button", { name: "Make my plan" }).click();
+
+  const plan = page.getByRole("region", { name: "Your plan for today" });
+  await expect(plan.getByText("0 min of 1 h done")).toBeVisible();
+  await page.reload();
+  await plan.getByRole("button", { name: "Start Optics" }).click();
+  await expect(page.getByText("00:00:02")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(/Optics session saved/)).toBeVisible();
+  await expect(page.getByText("Badge earned: First Steps")).toBeVisible();
+
+  const { data: badges } = await student.client.from("user_badges").select("badge_type").throwOnError();
+  expect(badges!.map((badge) => badge.badge_type).sort()).toEqual(["first_exam", "first_study_session", "first_subject"]);
+});
+
+test("a finished assignment and its marks reach the grade", async ({ page }) => {
+  const student = await createStudent();
+  const { data: subject } = await student.client
+    .from("subjects").insert({ user_id: student.id, name: "Optics" }).select("id").single().throwOnError();
+  await student.client.from("assignments").insert([
+    { user_id: student.id, subject_id: subject!.id, title: "Lab report", due_date: "2026-01-10", score: 24, max_score: 30, weight: 40 },
+    { user_id: student.id, subject_id: subject!.id, title: "Project", due_date: "2030-01-10", weight: 60 },
+  ], { defaultToNull: false }).throwOnError();
+  await signInQuietly(page, student);
+  await page.goto("/exams");
+  await page.getByRole("tab", { name: "Grades" }).click();
+  // 24 of 30 is 80%, worth 40 of 100. For 8.6 the project must give 54 of its 60: 90%.
+  await page.getByLabel("Target, out of 10").fill("8.6");
+  await expect(page.getByText("You need 90.0% in Project.")).toBeVisible();
 });
 
 test("add an exam", async ({ page }) => {
@@ -74,16 +124,13 @@ test("add an exam", async ({ page }) => {
   await student.client.from("subjects").insert({ user_id: student.id, name: "Optics" }).throwOnError();
   await signInQuietly(page, student);
   await page.goto("/exams");
-  await page.getByRole("button", { name: "Add Exam", exact: true }).click();
-  const dialog = page.getByRole("dialog").filter({ hasText: "Add New Exam" });
-  await dialog.getByLabel("Exam Title").fill("Final Exam");
-  await dialog.getByRole("button", { name: "Pick a date" }).click();
-  await page.getByRole("button", { name: /next month/i }).click();
-  await page.getByRole("gridcell", { name: "15", exact: true }).click();
-  await page.keyboard.press("Escape");
-  await dialog.getByRole("checkbox").check();
-  await dialog.getByRole("button", { name: "Add Exam" }).click();
-  await expect(page.getByText("Exam added successfully!")).toBeVisible();
+  await page.getByRole("button", { name: "Add exam", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Exam name").fill("Final Exam");
+  await dialog.getByLabel("Date").fill("2030-05-15");
+  await dialog.getByRole("checkbox", { name: "Optics" }).check();
+  await dialog.getByRole("button", { name: "Add exam" }).click();
+  await expect(page.getByText("Exam added")).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("Final Exam").first()).toBeVisible();
@@ -96,14 +143,14 @@ test("add a class to the timetable", async ({ page }) => {
   await page.goto("/timetable");
   await page.getByRole("button", { name: "Add a class" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.locator("#subject").click();
+  await dialog.getByLabel("Subject").click();
   await page.getByRole("option", { name: "Optics" }).click();
-  await dialog.locator("#day").click();
+  await dialog.getByLabel("Day").click();
   await page.getByRole("option", { name: "Monday" }).click();
-  await dialog.locator("#start_time").fill("09:00");
-  await dialog.locator("#end_time").fill("11:00");
-  await dialog.getByRole("button", { name: "Add Period" }).click();
-  await expect(page.getByText("Period added successfully")).toBeVisible();
+  await dialog.getByLabel("Starts").fill("09:00");
+  await dialog.getByLabel("Ends").fill("11:00");
+  await dialog.getByRole("button", { name: "Add class" }).click();
+  await expect(page.getByText("Class added")).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("button", { name: /Optics/ })).toBeVisible();
@@ -128,7 +175,7 @@ test("run the study timer through a pause and a reload", async ({ page }) => {
 
   await page.reload();
   await page.getByRole("button", { name: "Resume" }).click();
-  await page.getByRole("button", { name: "Save & Reset" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(/Optics session saved/)).toBeVisible();
 
   // One row for the whole session, however often it was paused (D15).
@@ -148,7 +195,7 @@ test("delete an exam, then undo it", async ({ page }) => {
   await signInQuietly(page, student);
   await page.goto("/exams");
   await page.getByRole("button", { name: "Edit Final Exam" }).first().click();
-  await page.getByRole("button", { name: "Delete Exam" }).click();
+  await page.getByRole("button", { name: "Delete exam" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByText("Exam deleted")).toBeVisible();
   await expect(page.getByText("Final Exam")).toHaveCount(0);
@@ -179,23 +226,22 @@ test("sign in, add a subject and open the timetable with the keyboard only", asy
   await tabTo(page.locator("#signin-password"));
   await page.keyboard.type(PASSWORD);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Welcome back!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "When do you study?" })).toBeVisible();
 
-  await tabTo(page.getByRole("button", { name: "Add Subject" }).first());
+  await tabTo(page.getByRole("link", { name: "Subjects", exact: true }));
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/my-subjects$/);
+  await tabTo(page.getByRole("button", { name: "Add subject" }).first());
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
-  if (!(await dialog.getByLabel("Subject Name").evaluate((element) => element === document.activeElement))) {
-    await tabTo(dialog.getByLabel("Subject Name"));
+  if (!(await dialog.getByLabel("Subject name").evaluate((element) => element === document.activeElement))) {
+    await tabTo(dialog.getByLabel("Subject name"));
   }
   await page.keyboard.type("Thermodynamics");
-  await tabTo(dialog.getByRole("combobox"));
+  await tabTo(dialog.getByRole("button", { name: "Add subject" }));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("listbox")).toBeVisible();
-  await page.keyboard.press("Enter");
-  await tabTo(dialog.getByRole("button", { name: "Add Subject" }));
-  await page.keyboard.press("Enter");
-  await expect(page.getByText("Subject added successfully!")).toBeVisible();
+  await expect(page.getByText("Subject added")).toBeVisible();
 
   await page.reload();
   await expect(page.getByText("Thermodynamics").first()).toBeVisible();

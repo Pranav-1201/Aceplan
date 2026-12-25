@@ -1,7 +1,5 @@
 import { ConfirmDelete } from "@/components/ConfirmDelete";
-import { toastDeleted } from "@/lib/undo";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useDelete, useRows } from "@/data/hooks";
 import {
   Card,
   CardHeader,
@@ -10,54 +8,15 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
 import { Trash2, Clock, Loader2, FileText } from "lucide-react";
 import { format } from "date-fns";
 
-interface AiNote {
-  id: string;
-  title: string;
-  content: string;
-  created_at: string;
-  updated_at: string;
-}
-
 const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
-  const queryClient = useQueryClient();
+  const { rows: [saved], loading } = useRows("ai_notes");
+  const remove = useDelete();
+  const notes = [...saved].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
 
-  const { data: notes, isLoading } = useQuery({
-    queryKey: ["ai-notes"],
-    queryFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-      const { data, error } = (await (supabase as any)
-        .from("ai_notes")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("updated_at", { ascending: false })) as {
-        data: AiNote[] | null;
-        error: any;
-      };
-      if (error) throw error;
-      return (data || []) as AiNote[];
-    },
-  });
-
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ["ai-notes"] });
-
-  const handleDelete = async (id: string) => {
-    const { data: deleted, error } = await supabase.from("ai_notes").delete().eq("id", id).select().single();
-    if (error) {
-      toast.error("Failed to delete note");
-      return;
-    }
-    toastDeleted("Note deleted", () => supabase.from("ai_notes").insert(deleted), refresh);
-    refresh();
-  };
-
-  if (isLoading) {
+  if (loading) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
@@ -65,7 +24,7 @@ const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
     );
   }
 
-  if (!notes?.length) {
+  if (notes.length === 0) {
     return (
       <div className="text-center py-12 space-y-2">
         <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
@@ -101,7 +60,7 @@ const NotesList = ({ onEdit }: { onEdit: (id: string) => void }) => {
             </CardDescription>
           </CardHeader>
           <CardFooter className="justify-end">
-            <ConfirmDelete title="Delete this note?" description={`"${note.title}" will be removed.`} onConfirm={() => handleDelete(note.id)}>
+            <ConfirmDelete title="Delete this note?" description={`"${note.title}" will be removed.`} onConfirm={() => remove("Note deleted", ["ai_notes", [note.id]])}>
               <Button variant="ghost" size="icon" aria-label={`Delete ${note.title}`} className="relative z-10">
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>

@@ -29,6 +29,9 @@ done
 echo "running isolation checks"
 psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/94_isolation_test.sql"
 
+echo "running planner schema checks"
+psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/95_planner_schema_test.sql"
+
 echo "running private storage checks"
 psql -v ON_ERROR_STOP=1 -f "$supabase_dir/ci/96_private_storage_test.sql"
 

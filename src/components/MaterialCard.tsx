@@ -1,188 +1,64 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ExternalLink, FileText, FileType, Link as LinkIcon, Pencil, Trash2, Video, type LucideIcon } from "lucide-react";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, Trash2, Edit2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
-import { MATERIAL_LINK_SECONDS, openPrivateFile } from "@/lib/privateFiles";
-import { toast } from "sonner";
-import EditMaterialDialog from "./EditMaterialDialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useChange } from "@/data/hooks";
+import type { Row } from "@/data/store";
+import { MATERIAL_LINK_SECONDS, openPrivateFile, removePrivateFiles } from "@/lib/privateFiles";
 
-interface MaterialCardProps {
-  material: Tables<"study_materials">;
-  onUpdate: () => void;
-  getTypeIcon: (type: string) => React.ReactNode;
-  onDragStart?: (material: Tables<"study_materials">) => void;
-  isDragging?: boolean;
-}
+const ICONS: Record<string, LucideIcon> = { pdf: FileType, ppt: FileType, video: Video, link: LinkIcon };
 
-const MaterialCard = ({ material, onUpdate, getTypeIcon, onDragStart, isDragging }: MaterialCardProps) => {
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showContentDialog, setShowContentDialog] = useState(false);
-  const [showEditDialog, setShowEditDialog] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+const MaterialCard = ({ material, onEdit }: { material: Row<"study_materials">; onEdit: () => void }) => {
+  const change = useChange();
+  const [dragging, setDragging] = useState(false);
+  const Icon = ICONS[material.type] ?? FileText;
+  const { title, content, url } = material;
+  // Only web addresses become links, never something like "javascript:".
+  const address = content && /^https?:\/\/\S+$/.test(content) ? content : null;
 
-  const handleDragStart = (e: React.DragEvent) => {
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("materialId", material.id);
-    e.dataTransfer.setData("currentFolder", material.folder || "Uncategorized");
-    onDragStart?.(material);
-  };
-
-  const handleDelete = async () => {
-    setDeleting(true);
-    try {
-      // Delete file from storage if it exists
-      if (material.url) {
-        await supabase.storage.from('study-materials').remove([material.url]);
-      }
-
-      const { error } = await supabase.from("study_materials").delete().eq("id", material.id);
-
-      if (error) throw error;
-
-      toast.success("Material deleted successfully");
-      onUpdate();
-    } catch (error) {
-      toast.error("Failed to delete material");
-    } finally {
-      setDeleting(false);
-      setShowDeleteDialog(false);
-    }
-  };
-
-  const handleViewFile = () => {
-    if (material.url) {
-      openPrivateFile(material.url, MATERIAL_LINK_SECONDS);
-    }
-  };
-
-  const handleEditMaterial = async (newTitle: string) => {
-    try {
-      const { error } = await supabase
-        .from("study_materials")
-        .update({ title: newTitle })
-        .eq("id", material.id);
-
-      if (error) throw error;
-
-      toast.success("Material renamed successfully");
-      onUpdate();
-    } catch (error) {
-      toast.error("Failed to rename material");
-    }
+  const remove = async () => {
+    // The row first: a file without a row does no harm, a row without its file is a dead button.
+    if (await change((store) => store.remove("study_materials", [material.id]), { done: "Material deleted" })) await removePrivateFiles([url]);
   };
 
   return (
-    <>
-      <Card 
-        className={`cursor-move ${isDragging ? 'opacity-50' : ''}`}
-        draggable
-        onDragStart={handleDragStart}
-      >
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <span className="text-muted-foreground">
-                  {getTypeIcon(material.type)}
-                </span>
-                {material.title}
-              </CardTitle>
-              <CardDescription className="capitalize">{material.type}</CardDescription>
-            </div>
-            <div className="flex gap-1">
-              <Button aria-label={`Rename ${material.title}`}
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowEditDialog(true)}
-              >
-                <Edit2 className="h-4 w-4" />
-              </Button>
-              <Button aria-label={`Delete ${material.title}`}
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowDeleteDialog(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {material.content && (
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={() => setShowContentDialog(true)}
-            >
-              View Notes
-            </Button>
-          )}
-          {material.url && (
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={handleViewFile}
-            >
-              <ExternalLink className="h-4 w-4 mr-2" />
-              View File
-            </Button>
-          )}
-        </CardContent>
-      </Card>
-
-      <EditMaterialDialog
-        open={showEditDialog}
-        onOpenChange={setShowEditDialog}
-        onEditMaterial={handleEditMaterial}
-        currentTitle={material.title}
-      />
-
-      <Dialog open={showContentDialog} onOpenChange={setShowContentDialog}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{material.title}</DialogTitle>
-          </DialogHeader>
-          <div className="prose prose-sm max-w-none">
-            <pre className="whitespace-pre-wrap font-sans">{material.content}</pre>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Material</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete "{material.title}"? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+    <Card
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("materialId", material.id);
+        setDragging(true);
+      }}
+      onDragEnd={() => setDragging(false)}
+      className={dragging ? "p-4 opacity-50" : "p-4"}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="flex min-w-0 gap-2 pt-2 font-semibold"><Icon aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span className="min-w-0 break-words">{title}</span></p>
+        <div className="flex shrink-0">
+          <Button variant="ghost" size="icon" aria-label={`Edit ${title}`} onClick={onEdit}><Pencil className="h-4 w-4" /></Button>
+          <ConfirmDelete title={`Delete ${title}?`} description="The material and its file are deleted. This cannot be undone." onConfirm={remove}>
+            <Button variant="ghost" size="icon" aria-label={`Delete ${title}`}><Trash2 className="h-4 w-4" /></Button>
+          </ConfirmDelete>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {address && <Button asChild variant="outline" size="sm"><a href={address} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-2 h-4 w-4" />Open link</a></Button>}
+        {content && !address && (
+          <Dialog>
+            <DialogTrigger asChild><Button variant="outline" size="sm">Read notes</Button></DialogTrigger>
+            <DialogContent className="max-h-[80vh] max-w-3xl overflow-y-auto" aria-describedby={undefined}>
+              <DialogHeader><DialogTitle>{title}</DialogTitle></DialogHeader>
+              <p className="whitespace-pre-wrap break-words">{content}</p>
+            </DialogContent>
+          </Dialog>
+        )}
+        {url && (
+          <Button variant="outline" size="sm" onClick={() => openPrivateFile(url, MATERIAL_LINK_SECONDS)}><ExternalLink className="mr-2 h-4 w-4" />Open file</Button>
+        )}
+      </div>
+    </Card>
   );
 };
 

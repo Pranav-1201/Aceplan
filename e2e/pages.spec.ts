@@ -70,10 +70,13 @@ for (const route of SIGNED_IN) {
 
 // The same check with a tab or a window open, where faults hide from a look at the page alone.
 const OPENED: [string, string, (page: Page) => Promise<void>][] = [
-  ["exam statistics", "/exams", (page) => page.getByRole("tab", { name: "Statistics" }).click()],
+  ["assignments", "/exams", (page) => page.getByRole("tab", { name: "Assignments" }).click()],
+  ["grades", "/exams", (page) => page.getByRole("tab", { name: "Grades" }).click()],
   ["editing an exam", "/exams", (page) => page.getByRole("button", { name: "Edit Midterm" }).first().click()],
   ["adding a class", "/timetable", (page) => page.getByRole("button", { name: "Add a class" }).click()],
-  ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add Subject" }).first().click()],
+  ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
+  ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
+  ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
 ];
 
 for (const [name, path, open] of OPENED) {
@@ -82,7 +85,7 @@ for (const [name, path, open] of OPENED) {
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await page.goto(path);
+      await page.goto(path.replace(":id", seeded.subjectId));
       await page.waitForLoadState("networkidle");
       await open(page);
       await page.waitForLoadState("networkidle");

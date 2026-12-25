@@ -38,8 +38,7 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=critical
 
-  # Separate job so lint results are visible on their own. Lint currently fails on the
-  # no-explicit-any rule (101 errors, docs/DECISIONS.md D3); that is a known, tracked gap.
+  # Separate job so lint results are visible on their own.
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -116,6 +115,19 @@ jobs:
           eval "$(supabase status -o env)"
           echo "VITE_SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=${PUBLISHABLE_KEY:-$ANON_KEY}" >> "$GITHUB_ENV"
+      # The table types come from the migrations, never from a person's edit. When this fails, take the
+      # file from the "database-types" artifact and commit it.
+      - name: Table types match the database
+        run: |
+          supabase gen types typescript --local --schema public > database-types.ts
+          diff database-types.ts <(tr -d '\r' < src/integrations/supabase/types.ts) > types.diff && exit 0
+          head -40 types.diff
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: database-types
+          path: database-types.ts
       - run: npm run build
       - run: npx playwright test
       - uses: actions/upload-artifact@v4

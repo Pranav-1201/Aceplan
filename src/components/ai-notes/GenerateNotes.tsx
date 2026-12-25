@@ -1,7 +1,7 @@
 import { subjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useChange } from "@/data/hooks";
+import { useSubjectMaterials, type SubjectWithMaterials } from "@/hooks/useSubjectMaterials";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,14 +34,6 @@ import {
   FolderOpen,
 } from "lucide-react";
 
-interface SubjectWithMaterials {
-  id: string;
-  name: string;
-  color: string | null;
-  is_active: boolean;
-  materials: { id: string; title: string; content: string | null; type: string }[];
-}
-
 const GenerateNotes = ({
   onNoteCreated,
 }: {
@@ -73,34 +65,8 @@ const GenerateNotes = ({
   // Subject folders open state
   const [openSubjects, setOpenSubjects] = useState<Set<string>>(new Set());
 
-  const { data: subjectsWithMaterials } = useQuery({
-    queryKey: ["subjects-with-materials-for-ai"],
-    queryFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return [];
-
-      const { data: subjects } = await supabase
-        .from("subjects")
-        .select("id, name, color, is_active")
-        .order("is_active", { ascending: false })
-        .order("name");
-
-      if (!subjects?.length) return [];
-
-      const { data: materials } = await supabase
-        .from("study_materials")
-        .select("id, title, content, type, subject_id");
-
-      const result: SubjectWithMaterials[] = subjects.map((s) => ({
-        ...s,
-        materials: (materials || []).filter((m) => m.subject_id === s.id),
-      }));
-
-      return result.filter((s) => s.materials.length > 0);
-    },
-  });
+  const subjectsWithMaterials = useSubjectMaterials();
+  const change = useChange();
 
   const toggleSubject = (id: string) => {
     setOpenSubjects((prev) => {
@@ -247,31 +213,16 @@ const GenerateNotes = ({
         }
       }
 
-      // Save to DB
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
       const noteTitle =
         title.trim() || `AI Notes - ${new Date().toLocaleDateString()}`;
       const htmlContent = renderMarkdown(fullContent);
 
-      const { data: note, error } = await supabase
-        .from("ai_notes")
-        .insert({
-          user_id: user.id,
-          title: noteTitle,
-          content: htmlContent,
-          source_material_ids: selectedMaterialIds,
-          refinement_history: [],
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      toast.success("Notes generated and saved!");
-      setTimeout(() => onNoteCreated(note.id), 500);
+      await change(async (store) => {
+        const [note] = await store.insert("ai_notes", [{
+          title: noteTitle, content: htmlContent, source_material_ids: selectedMaterialIds, refinement_history: [],
+        }]);
+        setTimeout(() => onNoteCreated(note.id), 500);
+      }, { done: "Notes generated and saved" });
     } catch (e) {
       console.error(e);
       toast.error("Failed to generate notes");
@@ -280,8 +231,8 @@ const GenerateNotes = ({
     }
   };
 
-  const activeSubjects = subjectsWithMaterials?.filter((s) => s.is_active) || [];
-  const pastSubjects = subjectsWithMaterials?.filter((s) => !s.is_active) || [];
+  const activeSubjects = subjectsWithMaterials.filter((s) => s.is_active);
+  const pastSubjects = subjectsWithMaterials.filter((s) => !s.is_active);
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">

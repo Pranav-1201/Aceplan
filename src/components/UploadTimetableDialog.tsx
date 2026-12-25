@@ -1,4 +1,7 @@
 import { randomSubjectColor } from "@/lib/subjectColors";
+import { useChange, useRows } from "@/data/hooks";
+import type { NewRow, Row } from "@/data/store";
+import { matchSubject } from "@/lib/matchSubject";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -8,13 +11,6 @@ import { Upload, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-
-interface Subject {
-  id: string;
-  name: string;
-  color: string;
-  exam_date: string | null;
-}
 
 interface ParsedPeriod {
   subject: string;
@@ -28,16 +24,14 @@ interface ParsedPeriod {
 interface UploadTimetableDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  subjects: Subject[];
-  onSuccess: () => void;
 }
 
 export const UploadTimetableDialog = ({
   open,
   onOpenChange,
-  subjects,
-  onSuccess,
 }: UploadTimetableDialogProps) => {
+  const { rows: [subjects] } = useRows("subjects");
+  const change = useChange();
   const [isUploading, setIsUploading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [instructions, setInstructions] = useState("");
@@ -62,95 +56,6 @@ export const UploadTimetableDialog = ({
     });
   };
 
-  const findOrCreateSubject = async (subjectName: string, userId: string): Promise<string> => {
-    // Try to find existing subject with intelligent matching
-    const { data: existingSubjects } = await supabase
-      .from("subjects")
-      .select("id, name")
-      .eq("user_id", userId);
-
-    if (!existingSubjects || existingSubjects.length === 0) {
-      // No existing subjects, create new one
-      const randomColor = randomSubjectColor();
-
-      const { data: newSubject, error } = await supabase
-        .from("subjects")
-        .insert({
-          name: subjectName,
-          color: randomColor,
-          user_id: userId,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return newSubject.id;
-    }
-
-    const normalizedInput = subjectName.toLowerCase().trim();
-
-    // 1. Exact match (case-insensitive)
-    const exactMatch = existingSubjects.find(
-      s => s.name.toLowerCase() === normalizedInput
-    );
-    if (exactMatch) return exactMatch.id;
-
-    // 2. Check if input is an abbreviation or shortened form
-    const abbreviationMatch = existingSubjects.find(s => {
-      const existingName = s.name.toLowerCase();
-      // Check if the existing name starts with the input (e.g., "CN" matches "Computer Networks")
-      if (existingName.startsWith(normalizedInput)) return true;
-      
-      // Check if input matches the initials of the existing name
-      const initials = s.name.split(/\s+/).map(word => word[0]?.toLowerCase()).join('');
-      if (initials === normalizedInput) return true;
-      
-      return false;
-    });
-    if (abbreviationMatch) return abbreviationMatch.id;
-
-    // 3. Check if existing subject contains the input or vice versa (fuzzy matching)
-    const containsMatch = existingSubjects.find(s => {
-      const existingName = s.name.toLowerCase();
-      return existingName.includes(normalizedInput) || normalizedInput.includes(existingName);
-    });
-    if (containsMatch) return containsMatch.id;
-
-    // 4. Calculate similarity score for very similar names (e.g., "Analytics" vs "Analysis")
-    const similarityMatch = existingSubjects.find(s => {
-      const existingWords = s.name.toLowerCase().split(/\s+/);
-      const inputWords = normalizedInput.split(/\s+/);
-      
-      // Count matching words
-      const matchingWords = existingWords.filter(word => 
-        inputWords.some(inputWord => 
-          word.includes(inputWord) || inputWord.includes(word)
-        )
-      );
-      
-      // If more than 70% of words match, consider it the same subject
-      const similarity = matchingWords.length / Math.max(existingWords.length, inputWords.length);
-      return similarity > 0.7;
-    });
-    if (similarityMatch) return similarityMatch.id;
-
-    // No match found, create new subject
-    const randomColor = randomSubjectColor();
-
-    const { data: newSubject, error } = await supabase
-      .from("subjects")
-      .insert({
-        name: subjectName,
-        color: randomColor,
-        user_id: userId,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    return newSubject.id;
-  };
-
   const handleUpload = async () => {
     if (!file) {
       toast.error("Please select a file");
@@ -160,9 +65,6 @@ export const UploadTimetableDialog = ({
     setIsUploading(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
       // Convert file to base64
       const imageBase64 = await convertFileToBase64(file);
 
@@ -173,7 +75,7 @@ export const UploadTimetableDialog = ({
           // The real type of the file. The function used to call every upload a JPEG (C15).
           imageType: file.type,
           additionalContext: instructions || undefined,
-          existingSubjects: subjects.map(s => ({ name: s.name }))
+          existingSubjects: subjects.filter(s => s.is_active).map(s => ({ name: s.name }))
         }
       });
 
@@ -186,36 +88,27 @@ export const UploadTimetableDialog = ({
 
       const parsedPeriods = data.periods as ParsedPeriod[];
 
-      // Create subjects and periods
-      const periodPromises = parsedPeriods.map(async (period) => {
-        const subjectId = await findOrCreateSubject(period.subject, user.id);
-
-        // Ensure time format includes seconds
-        const startTime = period.start_time.length === 5 
-          ? `${period.start_time}:00` 
-          : period.start_time;
-        const endTime = period.end_time.length === 5 
-          ? `${period.end_time}:00` 
-          : period.end_time;
-
-        return supabase.from("timetable_periods").insert({
-          user_id: user.id,
-          subject_id: subjectId,
-          day_of_week: period.day_of_week,
-          start_time: startTime,
-          end_time: endTime,
-          location: period.location || null,
-          teacher: period.teacher || null,
-        });
-      });
-
-      await Promise.all(periodPromises);
-
-      toast.success(`Successfully imported ${parsedPeriods.length} periods from timetable`);
+      const saved = await change(async (store) => {
+        // One after the other, so that a new subject with several classes is made only once.
+        const known: Pick<Row<"subjects">, "id" | "name">[] = [...subjects];
+        const rows: NewRow<"timetable_periods">[] = [];
+        for (const period of parsedPeriods) {
+          let subject = matchSubject(period.subject, known);
+          if (!subject) {
+            [subject] = await store.insert("subjects", [{ name: period.subject.trim().slice(0, 100), color: randomSubjectColor() }]);
+            known.push(subject);
+          }
+          rows.push({
+            subject_id: subject.id, day_of_week: period.day_of_week, start_time: period.start_time, end_time: period.end_time,
+            location: period.location || null, teacher: period.teacher || null,
+          });
+        }
+        await store.insert("timetable_periods", rows);
+      }, { done: `${parsedPeriods.length} classes added from your photo` });
+      if (!saved) return;
       setFile(null);
       setInstructions("");
       onOpenChange(false);
-      onSuccess();
     } catch (error) {
       console.error("Error uploading timetable:", error);
       toast.error(error instanceof Error ? error.message : "Failed to parse timetable");

@@ -95,7 +95,7 @@ describe("source scan: only avatars may have a public URL", () => {
   it("calls getPublicUrl once, on the avatar bucket", () => {
     const calls = files.flatMap(({ name, text }) =>
       [...text.matchAll(/\.from\(([^)]*)\)\s*\.getPublicUrl\(/g)].map((m) => `${name}: ${m[1]}`));
-    expect(calls).toEqual(["pages/Profile.tsx: AVATAR_BUCKET"]);
+    expect(calls).toEqual(["lib/privateFiles.ts: AVATAR_BUCKET"]);
     // The pattern above must not miss a call written in another shape.
     const mentions = files.reduce((n, { text }) => n + text.split("getPublicUrl").length - 1, 0);
     expect(mentions).toBe(calls.length);

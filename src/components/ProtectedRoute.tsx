@@ -3,7 +3,8 @@ import { Navigate, Outlet } from "react-router-dom";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { supabase } from "@/integrations/supabase/client";
 
-type SessionState = "checking" | "signedIn" | "signedOut";
+// The id of the signed-in student, null when signed out, undefined while that is being looked up.
+type Account = string | null | undefined;
 
 // Wraps the routes that need a signed-in user (see src/App.tsx). While the session is being
 // looked up it shows the outline of a page, then it either renders the page or sends the
@@ -11,29 +12,30 @@ type SessionState = "checking" | "signedIn" | "signedOut";
 // Row level security still protects the data itself; this only stops signed-out visitors from
 // seeing empty pages.
 const ProtectedRoute = () => {
-  const [state, setState] = useState<SessionState>("checking");
+  const [account, setAccount] = useState<Account>();
 
   useEffect(() => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setState(session ? "signedIn" : "signedOut");
+      setAccount(session?.user.id ?? null);
     });
 
     supabase.auth.getSession().then(({ data }) => {
-      setState(data.session ? "signedIn" : "signedOut");
+      setAccount(data.session?.user.id ?? null);
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
-  if (state === "checking") return <PageSkeleton />;
+  if (account === undefined) return <PageSkeleton />;
 
-  if (state === "signedOut") {
+  if (account === null) {
     return <Navigate to="/auth" replace />;
   }
 
-  return <Outlet />;
+  // AppShell reads the id with useOutletContext() and opens that student's data.
+  return <Outlet context={account} />;
 };
 
 export default ProtectedRoute;

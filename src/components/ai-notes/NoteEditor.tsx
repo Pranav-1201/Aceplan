@@ -84,7 +84,8 @@ const NoteEditor = ({
   });
 
   useEffect(() => {
-    if (editor && note?.content && initialLoadRef.current) {
+    // The library can hand out an editor that it has already destroyed; the next one follows at once.
+    if (editor && !editor.isDestroyed && note?.content && initialLoadRef.current) {
       editor.commands.setContent(note.content);
       setTimeout(() => {
         initialLoadRef.current = false;

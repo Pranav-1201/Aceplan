@@ -126,7 +126,8 @@ it("refuses visitors, the switch being off, bad input and missing settings befor
   expect((await send("cards", MATERIAL)).status).toBe(503);
   env.AI_TOOLS = "on";
   for (const [name, body] of [["cards", {}], ["cards", []], ["notes", { materialContent: "a".repeat(12_001) }], ["quiz", { materialContent: " " }],
-    ["timetable", { ...PHOTO, imageType: "image/svg+xml" }], ["grade", {}], ["grade", { mcqs: [{}] }]] as const) {
+    ["timetable", { ...PHOTO, imageType: "image/svg+xml" }], ["grade", {}], ["grade", { mcqs: [{}] }],
+    ["grade", { ...quiz, userSubjectiveAnswers: ["a".repeat(4000), "a".repeat(4000)], subjective: quiz.subjective.map((one) => ({ ...one, expectedAnswer: "a".repeat(4000) })) }]] as const) {
     expect([name, (await send(name, body)).status]).toEqual([name, 400]);
   }
   env.AI_TEXT_MODEL = "";

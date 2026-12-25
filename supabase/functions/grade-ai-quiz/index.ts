@@ -1,5 +1,6 @@
 import { z } from "https://esm.sh/zod@3.25.76/v4";
 import { aiEndpoint, Refusal } from "../_shared/ai.ts";
+import { MAX_MATERIAL_CHARS } from "../_shared/limits.ts";
 import { gradingReply } from "../_shared/replies.ts";
 
 const text = z.string().max(4000);
@@ -39,10 +40,9 @@ Deno.serve(aiEndpoint("grade-ai-quiz", async (body, ai) => {
   const written = subjective
     .map((question, i) => ({ ...question, i, answer: (userSubjectiveAnswers[i] ?? "").trim() }))
     .filter(({ answer }) => answer !== "");
-  const graded = written.length === 0 ? [] : (await ai.json(gradingReply(written.length), {
-    system: SYSTEM,
-    user: JSON.stringify(written.map(({ question, expectedAnswer, keywords, answer }, i) => ({ number: i + 1, question, expectedAnswer, keywords, answer }))),
-  })).results;
+  const sheet = JSON.stringify(written.map(({ question, expectedAnswer, keywords, answer }, i) => ({ number: i + 1, question, expectedAnswer, keywords, answer })));
+  if (sheet.length > MAX_MATERIAL_CHARS) throw new Refusal(400, "Your answers are too long to be graded together. Shorten them.");
+  const graded = written.length === 0 ? [] : (await ai.json(gradingReply(written.length), { system: SYSTEM, user: sheet })).results;
 
   const subjectiveResults = subjective.map(({ id, question, expectedAnswer, keywords }, i) => {
     const place = written.findIndex((entry) => entry.i === i);

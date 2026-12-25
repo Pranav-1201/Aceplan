@@ -567,3 +567,36 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - Browsers without such a viewer, most phones, get a button that opens the file in a new tab. Word, PowerPoint, video
   and sound open that way everywhere.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D46: The AI provider is a setting, and no model is named in the code (roadmap B26)
+- Address, key and models are function secrets (`docs/DEPLOYMENT.md`). Before, the code named two models as defaults, and
+  Groq shut both down (2026-07-17 and 2026-08-16) without anything here noticing. So there are no defaults now.
+- Replaces `GROQ_API_KEY`, `GROQ_TEXT_MODEL`, `GROQ_VISION_MODEL` and `AI_DAILY_LIMIT` (D9). The new Supabase project does not exist yet, so nothing has to be renamed there.
+- The functions take zod from the same address as supabase-js, pinned to the installed version; a test compares them.
+- `draft-flashcards` has `verify_jwt = false` like the other AI functions, for the same reason: the function checks the
+  student itself, and the gateway would accept the public key.
+
+## D47: Limits of the AI (roadmap B19)
+- 5 calls a day for a student, 20 for everybody, 12,000 characters for each call. Reason: the provider's limits
+  are for the whole project, and tokens run out before calls do. The arithmetic is in `docs/DEPLOYMENT.md`.
+- The roadmap had said about 15 calls a student; two students could then have used up the day. The owner can change
+  both numbers in the database.
+- The limits are rows that only the owner reaches, not an argument of the function, because a student can call the
+  database function directly.
+- A call that the provider refuses still counts. Giving it back would let a failing provider be called without end.
+
+## D48: What the AI answers is checked, and what it is told keeps to the material (roadmap B9)
+- Quiz, grading, timetable and cards have a schema. A reply that does not fit is refused as a whole, never repaired.
+- What a student writes is always in the message of the user, never in the instructions.
+- Notes have a longest length instead of a shortest one. The demand for a minimum made the model invent.
+- The key of a quiz stays in the browser (roadmap B8, looked at again): it can only help students to cheat themselves, and
+  scores are not shared. Unchanged until they are.
+- The log has one line for each call with function, outcome, status and time, and nothing a student wrote (roadmap B12).
+
+## D49: Reading files for the AI (roadmap F7, carries out D12)
+- PDF: `pdfjs-dist`. Word: `mammoth`. Both run in the browser, load at the first such file, and stay out of the copy kept
+  for the time without a connection. The file never goes to the AI, only its text.
+- A scan holds no text and is refused with that reason. Reading pictures of text would need another library.
+- A text over the limit is not shortened silently: the student chooses pages, and can see what will be sent.
+- PDFs in Chinese, Japanese or Korean that rely on built-in character tables can lose text; the tables are not included.
+Recorded by claude-opus-5-6, 2026-12-25.

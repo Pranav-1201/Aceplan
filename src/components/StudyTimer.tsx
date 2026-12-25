@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Pause, Play, Save } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Maximize2, Pause, Play, Save } from "lucide-react";
 import { SelectField } from "@/components/Fields";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,11 +7,16 @@ import { useById, useRows } from "@/data/hooks";
 import { clockTime, useTimer } from "@/hooks/useTimer";
 import { elapsedSeconds } from "@/lib/studyTimer";
 
+const FocusMode = lazy(() => import("@/components/FocusMode").then((module) => ({ default: module.FocusMode })));
+
 // The timer on the home screen. A session can also be started from today's plan (TodayPlan); this card
 // then shows it, because both read the same row.
 const StudyTimer = () => {
   const { rows: [subjects, topics, assignments] } = useRows("subjects", "topics", "assignments");
-  const { session, busy, start, pause, resume, save } = useTimer();
+  const timer = useTimer();
+  const { session, busy, start, pause, resume, save } = timer;
+  const [focused, setFocused] = useState(false);
+  const leaveFocus = useCallback(() => setFocused(false), []);
   const [subjectId, setSubjectId] = useState("");
   const [topicId, setTopicId] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -66,7 +71,7 @@ const StudyTimer = () => {
             </Button>
           )}
           {running && (
-            <Button className="flex-1" variant="secondary" disabled={busy} onClick={pause}><Pause className="mr-2 h-4 w-4" />Pause</Button>
+            <Button className="flex-1" variant="secondary" disabled={busy} onClick={() => pause()}><Pause className="mr-2 h-4 w-4" />Pause</Button>
           )}
           {session?.status === "paused" && (
             <Button className="flex-1" disabled={busy} onClick={resume}><Play className="mr-2 h-4 w-4" />Resume</Button>
@@ -75,7 +80,11 @@ const StudyTimer = () => {
             <Button className="flex-1" variant="outline" disabled={busy} onClick={() => save(name)}><Save className="mr-2 h-4 w-4" />Save</Button>
           )}
         </div>
+        {session && (
+          <Button className="w-full" variant="ghost" onClick={() => setFocused(true)}><Maximize2 className="mr-2 h-4 w-4" />Focus mode</Button>
+        )}
       </CardContent>
+      {focused && <Suspense fallback={null}><FocusMode timer={timer} name={name} detail={topic?.name ?? (subject ? assignment?.title : undefined)} onClose={leaveFocus} /></Suspense>}
     </Card>
   );
 };

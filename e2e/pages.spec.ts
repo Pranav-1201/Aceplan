@@ -8,13 +8,17 @@ import { addSampleData, createStudent, guestData, signInQuietly, type Student } 
 //
 // Phase 3 fixed everything on the old list of known faults, so there is no list any more.
 
+// Every page as it looked, for a person to go through: the "pictures" file of the CI run.
+const picture = (page: Page, name: string, width: number) =>
+  page.screenshot({ path: `pictures/${name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "start"}-${width}.png`, fullPage: true });
+
 type Faults = { sideways: number[]; axe: string[] };
 
 const WIDTHS = [320, 375, 768, 1024, 1440];
 const AXE_AT: Record<number, "light" | "dark"> = { 375: "light", 1440: "dark" };
 
 const SIGNED_OUT = ["/", "/about", "/contact", "/privacy", "/terms", "/auth", "/reset-password", "/no-such-page"];
-const SIGNED_IN = ["/dashboard", "/profile", "/statistics", "/timetable", "/exams", "/my-subjects", "/ai-notes", "/quiz", "/subject/:id"];
+const SIGNED_IN = ["/dashboard", "/profile", "/portfolio", "/statistics", "/timetable", "/exams", "/my-subjects", "/ai-notes", "/quiz", "/subject/:id"];
 
 // One student with sample data per worker, shared by its tests: these tests only look.
 const test = base.extend<object, { seeded: { student: Student; subjectId: string } }>({
@@ -50,6 +54,7 @@ async function check(page: Page, route: string, path: string) {
     if (extra > 0) found.sideways.push(width);
 
     if (AXE_AT[width]) {
+      await picture(page, test.info().title, width);
       const { violations } = await new AxeBuilder({ page }).analyze();
       for (const { id, impact } of violations) {
         if (impact === "serious" || impact === "critical") rules.add(id);
@@ -72,7 +77,7 @@ for (const route of SIGNED_IN) {
   });
 }
 
-for (const route of ["/dashboard", "/profile", "/quiz"]) {
+for (const route of ["/dashboard", "/profile", "/portfolio", "/quiz"]) {
   test(`${route} (without an account)`, async ({ page }) => {
     await page.addInitScript((text) => localStorage.setItem("aceplan-guest", text), guestData());
     await check(page, route, route);
@@ -94,6 +99,11 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
   }],
   ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add subject" }).first().click()],
   ["adding topics", "/subject/:id", (page) => page.getByRole("button", { name: "Add topics" }).click()],
+  ["adding a past paper", "/subject/:id", (page) => page.getByRole("button", { name: "Add a paper" }).click()],
+  ["reviewing flashcards", "/subject/:id", async (page) => {
+    await page.getByRole("button", { name: "Review 1" }).click();
+    await page.getByRole("button", { name: "Show the answer" }).click();
+  }],
   ["adding a certificate", "/profile", (page) => page.getByRole("button", { name: "Add", exact: true }).nth(1).click()],
   ["cropping a picture", "/profile", async (page) => {
     await page.locator("input[type=file][accept='image/*']").first().setInputFiles("public/icon-512.png");
@@ -103,6 +113,18 @@ const OPENED: [string, string, (page: Page) => Promise<void>][] = [
     await page.evaluate((text) => localStorage.setItem("aceplan-guest", text), guestData());
     await page.reload();
     await page.getByRole("button", { name: "Move into my account" }).waitFor();
+  }],
+  ["focus mode", "/dashboard", async (page) => {
+    const resume = page.getByRole("button", { name: "Focus mode" });
+    // A session of an earlier visit can still be open; isVisible() does not wait for the page.
+    await resume.or(page.getByRole("button", { name: "Start", exact: true })).first().waitFor();
+    if (!(await resume.isVisible())) {
+      await page.getByLabel("Subject", { exact: true }).click();
+      await page.getByRole("option", { name: "Physics" }).click();
+      await page.getByRole("button", { name: "Start", exact: true }).click();
+    }
+    await resume.click();
+    await page.getByRole("button", { name: "Leave focus mode" }).waitFor();
   }],
   ["searching", "/exams", async (page) => {
     await page.keyboard.press("Control+k");
@@ -124,6 +146,7 @@ for (const [name, path, open] of OPENED) {
       await page.waitForLoadState("networkidle");
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(extra, `${name} scrolls sideways at ${width}`).toBeLessThanOrEqual(0);
+      await picture(page, name, width);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id }) => id)).toEqual([]);
     }

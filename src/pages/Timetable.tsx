@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarArrowDown, CalendarArrowUp, MoreHorizontal, Printer, Settings, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import { AttendanceCard } from "@/components/AttendanceCard";
 import { ExportCalendarDialog, ImportCalendarDialog } from "@/components/CalendarDialogs";
 import { ClearTimetableDialog } from "@/components/ClearTimetableDialog";
 import { PageSkeleton } from "@/components/PageSkeleton";
@@ -19,7 +20,7 @@ const Timetable = () => {
   usePageTitle("Timetable");
   const aiTools = useAiTools();
   const { rows: [periods, subjects], loading } = useRows("timetable_periods", "subjects");
-  const { settings: { clock, weekStart }, loading: loadingSettings } = useSettings();
+  const { settings: { clock, weekStart, attendanceMinimum }, loading: loadingSettings } = useSettings();
   const subjectOf = useById(subjects);
   const remove = useDelete();
   const [dialog, setDialog] = useState<"add" | "photo" | "clear" | "import" | "export" | Row<"timetable_periods"> | null>(null);
@@ -99,6 +100,7 @@ const Timetable = () => {
             <TimetableGrid periods={shown} onSelect={({ id }) => setDialog(periods.find((period) => period.id === id) ?? null)} clock={clock} weekStart={weekStart} />
           </div>
         )}
+        {attendanceMinimum !== null && <AttendanceCard minimum={attendanceMinimum} clock={clock} />}
       </div>
       {dialog === "export" && <ExportCalendarDialog onClose={() => setDialog(null)} />}
       {dialog === "import" && <ImportCalendarDialog onClose={() => setDialog(null)} />}

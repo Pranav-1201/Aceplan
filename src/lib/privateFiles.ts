@@ -59,6 +59,13 @@ export async function uploadPrivateFile(account: string, file: File, folder = ""
   return path;
 }
 
+/** The file itself, to show it inside the app. */
+export async function downloadPrivateFile(path: string): Promise<Blob> {
+  const { data, error } = await supabase.storage.from(PRIVATE_BUCKET).download(path);
+  if (error) throw error;
+  return data;
+}
+
 /** The bytes the student's private files take up, of MAX_ACCOUNT_BYTES. */
 export async function storageUsed(): Promise<number> {
   const { data, error } = await supabase.rpc("storage_used");

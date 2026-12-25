@@ -52,7 +52,7 @@ write("404.html", shell);
 
 // Every address the app itself answers. src/lib/routes.test.ts compares this with src/App.tsx.
 const APP_ROUTES = [
-  "/auth", "/reset-password", "/dashboard", "/profile", "/statistics", "/timetable", "/exams", "/my-subjects",
+  "/auth", "/reset-password", "/dashboard", "/profile", "/portfolio", "/statistics", "/timetable", "/exams", "/my-subjects",
   "/ai-notes", "/quiz", "/subject/*",
 ];
 write("_redirects", APP_ROUTES.map((route) => `${route} /app 200\n`).join(""));
@@ -67,6 +67,8 @@ const policy = [
   // blob: is the picture being cropped. Pictures from other sites stay out of notes, so that text from an AI
   // cannot make the browser call an address of its choice.
   `img-src 'self' data: blob: ${supabase}`,
+  // A PDF of the student, shown by the browser's own viewer (src/components/MaterialViewer.tsx).
+  "frame-src blob:",
   `connect-src 'self' ${supabase}`,
   "manifest-src 'self'",
   "worker-src 'self'",

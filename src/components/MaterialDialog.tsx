@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useChange, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
 import { useForm } from "@/hooks/useForm";
+import { readTags, tagProblem } from "@/lib/materials";
 import { removePrivateFiles, uploadPrivateFile } from "@/lib/privateFiles";
 import { MATERIAL_FILES, explainUpload } from "@/lib/uploads";
 
@@ -17,6 +18,11 @@ const schema = z.object({
   type: z.string(),
   folder: z.string(),
   topic: z.string(),
+  exam: z.string(),
+  tags: z.string().superRefine((text, context) => {
+    const message = tagProblem(text);
+    if (message) context.addIssue({ code: "custom", message });
+  }).transform(readTags),
   content: z.string().trim().max(5000, "Use at most 5000 characters"),
 });
 
@@ -31,8 +37,10 @@ interface MaterialDialogProps {
 }
 
 export const MaterialDialog = ({ subjectId, material, folders, folder = "", onClose }: MaterialDialogProps) => {
-  const { rows: [allTopics] } = useRows("topics");
+  const { rows: [allTopics, allExams, links] } = useRows("topics", "exams", "exam_subjects");
   const topics = allTopics.filter((topic) => topic.subject_id === subjectId);
+  const exams = allExams.filter((exam) => exam.id === material?.exam_id || links.some((link) => link.exam_id === exam.id && link.subject_id === subjectId))
+    .sort((a, b) => b.exam_date.localeCompare(a.exam_date));
   const change = useChange();
   const [files, setFiles] = useState<File[]>([]);
   const form = useForm(schema, {
@@ -40,11 +48,13 @@ export const MaterialDialog = ({ subjectId, material, folders, folder = "", onCl
     type: material?.type ?? "notes",
     folder: material?.folder ?? folder,
     topic: material?.topic_id ?? "",
+    exam: material?.exam_id ?? "",
+    tags: material?.tags.join(", ") ?? "",
     content: material?.content ?? "",
   });
 
-  const save = form.submit(async ({ title, type, folder, topic, content }) => {
-    const row = { title, type, folder: folder || null, topic_id: topic || null, content: content || null };
+  const save = form.submit(async ({ title, type, folder, topic, exam, tags, content }) => {
+    const row = { title, type, folder: folder || null, topic_id: topic || null, exam_id: exam || null, tags, content: content || null };
     const saved = await change(async (store) => {
       if (material) return store.update("study_materials", material.id, row);
       if (files.length === 0) return store.insert("study_materials", [{ ...row, subject_id: subjectId, url: null }]);
@@ -73,6 +83,10 @@ export const MaterialDialog = ({ subjectId, material, folders, folder = "", onCl
       {topics.length > 0 && (
         <SelectField label="Topic" field={form.field("topic")} options={[{ value: "", label: "No topic" }, ...topics.map(({ id, name }) => ({ value: id, label: name }))]} />
       )}
+      {exams.length > 0 && (
+        <SelectField label="Exam" field={form.field("exam")} options={[{ value: "", label: "No exam" }, ...exams.map(({ id, title }) => ({ value: id, label: title }))]} />
+      )}
+      <TextField label="Tags (optional)" placeholder="formulas, lab" hint="Separate them with commas." field={form.field("tags")} />
       {!material && (
         <div className="space-y-2">
           <Label htmlFor="material-files">Files (optional)</Label>

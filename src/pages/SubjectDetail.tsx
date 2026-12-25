@@ -1,6 +1,8 @@
 import { Link, useParams } from "react-router-dom";
+import { Flashcards } from "@/components/Flashcards";
 import { Materials } from "@/components/Materials";
 import { PageSkeleton } from "@/components/PageSkeleton";
+import { PastPapers } from "@/components/PastPapers";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { TopicList } from "@/components/TopicList";
 import { Button } from "@/components/ui/button";
@@ -9,7 +11,7 @@ import { dayAndMonth } from "@/lib/format";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { parseLocalDate, todayLocal } from "@/lib/localDate";
 
-// One subject: its next exam, its topics and its materials.
+// One subject: its next exam, its topics, flashcards, past papers and materials.
 const SubjectDetail = () => {
   const { id } = useParams();
   const { rows: [subjects, exams, links], loading } = useRows("subjects", "exams", "exam_subjects");
@@ -37,6 +39,8 @@ const SubjectDetail = () => {
       <p className="mb-6 text-muted-foreground">{next ? `${next.title} on ${dayAndMonth(next.exam_date)}` : "No exam ahead."}</p>
       <div className="space-y-8">
         <TopicList subject={subject} />
+        <Flashcards subjectId={subject.id} />
+        <PastPapers subjectId={subject.id} />
         <Materials subjectId={subject.id} />
       </div>
     </div>

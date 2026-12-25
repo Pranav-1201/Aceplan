@@ -16,6 +16,7 @@ const day = optionalNumber(0, 24);
 const schema = z.object({
   day0: day, day1: day, day2: day, day3: day, day4: day, day5: day, day6: day,
   goal: optionalNumber(0.1, 168),
+  attendance: optionalNumber(1, 100).refine((value) => value === null || Number.isInteger(value), "Enter a whole number"),
   scale: z.string(),
   week: z.string(),
   clock: z.string(),
@@ -24,11 +25,12 @@ const schema = z.object({
 // The student's free time and how the app writes grades, weeks and times (roadmap ST6).
 export const PlanningCard = ({ profile }: { profile: Row<"profiles"> }) => {
   const change = useChange();
-  const { scale, weekStart, clock, studyMinutes, weeklyGoal } = settingsOf(profile);
+  const { scale, weekStart, clock, studyMinutes, weeklyGoal, attendanceMinimum } = settingsOf(profile);
   const [sun, mon, tue, wed, thu, fri, sat] = studyMinutes.map(asHours);
   const form = useForm(schema, {
     day0: sun, day1: mon, day2: tue, day3: wed, day4: thu, day5: fri, day6: sat,
     goal: weeklyGoal === null ? "" : asHours(weeklyGoal), scale, week: String(weekStart), clock,
+    attendance: attendanceMinimum?.toString() ?? "",
   });
   const chosenScale = form.values.scale as Scale;
 
@@ -37,6 +39,7 @@ export const PlanningCard = ({ profile }: { profile: Row<"profiles"> }) => {
     return change((store) => store.update("profiles", profile.id, {
       study_minutes: hours.map((value) => Math.round((value ?? 0) * 60)),
       weekly_goal_minutes: values.goal === null ? null : Math.round(values.goal * 60),
+      attendance_minimum: values.attendance,
       grading_scale: values.scale,
       week_start: Number(values.week),
       time_format: values.clock,
@@ -61,6 +64,7 @@ export const PlanningCard = ({ profile }: { profile: Row<"profiles"> }) => {
           </fieldset>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label="Weekly goal in hours (optional)" inputMode="decimal" field={form.field("goal")} />
+            <TextField label="Attendance you need in % (optional)" hint="Fill this in to mark your classes as attended or missed." inputMode="numeric" field={form.field("attendance")} />
             <SelectField
               label="Grades"
               hint={chosenScale !== scale ? "Term grades you already entered keep their numbers, so check them after saving." : undefined}

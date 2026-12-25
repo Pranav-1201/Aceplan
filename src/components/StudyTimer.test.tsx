@@ -181,6 +181,35 @@ describe("StudyTimer", () => {
     expect(toast.info).toHaveBeenCalledWith(expect.stringContaining("24 hours"));
   });
 
+  it("focus mode pauses at the end of a block, and the break is not study time", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    localStorage.clear();
+    await mount();
+    await chooseSubject("maths");
+    await click(/^start$/i);
+    // The screen is loaded when it is first opened.
+    await act(async () => { await import("./FocusMode"); });
+    await click(/focus mode/i);
+    await settle();
+    expect(screen.getByText("Focus")).toBeTruthy();
+    await tick(25 * 60 + 40); // Noticed 40 seconds late, as in a tab in the background.
+    await settle();
+    expect(rows()[0]).toMatchObject({ status: "paused", duration: 1500 });
+    expect(screen.getByText("Break")).toBeTruthy();
+    await tick(5 * 60);
+    expect(screen.getByText("Ready for the next block")).toBeTruthy();
+    await click(/start a block/i);
+    expect(rows()[0]).toMatchObject({ status: "running", duration: 1500 });
+    await tick(60);
+    await click(/^save$/i);
+    expect(rows()[0]).toMatchObject({ status: "completed", duration: 1560 });
+    expect(screen.queryByText("Focus")).toBeNull();
+    // The next session does not open it again by itself.
+    await click(/^start$/i);
+    expect(screen.queryByText("Focus")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("saving with no time studied removes the row", async () => {
     await mount();
     await chooseSubject("maths");

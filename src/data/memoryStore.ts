@@ -12,13 +12,18 @@ const LINKS: { [T in TableName]?: [TableName, string, "delete" | "clear"][] } = 
     ["topics", "subject_id", "delete"], ["assignments", "subject_id", "delete"], ["exam_subjects", "subject_id", "delete"],
     ["study_materials", "subject_id", "delete"], ["folders", "subject_id", "delete"],
     ["timetable_periods", "subject_id", "delete"], ["study_sessions", "subject_id", "clear"],
+    ["week_plans", "subject_id", "delete"], ["attendance", "subject_id", "delete"], ["past_papers", "subject_id", "delete"],
+    ["flashcards", "subject_id", "delete"],
   ],
   topics: [
     ["exam_topics", "topic_id", "delete"], ["study_sessions", "topic_id", "clear"],
     ["study_materials", "topic_id", "clear"], ["ai_notes", "topic_id", "clear"],
+    ["past_paper_topics", "topic_id", "delete"], ["flashcards", "topic_id", "clear"],
   ],
+  timetable_periods: [["attendance", "period_id", "clear"]],
+  past_papers: [["past_paper_topics", "paper_id", "delete"]],
   assignments: [["study_sessions", "assignment_id", "clear"]],
-  exams: [["exam_subjects", "exam_id", "delete"], ["exam_topics", "exam_id", "delete"]],
+  exams: [["exam_subjects", "exam_id", "delete"], ["exam_topics", "exam_id", "delete"], ["study_materials", "exam_id", "clear"]],
 };
 
 type Nullable<R> = { [C in keyof R]-?: null extends R[C] ? C : never }[keyof R];
@@ -38,11 +43,11 @@ const DEFAULTS: { [T in TableName]: Partial<Row<T>> & Pick<Row<T>, Nullable<Row<
   exam_topics: {},
   timetable_periods: { location: null, notes: null, subject_id: null, teacher: null },
   study_sessions: { status: "completed", subject_id: null, topic_id: null, assignment_id: null, resumed_at: null, notes: null },
-  study_materials: { content: null, folder: null, topic_id: null, url: null },
+  study_materials: { tags: [], exam_id: null, content: null, folder: null, topic_id: null, url: null },
   folders: {},
   profiles: {
     grading_scale: "ten", week_start: 1, time_format: "12", study_minutes: [120, 120, 120, 120, 120, 120, 120],
-    weekly_goal_minutes: null, setup_done_at: null, full_name: null, username: null, avatar_url: null, birthday: null,
+    weekly_goal_minutes: null, attendance_minimum: null, setup_done_at: null, full_name: null, username: null, avatar_url: null, birthday: null,
     profession: null, resume_url: null, school_name: null, age: null, current_cgpa: null, tenth_percentage: null,
     twelfth_percentage: null, ug_college: null, ug_course: null, pg_college: null, pg_course: null,
   },
@@ -52,6 +57,11 @@ const DEFAULTS: { [T in TableName]: Partial<Row<T>> & Pick<Row<T>, Nullable<Row<
   ai_notes: { content: null, refinement_history: null, source_material_ids: null, topic_id: null },
   quiz_attempts: { source_material_reference: null },
   semester_gpas: { credits: null },
+  week_plans: { subject_id: null },
+  attendance: { period_id: null },
+  past_papers: { score: null, max_score: 100, minutes: null },
+  past_paper_topics: {},
+  flashcards: { topic_id: null, ease: 2.5, interval_days: 0, repetitions: 0 },
 };
 
 type MemoryStore = Store & { rows: <T extends TableName>(table: T) => Row<T>[]; contents: () => Contents };

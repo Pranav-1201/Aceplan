@@ -16,7 +16,9 @@ declare
   subject uuid;
   exam uuid;
   topic uuid;
+  paper uuid;
   b_exam uuid;
+  b_paper uuid;
   a_count integer;
   b_count integer;
   t text;
@@ -56,21 +58,29 @@ begin
     insert into public.semester_gpas (user_id, semester, gpa) values (person, 'Semester 1', 8);
     insert into public.ai_notes (user_id, title) values (person, 'Note');
     insert into public.quiz_attempts (user_id, quiz_level) values (person, 'quick');
+    insert into public.week_plans (user_id, subject_id, week_start, minutes) values (person, subject, '2027-01-04', 60);
+    insert into public.attendance (user_id, subject_id, date, status) values (person, subject, '2027-01-04', 'present');
+    insert into public.past_papers (user_id, subject_id, title, taken_on) values (person, subject, 'Paper', '2027-01-04') returning id into paper;
+    insert into public.past_paper_topics (paper_id, topic_id) values (paper, topic);
+    insert into public.flashcards (user_id, subject_id, front, back, due) values (person, subject, 'Q', 'A', '2027-01-04');
     if not public.consume_ai_quota(5) then raise exception 'the quota function should work for a student'; end if;
     reset role;
   end loop;
   b_exam := exam;
+  b_paper := paper;
 
   for t in select tablename from pg_tables where schemaname = 'public' order by tablename loop
     owner_is := case t
       when 'profiles' then 'id = %L'
       when 'exam_subjects' then 'exam_id in (select id from public.exams where user_id = %L)'
       when 'exam_topics' then 'exam_id in (select id from public.exams where user_id = %L)'
+      when 'past_paper_topics' then 'paper_id in (select id from public.past_papers where user_id = %L)'
       else 'user_id = %L' end;
     give_away := case t
       when 'profiles' then format('id = %L', b)
       when 'exam_subjects' then format('exam_id = %L', b_exam)
       when 'exam_topics' then format('exam_id = %L', b_exam)
+      when 'past_paper_topics' then format('paper_id = %L', b_paper)
       else format('user_id = %L', b) end;
     expected := case t
       when 'profiles' then 'SELECT INSERT UPDATE'
@@ -183,6 +193,7 @@ begin
       when 'profiles' then 'id = %L'
       when 'exam_subjects' then 'exam_id in (select id from public.exams where user_id = %L)'
       when 'exam_topics' then 'exam_id in (select id from public.exams where user_id = %L)'
+      when 'past_paper_topics' then 'paper_id in (select id from public.past_papers where user_id = %L)'
       else 'user_id = %L' end;
     execute format('select count(*) from public.%I x where not (' || owner_is || ')', t, a) into n;
     others := others || jsonb_build_object(t, n);

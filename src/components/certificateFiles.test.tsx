@@ -6,7 +6,7 @@ import { renderWithStore } from "@/test/renderWithStore";
 // files through the expiring-link helper (tested on its own in src/lib/privateFiles.test.ts).
 // Resume and avatar uploads are covered in src/pages/Profile.files.test.tsx.
 
-const h = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(), open: vi.fn(), toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+const h = vi.hoisted(() => ({ download: vi.fn(), upload: vi.fn(), remove: vi.fn(), open: vi.fn(), toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { storage: { from: (bucket: string) => ({ upload: (path: string) => h.upload(bucket, path), remove: (paths: string[]) => h.remove(bucket, paths) }) } },
@@ -15,10 +15,12 @@ vi.mock("sonner", () => ({ toast: h.toast }));
 vi.mock("@/lib/privateFiles", async (original) => ({
   ...(await original<typeof import("@/lib/privateFiles")>()),
   openPrivateFile: h.open,
+  downloadPrivateFile: h.download,
 }));
 
 import { CertificateDialog, CertificatesCard } from "./CertificatesCard";
 import MaterialCard from "./MaterialCard";
+import { memoryStore } from "@/data/memoryStore";
 
 const certificate = { id: "c1", title: "Cloud", issuing_organization: "Org", issue_date: "2026-01-02", expires_on: null, file_url: "u1/certificates/1.pdf" };
 
@@ -92,9 +94,21 @@ describe("certificate files", () => {
 });
 
 describe("study material files", () => {
+  it("shows a PDF inside the app, as a PDF whatever the server calls it", async () => {
+    const made: Blob[] = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (blob: Blob) => `blob:${made.push(blob)}`, revokeObjectURL: vi.fn() }));
+    h.download.mockResolvedValue(new Blob(["<script>"], { type: "text/html" }));
+    const material = memoryStore({ study_materials: [{ id: "m1", title: "Slides", type: "pdf", url: "u1/1.pdf", subject_id: "s1", tags: ["lab"] }] }).rows("study_materials")[0];
+    renderWithStore(<MaterialCard material={material} onEdit={() => {}} />);
+    expect(screen.getByRole("list", { name: "Tags" })).toHaveTextContent("lab");
+    fireEvent.click(screen.getByRole("button", { name: "View" }));
+    expect(await screen.findByTitle("Slides")).toHaveAttribute("src", "blob:1");
+    expect(made[0].type).toBe("application/pdf");
+  });
+
   it("opens through the same helper, with the longer link that video needs", () => {
     const material = {
-      id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, subject_id: "s1", topic_id: null,
+      id: "m1", title: "Lecture", type: "video", url: "u1/1_0.mp4", content: null, folder: null, subject_id: "s1", topic_id: null, exam_id: null, tags: [],
       user_id: "u1", created_at: "2026-01-01", updated_at: "2026-01-01",
     };
     renderWithStore(<MaterialCard material={material} onEdit={() => {}} />);

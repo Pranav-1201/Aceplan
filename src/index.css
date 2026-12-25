@@ -169,6 +169,15 @@
     size: landscape;
     margin: 12mm;
   }
+  /* The portfolio, on paper that stands upright. */
+  @page upright {
+    size: A4 portrait;
+    margin: 16mm;
+  }
+  /* On the whole document: a change of page in the middle of it would add an empty sheet. */
+  body:has(.portrait) {
+    page: upright;
+  }
   body {
     background: none;
     print-color-adjust: exact;

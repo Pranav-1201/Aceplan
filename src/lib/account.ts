@@ -8,6 +8,7 @@ const EXPORTED: Record<TableName, true> = {
   profiles: true, terms: true, subjects: true, topics: true, exams: true, exam_subjects: true, exam_topics: true,
   assignments: true, timetable_periods: true, study_sessions: true, study_materials: true, folders: true,
   qualifications: true, certificates: true, user_badges: true, ai_notes: true, quiz_attempts: true, semester_gpas: true,
+  week_plans: true, attendance: true, past_papers: true, past_paper_topics: true, flashcards: true,
 };
 
 /** Everything the account holds, as the text of a JSON file. Uploaded files are only named in it. */

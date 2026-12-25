@@ -39,7 +39,7 @@ const AddTopics = ({ subjectId, position, onClose }: { subjectId: string; positi
 };
 
 const EditTopic = ({ topic, onClose }: { topic: Row<"topics">; onClose: () => void }) => {
-  const { rows: [examTopics] } = useRows("exam_topics");
+  const { rows: [examTopics, paperTopics] } = useRows("exam_topics", "past_paper_topics");
   const change = useChange();
   const remove = useDelete();
   const form = useForm(editSchema, { name: topic.name, time: asHours(topic.estimated_minutes) });
@@ -48,7 +48,8 @@ const EditTopic = ({ topic, onClose }: { topic: Row<"topics">; onClose: () => vo
   });
   const deleteTopic = async () => {
     const links = examTopics.filter((link) => link.topic_id === topic.id).map((link) => link.id);
-    if (await remove("Topic deleted", ["topics", [topic.id]], ["exam_topics", links])) onClose();
+    const missed = paperTopics.filter((link) => link.topic_id === topic.id).map((link) => link.id);
+    if (await remove("Topic deleted", ["topics", [topic.id]], ["exam_topics", links], ["past_paper_topics", missed])) onClose();
   };
   return (
     <FormDialog title="Edit topic" submitLabel="Save changes" onSubmit={save} onClose={onClose} extra={<Button type="button" variant="ghost" onClick={deleteTopic}>Delete topic</Button>}>
@@ -98,7 +99,7 @@ export const TopicList = ({ subject }: { subject: Row<"subjects"> }) => {
         <ul className="divide-y divide-border">
           {topics.map((topic) => (
             <li key={topic.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 first:pt-0 last:pb-0">
-              <div className="min-w-0 flex-1 basis-40">
+              <div className="min-w-0 flex-1 basis-28">
                 <p className="break-words font-medium">{topic.name}</p>
                 <p className="text-sm text-muted-foreground">{formatStudyTime(studied(topic.id))} of {formatStudyTime(topic.estimated_minutes * 60)} studied</p>
               </div>

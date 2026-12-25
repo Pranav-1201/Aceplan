@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AttendancePicker } from "@/components/AttendancePicker";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useById, useRows } from "@/data/hooks";
 import { useSettings } from "@/hooks/useSettings";
 import { formatTime } from "@/lib/format";
+import { todayLocal } from "@/lib/localDate";
 import { cn } from "@/lib/utils";
 
 const clockNow = () => new Date().toTimeString().slice(0, 8);
@@ -12,7 +14,7 @@ const clockNow = () => new Date().toTimeString().slice(0, 8);
 // Today's classes on the home screen, with the current or next one marked.
 const TodayTimetable = () => {
   const { rows: [periods, subjects] } = useRows("timetable_periods", "subjects");
-  const { settings: { clock } } = useSettings();
+  const { settings: { clock, attendanceMinimum } } = useSettings();
   const subjectOf = useById(subjects);
   const [now, setNow] = useState(clockNow);
   useEffect(() => {
@@ -43,6 +45,9 @@ const TodayTimetable = () => {
                   <p className="text-sm text-muted-foreground">
                     {formatTime(period.start_time, clock)} to {formatTime(period.end_time, clock)}{period.location && `, ${period.location}`}
                   </p>
+                  {attendanceMinimum !== null && period.start_time <= now && (
+                    <div className="mt-2"><AttendancePicker period={period} date={todayLocal()} name={`${subjectOf.get(period.subject_id ?? "")?.name}, ${formatTime(period.start_time, clock)}`} /></div>
+                  )}
                 </div>
               </li>
             ))}

@@ -43,6 +43,11 @@ exams: "delete|drop policy "Users can delete own exams" on public.exams
 topics: "update|create policy bad on public.topics for update using (user_id is not null)
 qualifications: "update|create policy bad on public.qualifications for update using (user_id is not null)
 exam_topics: "delete|create policy bad on public.exam_topics for delete using (id is not null)
+week_plans: "update|create policy bad on public.week_plans for update using (user_id is not null)
+attendance: a policy should stop B|create policy bad on public.attendance for insert with check (user_id is not null)
+past_papers: B should see 1 row|create policy bad on public.past_papers for select using (id is not null)
+past_paper_topics: "delete|create policy bad on public.past_paper_topics for delete using (id is not null)
+flashcards: a visitor has access|grant select on public.flashcards to anon
 user_badges: students should have|grant insert on public.user_badges to authenticated
 exams: 2 rows after|alter table public.exams drop constraint exams_account_fkey
 extra: new table?|create table public.extra (id int, user_id uuid)
@@ -50,4 +55,4 @@ BUGS
 
 psql -q -d template1 -c "drop database if exists planted"
 echo "planted bugs caught: $((count - missed)) of $count"
-[ "$missed" -eq 0 ] && [ "$count" -ge 19 ]
+[ "$missed" -eq 0 ] && [ "$count" -ge 24 ]

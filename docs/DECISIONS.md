@@ -531,3 +531,39 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - Reminders sent by AcePlan are not built. Email needs a domain and a sending service, and notifications to a
   closed app need a server that sends them on time. Both need the live project and a decision of the owner.
 Recorded by claude-opus-5-6, 2026-12-24.
+
+## D40: Focus mode
+- A block that is noticed late (a sleeping computer, a tab in the background) ends at the moment it was full. The
+  time after it is not study time.
+- Lengths and sound are kept on the device, not in the account.
+
+## D41: The weekly review stores what the student accepted
+- `week_plans` holds the minutes for each subject of a week. It cannot be worked out afterwards: finished
+  assignments and topics marked solid are no longer in the calculated plan.
+- The daily plan stays calculated (D27). A week without an accepted plan shows only what was done.
+
+## D42: Attendance
+- It is off until the student chooses a minimum. Cancelled classes do not count.
+- The warning comes when no class can be missed any more, so before the minimum is crossed.
+
+## D43: A topic missed in a past paper
+- It goes down one step: solid to shaky, shaky to not started. This happens once, when the topic is added to the
+  paper, in the app and not in the database: otherwise moving a guest's data would lower it again.
+- A shaky topic that already had a lot of study can keep the same time in the plan, because every topic keeps a
+  quarter for revision (D27).
+
+## D44: Flashcards use SM-2
+- Reason: published, three numbers for each card, no weights to train and no dependency. FSRS predicts better, but
+  needs a set of trained weights.
+- Rules as published by SuperMemo: 1 day, 6 days, then the interval times the ease, rounded up. A failed card
+  starts again without changing its ease. The ease never goes below 1.3.
+Recorded by claude-opus-5-6, 2026-12-24.
+
+## D45: Files inside the app
+- PDFs are shown by the browser's own viewer in a frame, so there is no library for it. The page policy allows frames
+  only from `blob:`, which are files the app itself has loaded. Checked in Edge on 2026-12-24.
+- The type of a shown file is set by us from its ending. The type from the server is ignored, so that an uploaded
+  file can never run as a page of this site.
+- Browsers without such a viewer, most phones, get a button that opens the file in a new tab. Word, PowerPoint, video
+  and sound open that way everywhere.
+Recorded by claude-opus-5-6, 2026-12-24.

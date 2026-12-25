@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Folder, FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { SelectField } from "@/components/Fields";
 import { FolderDialog } from "@/components/FolderDialog";
 import MaterialCard from "@/components/MaterialCard";
 import { MaterialDialog } from "@/components/MaterialDialog";
@@ -28,8 +29,12 @@ export const Materials = ({ subjectId }: { subjectId: string }) => {
   const [open, setOpen] = useState<Open>(null);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [over, setOver] = useState<string | null>(null);
+  const [chosenTag, setChosenTag] = useState("");
 
   const materials = allMaterials.filter((material) => material.subject_id === subjectId).reverse();
+  const tags = [...new Set(materials.flatMap((material) => material.tags))].sort((a, b) => a.localeCompare(b));
+  // A tag that no material has any more filters nothing.
+  const tag = tags.includes(chosenTag) ? chosenTag : "";
   const own = allFolders.filter((folder) => folder.subject_id === subjectId);
   const names = [...new Set([...own.map((folder) => folder.name), ...materials.flatMap((material) => material.folder || [])])].sort((a, b) => a.localeCompare(b));
   const folders: FolderInfo[] = names.map((name) => own.find((folder) => folder.name === name) ?? { name, color: SUBJECT_COLORS[0].value });
@@ -67,7 +72,12 @@ export const Materials = ({ subjectId }: { subjectId: string }) => {
       {materials.length === 0 && folders.length === 0 && (
         <p className="text-muted-foreground">Keep notes, slides, videos and links for this subject here.</p>
       )}
-      <div className="space-y-4">
+      {tags.length > 0 && (
+        <div className="mb-4 max-w-60">
+          <SelectField label="Show" field={{ id: "materials-tag", value: tag, onChange: setChosenTag }} options={[{ value: "", label: "All materials" }, ...tags.map((name) => ({ value: name, label: name }))]} />
+        </div>
+      )}
+      {tag ? <Cards materials={materials.filter((material) => material.tags.includes(tag))} onEdit={edit} /> : <div className="space-y-4">
         {loose.length > 0 && <Cards materials={loose} onEdit={edit} />}
         {folders.map((folder) => {
           const inside = materials.filter((material) => material.folder === folder.name);
@@ -107,7 +117,7 @@ export const Materials = ({ subjectId }: { subjectId: string }) => {
             </div>
           );
         })}
-      </div>
+      </div>}
       {open?.kind === "material" && <MaterialDialog subjectId={subjectId} material={open.material} folder={open.folder} folders={names} onClose={() => setOpen(null)} />}
       {open?.kind === "folder" && <FolderDialog folder={open.folder} taken={names} onSave={(name, color) => saveFolder(open.folder, name, color)} onClose={() => setOpen(null)} />}
     </section>

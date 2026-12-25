@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { SubjectSwatch } from "@/components/SubjectSwatch";
+import { WeekReview } from "@/components/WeekReview";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useById, useRows } from "@/data/hooks";
@@ -132,6 +133,8 @@ const Statistics = () => {
             )}
           </CardContent>
         </Card>
+
+        <div className="lg:col-span-2"><WeekReview /></div>
 
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle>The last eight weeks</CardTitle></CardHeader>

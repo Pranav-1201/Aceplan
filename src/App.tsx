@@ -24,6 +24,7 @@ const AppShell = lazy(() => import("./components/AppShell"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SubjectDetail = lazy(() => import("./pages/SubjectDetail"));
 const Profile = lazy(() => import("./pages/Profile"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
 const Statistics = lazy(() => import("./pages/Statistics"));
 const Timetable = lazy(() => import("./pages/Timetable"));
 const Exams = lazy(() => import("./pages/Exams"));
@@ -57,6 +58,7 @@ const App = () => (
                 <Route element={<AppShell />}>
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/profile" element={<Profile />} />
+                  <Route path="/portfolio" element={<Portfolio />} />
                   <Route path="/statistics" element={<Statistics />} />
                   <Route path="/timetable" element={<Timetable />} />
                   <Route path="/exams" element={<Exams />} />

@@ -1,3 +1,5 @@
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { toastDeleted } from "@/lib/undo";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -136,18 +138,18 @@ export const EditPeriodDialog = ({ open, onOpenChange, period, subjects, onSucce
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this period?")) return;
-
     setLoading(true);
     try {
-      const { error } = await supabase
+      const { data: deleted, error } = await supabase
         .from("timetable_periods")
         .delete()
-        .eq("id", period.id);
+        .eq("id", period.id)
+        .select()
+        .single();
 
       if (error) throw error;
 
-      toast.success("Period deleted successfully");
+      toastDeleted("Class deleted", () => supabase.from("timetable_periods").insert(deleted), onSuccess);
       onSuccess();
       onOpenChange(false);
     } catch (error) {
@@ -265,15 +267,16 @@ export const EditPeriodDialog = ({ open, onOpenChange, period, subjects, onSucce
           </div>
 
           <div className="flex gap-2">
+            <ConfirmDelete title="Delete this class?" description="It will be removed from your timetable." onConfirm={handleDelete}>
             <Button
               type="button"
               variant="destructive"
-              onClick={handleDelete}
               disabled={loading}
             >
               <Trash2 className="mr-2 h-4 w-4" />
               Delete
             </Button>
+            </ConfirmDelete>
             <div className="flex-1 flex gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="flex-1">
                 Cancel

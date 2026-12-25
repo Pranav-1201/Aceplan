@@ -1,18 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test as base, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { addSampleData, createStudent, signInQuietly, type Student } from "./support";
 
 // Roadmap Q7: every page, at five screen widths, must not scroll sideways and must have no
 // serious accessibility fault. Accessibility is checked on a phone in the light theme and on a
 // desktop in the dark one.
 //
-// known-faults.json lists what was already wrong when this check was added; Phase 3 fixes it. The
-// comparison is exact in both directions: a new fault fails, and so does a fixed one that is still
-// on the list. So the list can only shrink. Never add to it to make a change pass.
+// Phase 3 fixed everything on the old list of known faults, so there is no list any more.
 
 type Faults = { sideways: number[]; axe: string[] };
-const known: Record<string, Faults> = JSON.parse(readFileSync("e2e/known-faults.json", "utf8"));
 
 const WIDTHS = [320, 375, 768, 1024, 1440];
 const AXE_AT: Record<number, "light" | "dark"> = { 375: "light", 1440: "dark" };
@@ -37,8 +33,11 @@ async function check(page: Page, route: string, path: string) {
   const rules = new Set<string>();
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ colorScheme: AXE_AT[width] ?? "light", reducedMotion: "reduce" });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    // The app keeps the student's own choice of theme here and ignores the device's.
+    await page.addInitScript((theme) => localStorage.setItem("theme", theme), AXE_AT[width] ?? "light");
     await page.goto(path);
+    await expect(page.locator("html")).toHaveClass(new RegExp(AXE_AT[width] ?? "light"));
     await page.waitForLoadState("networkidle");
     await expect(page.getByText("Loading...")).toHaveCount(0);
     // The page must be the one asked for, not a redirect to the sign-in form.
@@ -55,8 +54,7 @@ async function check(page: Page, route: string, path: string) {
     }
   }
   found.axe = [...rules].sort();
-  console.log(`FOUND ${JSON.stringify({ [route]: found })}`);
-  expect(found, `${route}: compare with e2e/known-faults.json`).toEqual(known[route] ?? { sideways: [], axe: [] });
+  expect(found, route).toEqual({ sideways: [], axe: [] });
 }
 
 for (const route of SIGNED_OUT) {
@@ -70,7 +68,28 @@ for (const route of SIGNED_IN) {
   });
 }
 
-test("the list of known faults names only pages that are checked", () => {
-  const routes = [...SIGNED_OUT, ...SIGNED_IN];
-  expect(Object.keys(known).filter((route) => !routes.includes(route))).toEqual([]);
-});
+// The same check with a tab or a window open, where faults hide from a look at the page alone.
+const OPENED: [string, string, (page: Page) => Promise<void>][] = [
+  ["exam statistics", "/exams", (page) => page.getByRole("tab", { name: "Statistics" }).click()],
+  ["editing an exam", "/exams", (page) => page.getByRole("button", { name: "Edit Midterm" }).first().click()],
+  ["adding a class", "/timetable", (page) => page.getByRole("button", { name: "Add a class" }).click()],
+  ["adding a subject", "/my-subjects", (page) => page.getByRole("button", { name: "Add Subject" }).first().click()],
+];
+
+for (const [name, path, open] of OPENED) {
+  test(name, async ({ page, seeded }) => {
+    await signInQuietly(page, seeded.student);
+    for (const width of [320, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(path);
+      await page.waitForLoadState("networkidle");
+      await open(page);
+      await page.waitForLoadState("networkidle");
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(extra, `${name} scrolls sideways at ${width}`).toBeLessThanOrEqual(0);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.filter(({ impact }) => impact === "serious" || impact === "critical").map(({ id }) => id)).toEqual([]);
+    }
+  });
+}

@@ -1,3 +1,4 @@
+import { subjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,7 +28,6 @@ import { renderMarkdown } from "@/lib/safeHtml";
 import {
   ArrowRight,
   ArrowLeft,
-  Sparkles,
   Loader2,
   Upload,
   ChevronRight,
@@ -321,8 +321,9 @@ const GenerateNotes = ({
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label>Note Title (optional)</Label>
+              <Label htmlFor="note-title">Note Title (optional)</Label>
               <Input
+                id="note-title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="My Study Notes"
@@ -330,8 +331,9 @@ const GenerateNotes = ({
             </div>
 
             <div>
-              <Label>Custom Instructions (optional)</Label>
+              <Label htmlFor="note-instructions">Custom Instructions (optional)</Label>
               <Textarea
+                id="note-instructions"
                 value={userPrompt}
                 onChange={(e) => setUserPrompt(e.target.value)}
                 placeholder="E.g., Focus on exam-relevant topics, explain with real-world examples, emphasize formulas..."
@@ -365,6 +367,7 @@ const GenerateNotes = ({
 
             {sourceType === "text" && (
               <Textarea
+                aria-label="Text to make notes from"
                 value={pastedText}
                 onChange={(e) => setPastedText(e.target.value)}
                 placeholder="Paste your study material, lecture notes, or any text content here..."
@@ -380,6 +383,7 @@ const GenerateNotes = ({
                     Upload text files (.txt, .md, .csv). For PDF or Word files, paste the text instead.
                   </p>
                   <Input
+                    aria-label="Files to make notes from"
                     type="file"
                     accept=".txt,.md,.markdown,.csv"
                     multiple
@@ -399,6 +403,7 @@ const GenerateNotes = ({
                 )}
                 {extractedText && (
                   <Textarea
+                    aria-label="Text read from your files"
                     value={extractedText}
                     onChange={(e) => setExtractedText(e.target.value)}
                     placeholder="Extracted text will appear here. You can edit it before generating."
@@ -464,11 +469,11 @@ const GenerateNotes = ({
             <CardTitle>Generation Preferences</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <Label>Detail Level</Label>
+                <Label htmlFor="note-detail">Detail Level</Label>
                 <Select value={detailLevel} onValueChange={setDetailLevel}>
-                  <SelectTrigger>
+                  <SelectTrigger id="note-detail">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -479,9 +484,9 @@ const GenerateNotes = ({
                 </Select>
               </div>
               <div>
-                <Label>Style</Label>
+                <Label htmlFor="note-style">Style</Label>
                 <Select value={style} onValueChange={setStyle}>
-                  <SelectTrigger>
+                  <SelectTrigger id="note-style">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -522,7 +527,7 @@ const GenerateNotes = ({
                 <ArrowLeft className="h-4 w-4 mr-1" /> Back
               </Button>
               <Button onClick={handleGenerate}>
-                <Sparkles className="h-4 w-4 mr-1" /> Generate Notes
+                Generate Notes
               </Button>
             </div>
           </CardContent>
@@ -576,7 +581,7 @@ function SubjectFolder({
         />
         <FolderOpen
           className="h-4 w-4 shrink-0"
-          style={{ color: subject.color || undefined }}
+          style={{ color: subjectColor(subject.color) }}
         />
         <span className="font-medium text-sm flex-1">{subject.name}</span>
         <span className="text-xs text-muted-foreground">

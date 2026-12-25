@@ -1,3 +1,6 @@
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { toastDeleted } from "@/lib/undo";
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -80,30 +83,33 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
   };
 
   const handleDelete = async () => {
-    if (!window.confirm("Are you sure you want to delete this exam? This action cannot be undone.")) {
-      return;
-    }
-
     setLoading(true);
 
     try {
       // Delete exam_subjects first (foreign key constraint)
-      const { error: deleteSubjectsError } = await supabase
+      const { data: links, error: deleteSubjectsError } = await supabase
         .from("exam_subjects")
         .delete()
-        .eq("exam_id", exam.id);
+        .eq("exam_id", exam.id)
+        .select();
 
       if (deleteSubjectsError) throw deleteSubjectsError;
 
       // Delete the exam
-      const { error: examError } = await supabase
+      const { data: deleted, error: examError } = await supabase
         .from("exams")
         .delete()
-        .eq("id", exam.id);
+        .eq("id", exam.id)
+        .select()
+        .single();
 
       if (examError) throw examError;
 
-      toast.success("Exam deleted successfully!");
+      const restore = async () => {
+        const result = await supabase.from("exams").insert(deleted);
+        return result.error || links.length === 0 ? result : supabase.from("exam_subjects").insert(links);
+      };
+      toastDeleted("Exam deleted", restore, onSuccess);
       onOpenChange(false);
       onSuccess();
     } catch (error) {
@@ -263,10 +269,7 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
                           htmlFor={subject.id}
                           className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex items-center gap-2"
                         >
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: subject.color }}
-                          />
+                          <SubjectSwatch color={subject.color} />
                           {subject.name}
                         </label>
                       </div>
@@ -295,15 +298,16 @@ const EditExamDialog = ({ open, onOpenChange, subjects, exam, onSuccess }: EditE
             )}
           </div>
 
-          <div className="flex justify-between gap-2">
+          <div className="flex flex-wrap justify-between gap-2">
+            <ConfirmDelete title="Delete this exam?" description={`"${exam.title}" will be removed, with its topics and score.`} onConfirm={handleDelete}>
             <Button
               type="button"
               variant="destructive"
-              onClick={handleDelete}
               disabled={loading}
             >
               Delete Exam
             </Button>
+            </ConfirmDelete>
             <div className="flex gap-2">
               <Button
                 type="button"

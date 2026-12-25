@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -103,14 +104,11 @@ export const ManageSubjectsDialog = ({
                       className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <div
-                          className="w-4 h-4 rounded"
-                          style={{ backgroundColor: subject.color }}
-                        />
+                        <SubjectSwatch color={subject.color} />
                         <span className="font-medium">{subject.name}</span>
                       </div>
                       <div className="flex gap-1">
-                        <Button
+                        <Button aria-label={`Edit ${subject.name}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => {
@@ -121,7 +119,7 @@ export const ManageSubjectsDialog = ({
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
-                        <Button
+                        <Button aria-label={`Delete ${subject.name}`}
                           variant="ghost"
                           size="sm"
                           onClick={() => setSubjectToDelete(subject)}

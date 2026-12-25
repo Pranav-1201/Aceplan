@@ -4,9 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { BookOpen } from "lucide-react";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { PASSWORD_HINT, updatePassword } from "@/lib/auth";
 
 // Where the "reset your password" email leads (roadmap B13, finding C9). Public route.
@@ -22,6 +21,7 @@ import { PASSWORD_HINT, updatePassword } from "@/lib/auth";
 type LinkState = "checking" | "valid" | "invalid";
 
 const ResetPassword = () => {
+  usePageTitle("Choose a new password");
   const navigate = useNavigate();
   const [linkState, setLinkState] = useState<LinkState>("checking");
   const [password, setPassword] = useState("");
@@ -66,27 +66,17 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: "var(--gradient-primary)" }}>
-      <Card className="w-full max-w-md shadow-[var(--shadow-medium)]">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="p-3 rounded-full bg-primary/10">
-              <BookOpen className="h-8 w-8 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-3xl font-bold">Choose a new password</CardTitle>
-          <CardDescription>
-            {linkState === "valid" ? PASSWORD_HINT : "AcePlan password reset"}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 sm:px-6">
+      <h1 className="mb-1 text-3xl font-bold">Choose a new password</h1>
+      <p className="mb-8 text-muted-foreground">{linkState === "valid" ? PASSWORD_HINT : "AcePlan password reset"}</p>
+
           {linkState === "checking" && (
-            <p className="text-center text-sm text-muted-foreground">Checking your reset link...</p>
+            <p className="text-muted-foreground">Checking your reset link...</p>
           )}
 
           {linkState === "invalid" && (
-            <div className="space-y-4 text-center">
-              <p className="text-sm">
+            <div className="space-y-4">
+              <p>
                 This reset link is invalid or has expired. Links work once and for a short time.
               </p>
               <Button asChild className="w-full">
@@ -124,9 +114,7 @@ const ResetPassword = () => {
               </Button>
             </form>
           )}
-        </CardContent>
-      </Card>
-    </div>
+    </main>
   );
 };
 

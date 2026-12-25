@@ -1,5 +1,7 @@
+import { Button } from "@/components/ui/button";
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar, Clock, MapPin } from "lucide-react";
@@ -22,7 +24,6 @@ interface Period {
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 const TodayTimetable = () => {
-  const navigate = useNavigate();
   const [periods, setPeriods] = useState<Period[]>([]);
   const [loading, setLoading] = useState(true);
   const today = new Date().getDay();
@@ -49,21 +50,18 @@ const TodayTimetable = () => {
   };
 
   return (
-    <Card
-      className="cursor-pointer transition-all hover:shadow-md hover:border-primary/30"
-      onClick={() => navigate("/timetable")}
-    >
+    <Card>
       <CardHeader className="pb-3">
         <CardTitle className="text-lg flex items-center gap-2">
           <Calendar className="h-5 w-5 text-primary" />
-          Today's Timetable — {DAYS[today]}
+          Today's Timetable, {DAYS[today]}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
           <p className="text-sm text-muted-foreground">Loading...</p>
         ) : periods.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No classes scheduled for today 🎉</p>
+          <p className="text-sm text-muted-foreground">No classes scheduled for today</p>
         ) : (
           <div className="space-y-2">
             {periods.map((period) => (
@@ -71,10 +69,7 @@ const TodayTimetable = () => {
                 key={period.id}
                 className="flex items-center gap-3 p-2.5 rounded-lg bg-muted/50 border"
               >
-                <div
-                  className="w-1 h-10 rounded-full shrink-0"
-                  style={{ backgroundColor: period.subjects?.color || "hsl(var(--primary))" }}
-                />
+                <SubjectSwatch color={period.subjects?.color} />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-sm truncate">
                     {period.subjects?.name || "Unknown Subject"}
@@ -96,9 +91,9 @@ const TodayTimetable = () => {
             ))}
           </div>
         )}
-        <p className="text-xs text-muted-foreground mt-3 text-right">
-          Tap to view full timetable →
-        </p>
+        <Button asChild variant="link" className="mt-2 h-auto p-0 text-foreground underline">
+          <Link to="/timetable">View full timetable</Link>
+        </Button>
       </CardContent>
     </Card>
   );

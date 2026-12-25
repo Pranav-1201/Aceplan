@@ -1,490 +1,165 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { format } from "date-fns";
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { SubjectSwatch } from "@/components/SubjectSwatch";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { supabase } from "@/integrations/supabase/client";
 import { parseLocalDate, todayLocal } from "@/lib/localDate";
-import { User } from "@supabase/supabase-js";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { toast } from "sonner";
-import { BookOpen, BarChart3 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Pie, PieChart, Cell } from "recharts";
-import { startOfWeek, endOfWeek, startOfMonth, endOfMonth, format } from "date-fns";
-
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import AppHeader from "@/components/AppHeader";
+  between, dayTotals, formatStudyTime, streak, subjectTotals, totalSeconds, weekStart, weekTotals, type Total,
+} from "@/lib/studyStats";
+import { subjectColor } from "@/lib/subjectColors";
+import { cn } from "@/lib/utils";
 
-interface StudySession {
-  id: string;
-  subject_id: string;
-  date: string;
-  duration: number;
-  notes?: string | null;
+const PERIODS = { today: "today", week: "this week", month: "this month", all: "in total" } as const;
+type Period = keyof typeof PERIODS;
+
+// Row level security limits both queries to the signed-in student.
+async function loadStatistics() {
+  const [sessions, subjects] = await Promise.all([
+    supabase
+      .from("study_sessions")
+      .select("subject_id, date, duration")
+      // Only finished sessions count. A running or paused one is still on the timer, and an
+      // abandoned one is an old backup copy of time that another row already holds.
+      .eq("status", "completed"),
+    supabase.from("subjects").select("id, name, color, semester"),
+  ]);
+  if (sessions.error) throw sessions.error;
+  if (subjects.error) throw subjects.error;
+  return { sessions: sessions.data, subjects: subjects.data };
 }
 
-interface Subject {
-  id: string;
-  name: string;
-  color: string;
-  exam_date: string | null;
-  semester: string | null;
-}
-
-const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316'];
-
-const SEMESTERS = [
-  "Semester 1", "Semester 2", "Semester 3", "Semester 4",
-  "Semester 5", "Semester 6", "Semester 7", "Semester 8"
-];
+// Bars that stand next to each other, each with its value above it and its name below it. The numbers
+// are ordinary text, so the chart needs no separate description.
+const Columns = ({ items, label, current }: { items: Total[]; label: (key: string) => string; current: string }) => {
+  const longest = Math.max(1, ...items.map((item) => item.seconds));
+  return (
+    <ol className="flex h-56 items-end gap-1 sm:gap-3">
+      {items.map(({ key, seconds }) => (
+        <li key={key} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end text-center text-xs text-muted-foreground">
+          <span className={cn("mb-1", seconds === 0 && "sr-only")}>{formatStudyTime(seconds)}</span>
+          <span
+            aria-hidden="true"
+            className={cn("w-full max-w-8 rounded-t-sm", key === current ? "bg-primary" : "bg-muted-foreground")}
+            // 70%: the rest of the height is for the two lines of text.
+            style={{ height: seconds === 0 ? "2px" : `${(seconds / longest) * 70}%` }}
+          />
+          <span className={cn("mt-2 h-8", key === current && "font-semibold text-foreground")}>{label(key)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+};
 
 const Statistics = () => {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [sessions, setSessions] = useState<StudySession[]>([]);
-  const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [selectedView, setSelectedView] = useState<'daily' | 'weekly' | 'monthly' | 'subject'>('daily');
-  const [semesterFilter, setSemesterFilter] = useState<string>("all");
+  usePageTitle("Statistics");
+  const [period, setPeriod] = useState<Period>("week");
+  const [semester, setSemester] = useState("all");
+  const { data, isPending, error, refetch } = useQuery({ queryKey: ["statistics"], queryFn: loadStatistics });
 
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-      if (!session) {
-        navigate("/auth");
-      }
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-      if (!session) {
-        navigate("/auth");
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [navigate]);
-
-  useEffect(() => {
-    if (user) {
-      fetchData();
-    }
-  }, [user]);
-
-  const fetchData = async () => {
-    try {
-      const [sessionsRes, subjectsRes] = await Promise.all([
-        supabase
-          .from("study_sessions")
-          .select("*")
-          .eq("user_id", user?.id)
-          // Only finished sessions count. A running or paused one is still on the timer, and an
-          // abandoned one is an old backup copy of time that another row already holds.
-          .eq("status", "completed")
-          .order("date", { ascending: false }),
-        supabase
-          .from("subjects")
-          .select("id, name, color, exam_date, semester")
-          .eq("user_id", user?.id)
-      ]);
-
-      if (sessionsRes.error) throw sessionsRes.error;
-      if (subjectsRes.error) throw subjectsRes.error;
-
-      setSessions((sessionsRes.data || []) as StudySession[]);
-      setSubjects((subjectsRes.data || []) as Subject[]);
-    } catch (error) {
-      toast.error("Failed to load statistics");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
-  // Get filtered subjects based on semester
-  const getFilteredSubjects = () => {
-    if (semesterFilter === "all") return subjects;
-    return subjects.filter(s => s.semester === semesterFilter);
-  };
-
-  // Get filtered sessions based on semester filter
-  const getFilteredSessions = () => {
-    const filteredSubjectIds = getFilteredSubjects().map(s => s.id);
-    return sessions.filter(s => filteredSubjectIds.includes(s.subject_id));
-  };
-
-  const getDailyData = () => {
-    const today = todayLocal();
-    const filteredSessions = getFilteredSessions();
-    const todaySessions = filteredSessions.filter(s => s.date === today);
-    const filteredSubjects = getFilteredSubjects();
-    
-    const subjectMap = new Map();
-    todaySessions.forEach(session => {
-      const subject = filteredSubjects.find(s => s.id === session.subject_id);
-      if (subject) {
-        const current = subjectMap.get(subject.name) || 0;
-        subjectMap.set(subject.name, current + Math.floor(session.duration / 60));
-      }
-    });
-
-    return Array.from(subjectMap.entries()).map(([name, minutes]) => ({
-      name,
-      minutes
-    }));
-  };
-
-  const getWeeklyData = () => {
-    const now = new Date();
-    const weekStart = startOfWeek(now);
-    const weekEnd = endOfWeek(now);
-    const filteredSessions = getFilteredSessions();
-
-    const weekSessions = filteredSessions.filter(s => {
-      const sessionDate = parseLocalDate(s.date);
-      return sessionDate >= weekStart && sessionDate <= weekEnd;
-    });
-
-    const dayMap = new Map();
-    weekSessions.forEach(session => {
-      const day = format(parseLocalDate(session.date), 'EEE');
-      const current = dayMap.get(day) || 0;
-      dayMap.set(day, current + Math.floor(session.duration / 60));
-    });
-
-    const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    return daysOfWeek.map(day => ({
-      name: day,
-      minutes: dayMap.get(day) || 0
-    }));
-  };
-
-  const getMonthlyData = () => {
-    const now = new Date();
-    const monthStart = startOfMonth(now);
-    const monthEnd = endOfMonth(now);
-    const filteredSessions = getFilteredSessions();
-
-    const monthSessions = filteredSessions.filter(s => {
-      const sessionDate = parseLocalDate(s.date);
-      return sessionDate >= monthStart && sessionDate <= monthEnd;
-    });
-
-    const weekMap = new Map();
-    monthSessions.forEach(session => {
-      const sessionDate = parseLocalDate(session.date);
-      const weekNum = Math.ceil(sessionDate.getDate() / 7);
-      const weekLabel = `Week ${weekNum}`;
-      const current = weekMap.get(weekLabel) || 0;
-      weekMap.set(weekLabel, current + Math.floor(session.duration / 60));
-    });
-
-    return Array.from(weekMap.entries()).map(([name, minutes]) => ({
-      name,
-      minutes
-    }));
-  };
-
-  const getSubjectWiseData = () => {
-    const subjectMap = new Map();
-    const filteredSessions = getFilteredSessions();
-    const filteredSubjects = getFilteredSubjects();
-    
-    filteredSessions.forEach(session => {
-      const subject = filteredSubjects.find(s => s.id === session.subject_id);
-      if (subject) {
-        const current = subjectMap.get(subject.name) || 0;
-        subjectMap.set(subject.name, current + Math.floor(session.duration / 60));
-      }
-    });
-
-    return Array.from(subjectMap.entries()).map(([name, value]) => ({
-      name,
-      value
-    }));
-  };
-
-  const formatTime = (minutes: number) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    if (hours === 0) return `${mins}m`;
-    return `${hours}h ${mins}m`;
-  };
-
-  const getTotalTime = () => {
-    let data: { minutes?: number; value?: number }[] = [];
-    if (selectedView === 'daily') data = getDailyData();
-    else if (selectedView === 'weekly') data = getWeeklyData();
-    else if (selectedView === 'monthly') data = getMonthlyData();
-    else data = getSubjectWiseData();
-
-    const total = data.reduce((sum, item) => sum + (item.minutes || item.value || 0), 0);
-    return formatTime(total);
-  };
-
-  if (loading) {
+  if (isPending) return <PageSkeleton />;
+  if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <BookOpen className="h-12 w-12 animate-pulse text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading statistics...</p>
-        </div>
+      <div role="alert" className="page">
+        <h1 className="mb-2 text-3xl font-bold">Statistics did not load</h1>
+        <p className="mb-6 text-muted-foreground">Check your connection and try again.</p>
+        <Button onClick={() => refetch()}>Try again</Button>
       </div>
     );
   }
 
-  const dailyData = getDailyData();
-  const weeklyData = getWeeklyData();
-  const monthlyData = getMonthlyData();
-  const subjectData = getSubjectWiseData();
+  const today = todayLocal();
+  const monday = weekStart(today);
+  const subjects = new Map(data.subjects.map((subject) => [subject.id, subject]));
+  const semesters = [...new Set(data.subjects.flatMap((subject) => subject.semester ?? []))].sort();
+  const sessions = data.sessions.filter(
+    ({ subject_id }) => semester === "all" || (subject_id && subjects.get(subject_id)?.semester === semester),
+  );
+  const first = { today, week: monday, month: `${today.slice(0, 7)}-01`, all: "" }[period];
+  const chosen = between(sessions, first, period === "all" ? "9999" : today);
+  const bySubject = subjectTotals(chosen);
+  const days = streak(data.sessions, today);
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="statistics" />
-
-      <main className="container mx-auto px-4 sm:px-6 py-6 md:py-8 max-w-7xl">
-        <div className="mb-4 md:mb-6">
-          <h2 className="text-2xl sm:text-3xl font-bold mb-2">Your Study Progress</h2>
-          <p className="text-sm sm:text-base text-muted-foreground">Track your study time with detailed visualizations</p>
+    <div className="page">
+      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="text-3xl font-bold">{formatStudyTime(totalSeconds(chosen))} {PERIODS[period]}</h1>
+          <p className="text-muted-foreground">
+            {days === 0
+              ? "No study recorded today or yesterday."
+              : `You have studied ${days} ${days === 1 ? "day" : "days in a row"}.`}
+          </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <Select value={period} onValueChange={(value) => setPeriod(value as Period)}>
+            <SelectTrigger aria-label="Period" className="w-36"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="week">This week</SelectItem>
+              <SelectItem value="month">This month</SelectItem>
+              <SelectItem value="all">All time</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={semester} onValueChange={setSemester}>
+            <SelectTrigger aria-label="Semester" className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All semesters</SelectItem>
+              {semesters.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
 
-        <Tabs value={selectedView} onValueChange={(v) => setSelectedView(v as typeof selectedView)} className="space-y-4 md:space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <TabsList className="grid w-full sm:w-auto grid-cols-4 h-auto">
-              <TabsTrigger value="daily" className="text-xs sm:text-sm py-2">Daily</TabsTrigger>
-              <TabsTrigger value="weekly" className="text-xs sm:text-sm py-2">Weekly</TabsTrigger>
-              <TabsTrigger value="monthly" className="text-xs sm:text-sm py-2">Monthly</TabsTrigger>
-              <TabsTrigger value="subject" className="text-xs sm:text-sm py-2">Subject</TabsTrigger>
-            </TabsList>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[repeat(2,minmax(0,1fr))]">
+        <Card>
+          <CardHeader><CardTitle>This week, by day</CardTitle></CardHeader>
+          <CardContent>
+            <Columns items={dayTotals(sessions, monday, 7)} current={today} label={(day) => format(parseLocalDate(day), "EEE")} />
+          </CardContent>
+        </Card>
 
-            <Select value={semesterFilter} onValueChange={setSemesterFilter}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Filter by semester" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Semesters</SelectItem>
-                {SEMESTERS.map(sem => (
-                  <SelectItem key={sem} value={sem}>{sem}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+        <Card>
+          <CardHeader><CardTitle>Studied {PERIODS[period]}, by subject</CardTitle></CardHeader>
+          <CardContent>
+            {bySubject.length === 0 ? (
+              <p className="text-muted-foreground">Nothing yet. Start the timer on the dashboard and the time shows up here.</p>
+            ) : (
+              <ol className="space-y-4">
+                {bySubject.map(({ key, seconds }) => {
+                  const subject = subjects.get(key);
+                  return (
+                    <li key={key}>
+                      <div className="mb-1 flex items-center gap-2">
+                        <SubjectSwatch color={subject?.color} />
+                        <span className="min-w-0 flex-1 truncate">{subject?.name ?? "Deleted subject"}</span>
+                        <span className="shrink-0 text-sm">{formatStudyTime(seconds)}</span>
+                      </div>
+                      <div
+                        aria-hidden="true"
+                        className="h-3 min-w-0.5 rounded-r-sm"
+                        style={{ width: `${(seconds / bySubject[0].seconds) * 100}%`, backgroundColor: subjectColor(subject?.color) }}
+                      />
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </CardContent>
+        </Card>
 
-          {/* Summary Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Total Study Time</CardTitle>
-              <CardDescription>
-                {selectedView === 'daily' && 'Today'}
-                {selectedView === 'weekly' && 'This Week'}
-                {selectedView === 'monthly' && 'This Month'}
-                {selectedView === 'subject' && 'All Time'}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-4xl font-bold text-primary">{getTotalTime()}</div>
-            </CardContent>
-          </Card>
-
-          {/* Daily View */}
-          <TabsContent value="daily" className="space-y-4 md:space-y-6">
-            <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Today's Study Time</CardTitle>
-                  <CardDescription>Minutes spent per subject</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {dailyData.length > 0 ? (
-                    <ChartContainer config={{}} className="h-[300px] sm:h-[350px]">
-                      <BarChart data={dailyData} margin={{ bottom: 80, left: 10, right: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis 
-                          dataKey="name" 
-                          angle={-45}
-                          textAnchor="end"
-                          height={80}
-                          interval={0}
-                          className="text-xs"
-                        />
-                        <YAxis className="text-xs" />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="minutes" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
-                      </BarChart>
-                    </ChartContainer>
-                  ) : (
-                    <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                      No study sessions recorded today
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Distribution</CardTitle>
-                  <CardDescription>Subject breakdown</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {dailyData.length > 0 ? (
-                    <ChartContainer config={{}} className="h-[250px] sm:h-[300px]">
-                      <PieChart>
-                        <Pie
-                          data={dailyData}
-                          cx="50%"
-                          cy="50%"
-                          labelLine={false}
-                          label={(entry) => `${entry.name}: ${formatTime(entry.minutes)}`}
-                          outerRadius={80}
-                          fill="hsl(var(--primary))"
-                          dataKey="minutes"
-                        >
-                          {dailyData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                      </PieChart>
-                    </ChartContainer>
-                  ) : (
-                    <div className="h-[300px] flex items-center justify-center text-muted-foreground">
-                      No data available
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-
-          {/* Weekly View */}
-          <TabsContent value="weekly" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Weekly Overview</CardTitle>
-                <CardDescription>Study time for each day this week</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {weeklyData.some(d => d.minutes > 0) ? (
-                  <ChartContainer config={{}} className="h-[300px] sm:h-[400px]">
-                    <BarChart data={weeklyData}>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                      <XAxis dataKey="name" className="text-xs" />
-                      <YAxis className="text-xs" />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="minutes" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ChartContainer>
-                ) : (
-                  <div className="h-[400px] flex items-center justify-center text-muted-foreground">
-                    No study sessions recorded this week
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Monthly View */}
-          <TabsContent value="monthly" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Monthly Overview</CardTitle>
-                <CardDescription>Study time per week this month</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {monthlyData.length > 0 ? (
-                  <ChartContainer config={{}} className="h-[300px] sm:h-[400px]">
-                    <BarChart data={monthlyData}>
-                      <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                      <XAxis dataKey="name" className="text-xs" />
-                      <YAxis className="text-xs" />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="minutes" fill="hsl(var(--primary))" radius={[8, 8, 0, 0]} />
-                    </BarChart>
-                  </ChartContainer>
-                ) : (
-                  <div className="h-[400px] flex items-center justify-center text-muted-foreground">
-                    No study sessions recorded this month
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Subject-Wise View */}
-          <TabsContent value="subject" className="space-y-4 md:space-y-6">
-            <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Subject Comparison</CardTitle>
-                  <CardDescription>Total time per subject</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {subjectData.length > 0 ? (
-                    <ChartContainer config={{}} className="h-[300px] sm:h-[400px] w-full">
-                      <BarChart data={subjectData} layout="vertical" margin={{ left: 10, right: 20, top: 10, bottom: 10 }}>
-                        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                        <XAxis type="number" className="text-xs" />
-                        <YAxis 
-                          type="category" 
-                          dataKey="name" 
-                          className="text-xs" 
-                          width={120}
-                          tickFormatter={(value) => value.length > 15 ? value.substring(0, 15) + '...' : value}
-                        />
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                        <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 8, 8, 0]} />
-                      </BarChart>
-                    </ChartContainer>
-                  ) : (
-                    <div className="h-[400px] flex items-center justify-center text-muted-foreground">
-                      No study sessions recorded
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Subject Distribution</CardTitle>
-                  <CardDescription>Overall time allocation</CardDescription>
-                </CardHeader>
-                <CardContent className="flex justify-center">
-                  {subjectData.length > 0 ? (
-                    <ChartContainer config={{}} className="h-[300px] sm:h-[400px] w-full max-w-full">
-                      <PieChart>
-                        <Pie
-                          data={subjectData}
-                          cx="50%"
-                          cy="50%"
-                          labelLine={false}
-                          label={(entry) => `${entry.name}: ${formatTime(entry.value)}`}
-                          outerRadius={80}
-                          fill="hsl(var(--primary))"
-                          dataKey="value"
-                        >
-                          {subjectData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <ChartTooltip content={<ChartTooltipContent />} />
-                      </PieChart>
-                    </ChartContainer>
-                  ) : (
-                    <div className="h-[400px] flex items-center justify-center text-muted-foreground">
-                      No data available
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
-          </TabsContent>
-        </Tabs>
-      </main>
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle>The last eight weeks</CardTitle></CardHeader>
+          <CardContent>
+            <Columns items={weekTotals(sessions, today, 8)} current={monday} label={(day) => format(parseLocalDate(day), "d MMM")} />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 };

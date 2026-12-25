@@ -52,7 +52,6 @@ vi.mock("@/lib/privateFiles", async (original) => ({
   ...(await original<typeof import("@/lib/privateFiles")>()),
   openPrivateFile: h.open,
 }));
-vi.mock("@/components/AppHeader", () => ({ default: () => null }));
 // The real editor draws on a canvas, which jsdom does not have. This one only hands back a picture.
 vi.mock("@/components/AvatarEditorDialog", () => ({
   AvatarEditorDialog: ({ onSave }: { onSave: (b: Blob) => void }) => (

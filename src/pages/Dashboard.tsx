@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,10 +12,10 @@ import AddSubjectDialog from "@/components/AddSubjectDialog";
 import StudyTimer from "@/components/StudyTimer";
 import UpcomingExams from "@/components/UpcomingExams";
 import TodayTimetable from "@/components/TodayTimetable";
-import AppHeader from "@/components/AppHeader";
 
 
 const Dashboard = () => {
+  usePageTitle("Dashboard");
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [subjects, setSubjects] = useState<any[]>([]);
@@ -65,28 +67,17 @@ const Dashboard = () => {
   };
 
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <BookOpen className="h-12 w-12 animate-pulse text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading your study plan...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="dashboard" />
-
-      <main className="container mx-auto px-4 sm:px-6 py-6 md:py-8">
+    <>
+      <div className="page">
         <div className="mb-6 md:mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold mb-2">Welcome back!</h2>
+          <h1 className="text-3xl font-bold">Welcome back!</h1>
           <p className="text-sm sm:text-base text-muted-foreground">Track your study progress and ace your exams</p>
         </div>
 
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-2 mb-6 md:mb-8">
+        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2 mb-6 md:mb-8">
           <UpcomingExams subjects={subjects} refreshTrigger={refreshTrigger} />
           <div className="flex flex-col gap-4 md:gap-6">
             <StudyTimer subjects={subjects} />
@@ -95,8 +86,8 @@ const Dashboard = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0 mb-4 md:mb-6">
-          <h3 className="text-xl sm:text-2xl font-semibold">Your Subjects</h3>
-          <Button onClick={() => setShowAddDialog(true)} className="w-full sm:w-auto">
+          <h2 className="text-xl sm:text-2xl font-semibold">Your Subjects</h2>
+          <Button onClick={() => setShowAddDialog(true)} variant="outline" className="w-full sm:w-auto">
             <Plus className="h-4 w-4 mr-2" />
             Add Subject
           </Button>
@@ -105,9 +96,9 @@ const Dashboard = () => {
         {subjects.length === 0 ? (
           <div className="text-center py-8 md:py-12 border-2 border-dashed rounded-lg px-4">
             <BookOpen className="h-12 w-12 md:h-16 md:w-16 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg md:text-xl font-semibold mb-2">No subjects yet</h3>
+            <h2 className="text-lg md:text-xl font-semibold mb-2">No subjects yet</h2>
             <p className="text-sm md:text-base text-muted-foreground mb-4">Add your first subject to get started</p>
-            <Button onClick={() => setShowAddDialog(true)} className="w-full sm:w-auto">
+            <Button onClick={() => setShowAddDialog(true)} variant="outline" className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
               Add Your First Subject
             </Button>
@@ -125,8 +116,8 @@ const Dashboard = () => {
           onOpenChange={setShowAddDialog}
           onSuccess={fetchSubjects}
         />
-      </main>
-    </div>
+      </div>
+    </>
   );
 };
 

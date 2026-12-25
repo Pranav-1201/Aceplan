@@ -1,17 +1,22 @@
 import { Suspense, lazy } from "react";
-import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { PageSkeleton } from "@/components/PageSkeleton";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import { supabase } from "@/integrations/supabase/client";
+import { forgetDataOnAccountChange } from "@/lib/accountCache";
 
 // Every page is loaded on demand, so the first visit downloads only the code for the page it
 // opens instead of the whole app in one file.
 const Index = lazy(() => import("./pages/Index"));
 const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+// Visitors who are not signed in never need the frame of the app.
+const AppShell = lazy(() => import("./components/AppShell"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SubjectDetail = lazy(() => import("./pages/SubjectDetail"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -24,41 +29,39 @@ const Quiz = lazy(() => import("./pages/Quiz"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
-
-const PageLoading = () => (
-  <div role="status" className="flex min-h-screen items-center justify-center text-muted-foreground">
-    Loading...
-  </div>
-);
+forgetDataOnAccountChange(queryClient, supabase.auth);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
       <TooltipProvider>
-        <Toaster />
         <Sonner />
         <BrowserRouter>
-          <Suspense fallback={<PageLoading />}>
+          <ErrorBoundary>
+          <Suspense fallback={<PageSkeleton />}>
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               {/* Pages that need a signed-in user; signed-out visitors are sent to /auth. */}
               <Route element={<ProtectedRoute />}>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/statistics" element={<Statistics />} />
-                <Route path="/timetable" element={<Timetable />} />
-                <Route path="/exams" element={<Exams />} />
-                <Route path="/my-subjects" element={<MySubjects />} />
-                <Route path="/ai-notes" element={<AINotes />} />
-                <Route path="/quiz" element={<Quiz />} />
-                <Route path="/subject/:id" element={<SubjectDetail />} />
+                <Route element={<AppShell />}>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/statistics" element={<Statistics />} />
+                  <Route path="/timetable" element={<Timetable />} />
+                  <Route path="/exams" element={<Exams />} />
+                  <Route path="/my-subjects" element={<MySubjects />} />
+                  <Route path="/ai-notes" element={<AINotes />} />
+                  <Route path="/quiz" element={<Quiz />} />
+                  <Route path="/subject/:id" element={<SubjectDetail />} />
+                </Route>
               </Route>
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
+          </ErrorBoundary>
         </BrowserRouter>
       </TooltipProvider>
     </ThemeProvider>

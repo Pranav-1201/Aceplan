@@ -1,3 +1,5 @@
+import { SubjectColorPicker } from "@/components/SubjectColorPicker";
+import { randomSubjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -28,11 +30,6 @@ interface AddSubjectDialogProps {
   onSuccess: () => void;
 }
 
-const colors = [
-  "#3B82F6", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6",
-  "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#84CC16"
-];
-
 const SEMESTERS = [
   "Semester 1", "Semester 2", "Semester 3", "Semester 4",
   "Semester 5", "Semester 6", "Semester 7", "Semester 8"
@@ -41,7 +38,7 @@ const SEMESTERS = [
 const AddSubjectDialog = ({ open, onOpenChange, onSuccess }: AddSubjectDialogProps) => {
   const [name, setName] = useState("");
   const [examDate, setExamDate] = useState("");
-  const [selectedColor, setSelectedColor] = useState(() => colors[Math.floor(Math.random() * colors.length)]);
+  const [selectedColor, setSelectedColor] = useState(() => randomSubjectColor());
   const [semester, setSemester] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -109,7 +106,7 @@ const AddSubjectDialog = ({ open, onOpenChange, onSuccess }: AddSubjectDialogPro
       setName("");
       setExamDate("");
       setSemester("");
-      setSelectedColor(colors[Math.floor(Math.random() * colors.length)]);
+      setSelectedColor(randomSubjectColor());
       onSuccess();
       onOpenChange(false);
     } catch (error: any) {
@@ -143,7 +140,7 @@ const AddSubjectDialog = ({ open, onOpenChange, onSuccess }: AddSubjectDialogPro
           <div className="space-y-2">
             <Label htmlFor="semester">Semester</Label>
             <Select value={semester} onValueChange={setSemester}>
-              <SelectTrigger>
+              <SelectTrigger id="semester">
                 <SelectValue placeholder="Select semester" />
               </SelectTrigger>
               <SelectContent>
@@ -164,19 +161,7 @@ const AddSubjectDialog = ({ open, onOpenChange, onSuccess }: AddSubjectDialogPro
           </div>
           <div className="space-y-2">
             <Label>Subject Color</Label>
-            <div className="flex gap-2 flex-wrap">
-              {colors.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${
-                    selectedColor === color ? "border-primary scale-110" : "border-transparent"
-                  }`}
-                  style={{ backgroundColor: color }}
-                  onClick={() => setSelectedColor(color)}
-                />
-              ))}
-            </div>
+            <SubjectColorPicker label="Subject color" value={selectedColor} onChange={setSelectedColor} />
           </div>
           <div className="flex gap-2 justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

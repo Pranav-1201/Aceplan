@@ -184,14 +184,14 @@ const StudyTimer = ({ subjects }: StudyTimerProps) => {
           Study Timer
         </CardTitle>
         <CardDescription>
-          Track your daily study time • Your session is saved as you go, so closing the tab never loses it
+          Your session is saved as you go, so closing the tab never loses it
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Select Subject</label>
+          <label htmlFor="timer-subject" className="text-sm font-medium">Select Subject</label>
           <Select value={selectedSubjectId} onValueChange={setSelectedSubjectId} disabled={!!session}>
-            <SelectTrigger>
+            <SelectTrigger id="timer-subject">
               <SelectValue placeholder="Choose a subject to study" />
             </SelectTrigger>
             <SelectContent>
@@ -205,7 +205,7 @@ const StudyTimer = ({ subjects }: StudyTimerProps) => {
         </div>
 
         <div className="text-center">
-          <div className="text-2xl sm:text-3xl md:text-4xl font-mono font-bold mb-3 md:mb-4">{formatTime(seconds)}</div>
+          <div className="text-2xl sm:text-3xl md:text-4xl font-display tabular-nums font-bold mb-3 md:mb-4">{formatTime(seconds)}</div>
           <div className="flex flex-col sm:flex-row gap-2 justify-center">
             {!session && (
               <Button onClick={handleStart} className="flex-1" disabled={!selectedSubjectId || busy}>

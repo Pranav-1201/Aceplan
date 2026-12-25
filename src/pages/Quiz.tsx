@@ -1,20 +1,22 @@
-import { useState } from "react";
-import AppHeader from "@/components/AppHeader";
+import { usePageTitle } from "@/hooks/usePageTitle";
+import { lazy, Suspense, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import QuizGenerator from "@/components/quiz/QuizGenerator";
 import QuizHistory from "@/components/quiz/QuizHistory";
-import QuizStats from "@/components/quiz/QuizStats";
+import { PageSkeleton } from "@/components/PageSkeleton";
+
+// Loaded only when its tab is opened, because the chart library is large.
+const QuizStats = lazy(() => import("@/components/quiz/QuizStats"));
 
 const Quiz = () => {
+  usePageTitle("Quiz");
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="quiz" />
-      <main className="container mx-auto px-4 py-6">
-        <h2 className="text-2xl font-bold mb-6">AI Quiz Generator</h2>
+      <div className="page">
+        <h1 className="mb-6 text-3xl font-bold">AI Quiz Generator</h1>
         <Tabs defaultValue="generate">
-          <TabsList>
+          <TabsList className="h-auto flex-wrap justify-start">
             <TabsTrigger value="generate">Generate Quiz</TabsTrigger>
             <TabsTrigger value="history">Quiz History</TabsTrigger>
             <TabsTrigger value="statistics">Statistics</TabsTrigger>
@@ -26,11 +28,12 @@ const Quiz = () => {
             <QuizHistory refreshTrigger={refreshTrigger} />
           </TabsContent>
           <TabsContent value="statistics" className="mt-6">
-            <QuizStats />
+            <Suspense fallback={<PageSkeleton />}>
+              <QuizStats />
+            </Suspense>
           </TabsContent>
         </Tabs>
-      </main>
-    </div>
+      </div>
   );
 };
 

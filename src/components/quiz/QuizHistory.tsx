@@ -30,20 +30,20 @@ const QuizHistory = ({ refreshTrigger }: { refreshTrigger: number }) => {
       {attempts.map((attempt: any) => {
         const percentage = attempt.total_marks > 0 ? Math.round((attempt.obtained_marks / attempt.total_marks) * 100) : 0;
         const levelColors: Record<string, string> = {
-          quick: "bg-green-500/10 text-green-700 dark:text-green-400",
-          detailed: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
-          comprehensive: "bg-red-500/10 text-red-700 dark:text-red-400",
+          quick: "bg-success/10 text-success",
+          detailed: "bg-warning/10 text-warning",
+          comprehensive: "bg-destructive/10 text-destructive",
         };
 
         return (
-          <Card key={attempt.id} className="hover:shadow-md transition-shadow">
+          <Card key={attempt.id}>
             <CardContent className="flex items-center justify-between py-4">
               <div className="flex items-center gap-4">
                 <div className={`h-10 w-10 rounded-full flex items-center justify-center ${
-                  percentage >= 80 ? "bg-green-500/10" : percentage >= 50 ? "bg-yellow-500/10" : "bg-red-500/10"
+                  percentage >= 80 ? "bg-success/10" : percentage >= 50 ? "bg-warning/10" : "bg-destructive/10"
                 }`}>
                   <BarChart3 className={`h-5 w-5 ${
-                    percentage >= 80 ? "text-green-600" : percentage >= 50 ? "text-yellow-600" : "text-red-600"
+                    percentage >= 80 ? "text-success" : percentage >= 50 ? "text-warning" : "text-destructive"
                   }`} />
                 </div>
                 <div>

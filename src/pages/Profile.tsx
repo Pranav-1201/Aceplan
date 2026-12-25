@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/PageSkeleton";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +20,6 @@ import { CertificateCard } from "@/components/CertificateCard";
 import BadgeCard from "@/components/BadgeCard";
 import { getUserBadges, checkProfileCompleteBadge, type Badge, type BadgeType, BADGE_INFO } from "@/lib/badgeUtils";
 import { AvatarEditorDialog } from "@/components/AvatarEditorDialog";
-import AppHeader from "@/components/AppHeader";
 
 interface Profile {
   full_name: string;
@@ -48,6 +49,7 @@ interface Certificate {
 }
 
 const Profile = () => {
+  usePageTitle("Profile");
   const navigate = useNavigate();
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile>({ 
@@ -358,23 +360,13 @@ const Profile = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <BookOpen className="h-12 w-12 animate-pulse text-primary mx-auto mb-4" />
-          <p className="text-muted-foreground">Loading profile...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <PageSkeleton />;
 
   return (
-    <div className="min-h-screen bg-background">
-      <AppHeader currentPage="profile" />
-
-      <main className="container mx-auto px-4 sm:px-6 py-6 md:py-8 max-w-6xl">
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+    <>
+      <div className="page">
+        <h1 className="mb-6 text-3xl font-bold">Profile</h1>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6 lg:grid-cols-[repeat(3,minmax(0,1fr))]">
           {/* Left Column - Personal Information */}
           <div className="lg:col-span-2">
             <Card>
@@ -394,8 +386,8 @@ const Profile = () => {
                           : profile.email.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                    <Label htmlFor="avatar-upload" className="cursor-pointer">
-                      <div className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors">
+                    <Label htmlFor="avatar-upload" className="relative cursor-pointer rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-card">
+                      <div className="flex items-center gap-2 px-4 py-2 rounded-md border border-input hover:bg-accent">
                         <Upload className="h-4 w-4" />
                         {uploading ? "Uploading..." : "Upload Picture"}
                       </div>
@@ -403,7 +395,7 @@ const Profile = () => {
                         id="avatar-upload"
                         type="file"
                         accept="image/*"
-                        className="hidden"
+                        className="sr-only"
                         onChange={handleAvatarSelect}
                         disabled={uploading}
                       />
@@ -434,7 +426,7 @@ const Profile = () => {
                     />
                   </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="username">Nickname (Must be unique)</Label>
                       <Input
@@ -650,7 +642,7 @@ const Profile = () => {
                     </div>
                   )}
                   
-                  <Label htmlFor="resume-upload" className="cursor-pointer">
+                  <Label htmlFor="resume-upload" className="block relative cursor-pointer rounded-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-card">
                     <div className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg hover:border-primary hover:bg-primary/5 transition-colors">
                       <Upload className="h-4 w-4" />
                       {uploadingResume ? "Uploading..." : profile.resume_url ? "Upload New Resume" : "Upload Resume"}
@@ -659,7 +651,7 @@ const Profile = () => {
                       id="resume-upload"
                       type="file"
                       accept=".pdf,.doc,.docx"
-                      className="hidden"
+                      className="sr-only"
                       onChange={handleResumeUpload}
                       disabled={uploadingResume}
                     />
@@ -683,6 +675,7 @@ const Profile = () => {
                     <CardDescription>Manage your professional certificates</CardDescription>
                   </div>
                   <Button
+                    variant="outline"
                     onClick={() => setShowAddCertificate(true)}
                     size="sm"
                   >
@@ -746,7 +739,7 @@ const Profile = () => {
             </Card>
           </div>
         </div>
-      </main>
+      </div>
 
       <AddCertificateDialog
         open={showAddCertificate}
@@ -761,7 +754,7 @@ const Profile = () => {
         imageUrl={tempAvatarUrl}
         onSave={handleAvatarSave}
       />
-    </div>
+    </>
   );
 };
 

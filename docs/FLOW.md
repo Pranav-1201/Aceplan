@@ -14,6 +14,14 @@ Page or dialog component calls `supabase.from("<table>")...` directly. RLS decid
 come back. About 37 places check the current user with `getSession`, `getUser` or
 `onAuthStateChange`; `AINotes`, `Quiz`, `Index` and `NotFound` do not check.
 
+## Deleting
+Exams, classes, certificates and notes: `ConfirmDelete` asks, the delete returns the removed rows, and
+`toastDeleted` (`src/lib/undo.ts`) puts the same rows back if the student presses Undo.
+
+## Statistics and the exam calendar
+Both read `study_sessions` through TanStack Query. The sums are in `src/lib/studyStats.ts` and
+`src/lib/examCalendar.ts`; the components only draw them.
+
 ## Sign in and sign up (`src/pages/Auth.tsx`)
 The screen uses Supabase built-in Auth only (decision D2): email and password sign-up and
 sign-in, Google sign-in, and password reset by email. The calls live in `src/lib/auth.ts`

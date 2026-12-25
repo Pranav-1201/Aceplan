@@ -1,3 +1,4 @@
+import { SubjectSwatch } from "@/components/SubjectSwatch";
 import { useState } from "react";
 import {
   Dialog,
@@ -193,10 +194,7 @@ const AddExamDialog = ({ open, onOpenChange, subjects, onSuccess }: AddExamDialo
                           htmlFor={subject.id}
                           className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex items-center gap-2"
                         >
-                          <div
-                            className="w-3 h-3 rounded-full"
-                            style={{ backgroundColor: subject.color }}
-                          />
+                          <SubjectSwatch color={subject.color} />
                           {subject.name}
                         </label>
                       </div>

@@ -6,7 +6,7 @@ The shape of the system, not implementation detail. Last verified against the co
 ## Stack
 - Frontend: Vite 5, React 18, TypeScript 5.8, react-router 6, Tailwind + shadcn/Radix
   components (`src/components/ui`, vendored), TanStack Query (client created, lightly used),
-  Tiptap 3 editor, `marked` for Markdown, recharts, zod, react-hook-form.
+  Tiptap 3 editor, `marked` for Markdown, recharts, zod.
 - Backend: Supabase only. Postgres with row level security, Auth, Storage, Edge Functions
   (Deno). No custom server.
 - AI: Groq chat completions, called only from edge functions (the key never reaches the browser).
@@ -15,8 +15,10 @@ The shape of the system, not implementation detail. Last verified against the co
 ```
 Browser (SPA)
   src/pages/*            one file per route
+  src/components/AppShell.tsx   the frame around every signed-in page
   src/components/*       dialogs, cards, feature components (ai-notes/, quiz/)
-  src/lib/*              small pure helpers (utils.ts, badgeUtils.ts)
+  src/lib/*              small pure helpers, each with its test; they hold the arithmetic of
+                         the timetable, the statistics and the exam calendar
   src/integrations/supabase/client.ts   the single Supabase client (anon key)
         |
         | supabase-js (tables, storage, auth) and HTTPS to edge functions
@@ -33,12 +35,18 @@ Groq API (AI functions only)
 ```
 
 ## Routes (`src/App.tsx`)
-`/` landing, `/auth`, `/dashboard`, `/profile`, `/statistics`, `/timetable`, `/exams`,
+`/` landing, `/auth`, `/reset-password`, `/dashboard`, `/profile`, `/statistics`, `/timetable`, `/exams`,
 `/my-subjects`, `/ai-notes`, `/quiz`, `/subject/:id`, `*` not found.
 Every page is loaded on demand (`React.lazy`), so a first visit downloads only the code for the
 page it opens. All routes except `/`, `/auth` and the not-found page sit under
-`src/components/ProtectedRoute.tsx`, which sends signed-out visitors to `/auth`. The pages still
-do their own session checks as well; removing those is a later cleanup.
+`src/components/ProtectedRoute.tsx`, which sends signed-out visitors to `/auth`. Inside it,
+`AppShell` draws the sidebar or the bottom tabs, moves focus to the new page, and shows the loading
+and error states. The pages still do their own session checks as well; removing those is a later cleanup.
+
+## Look
+All colours are tokens in `src/index.css`, for both themes; subject colours are the eight in
+`src/lib/subjectColors.ts`. `src/test/contrast.test.ts` checks the contrast and that no other file
+contains a colour value. See D24 and D25.
 
 ## Data model (tables in `src/integrations/supabase/types.ts`)
 ai_notes, ai_usage, certificates, exam_subjects, exams, folders, profiles, quiz_attempts,

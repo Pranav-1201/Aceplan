@@ -1,3 +1,4 @@
+import { randomSubjectColor } from "@/lib/subjectColors";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -70,8 +71,7 @@ export const UploadTimetableDialog = ({
 
     if (!existingSubjects || existingSubjects.length === 0) {
       // No existing subjects, create new one
-      const colors = ["#3B82F6", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899", "#06B6D4"];
-      const randomColor = colors[Math.floor(Math.random() * colors.length)];
+      const randomColor = randomSubjectColor();
 
       const { data: newSubject, error } = await supabase
         .from("subjects")
@@ -135,8 +135,7 @@ export const UploadTimetableDialog = ({
     if (similarityMatch) return similarityMatch.id;
 
     // No match found, create new subject
-    const colors = ["#3B82F6", "#EF4444", "#10B981", "#F59E0B", "#8B5CF6", "#EC4899", "#06B6D4"];
-    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+    const randomColor = randomSubjectColor();
 
     const { data: newSubject, error } = await supabase
       .from("subjects")

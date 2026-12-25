@@ -71,7 +71,7 @@ describe("certificate files", () => {
         onDelete={() => {}}
       />,
     );
-    fireEvent.click(screen.getByTitle("Download certificate"));
+    fireEvent.click(screen.getByRole("button", { name: "Open certificate" }));
     expect(h.open).toHaveBeenCalledWith("u1/certificates/1.pdf");
   });
 });

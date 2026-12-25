@@ -1,3 +1,5 @@
+import { ConfirmDelete } from "@/components/ConfirmDelete";
+import { toastDeleted } from "@/lib/undo";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Trash2, Download, Award } from "lucide-react";
@@ -23,17 +25,18 @@ export const CertificateCard = ({ certificate, onDelete }: CertificateCardProps)
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this certificate?")) return;
-
     try {
-      const { error } = await supabase
+      const { data: deleted, error } = await supabase
         .from("certificates")
         .delete()
-        .eq("id", certificate.id);
+        .eq("id", certificate.id)
+        .select()
+        .single();
 
       if (error) throw error;
 
-      toast.success("Certificate deleted successfully");
+      // The file itself is not touched, so putting the row back restores everything.
+      toastDeleted("Certificate deleted", () => supabase.from("certificates").insert(deleted), onDelete);
       onDelete();
     } catch (error) {
       toast.error(error.message || "Failed to delete certificate");
@@ -47,7 +50,7 @@ export const CertificateCard = ({ certificate, onDelete }: CertificateCardProps)
   };
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card>
       <CardContent className="p-4">
         <div className="flex items-start gap-3">
           <div className="p-2 bg-primary/10 rounded-lg">
@@ -55,7 +58,7 @@ export const CertificateCard = ({ certificate, onDelete }: CertificateCardProps)
           </div>
           
           <div className="flex-1 min-w-0">
-            <h4 className="font-semibold text-sm mb-1 truncate">{certificate.title}</h4>
+            <h3 className="font-semibold text-sm mb-1 truncate">{certificate.title}</h3>
             <p className="text-sm text-muted-foreground mb-1">
               {certificate.issuing_organization}
             </p>
@@ -66,23 +69,19 @@ export const CertificateCard = ({ certificate, onDelete }: CertificateCardProps)
 
           <div className="flex gap-1">
             {certificate.file_url && (
-              <Button
+              <Button aria-label="Open certificate"
                 variant="ghost"
                 size="icon"
                 onClick={handleDownload}
-                title="Download certificate"
               >
                 <Download className="h-4 w-4" />
               </Button>
             )}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleDelete}
-              title="Delete certificate"
-            >
-              <Trash2 className="h-4 w-4 text-destructive" />
-            </Button>
+            <ConfirmDelete title="Delete this certificate?" description={`"${certificate.title}" will be removed from your profile.`} onConfirm={handleDelete}>
+              <Button variant="ghost" size="icon" aria-label={`Delete ${certificate.title}`}>
+                <Trash2 className="h-4 w-4 text-destructive" />
+              </Button>
+            </ConfirmDelete>
           </div>
         </div>
       </CardContent>

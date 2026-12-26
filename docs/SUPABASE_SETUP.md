@@ -1,7 +1,8 @@
 # Supabase setup (new project)
 
-The project referenced in older commits (`project_id` in `supabase/config.toml`) no longer
-resolves, so a fresh Supabase project is needed. The free plan is enough to start. Dashboard
+The project in use since 2026-12-26 is the one named in `supabase/config.toml`, in the Mumbai region: sections 2, 4 and 5
+are done there. The steps below are for making another one. The free plan is enough to start. `--remote` matters: without it
+version 3 of the command line tool aims at a database on this computer. Dashboard
 wording changes over time; if a step does not match what you see, follow Supabase's current docs.
 
 ## 1. Create the project and connect the app
@@ -25,13 +26,14 @@ Either use the Supabase CLI:
 ```bash
 npx supabase login
 npx supabase link --project-ref <ref>
-npx supabase db push
+npx supabase db push --remote --dry-run   # lists them, changes nothing
+npx supabase db push --remote
 ```
 or paste each file into the dashboard SQL editor, oldest first.
 
 Then regenerate the TypeScript types (never hand-edit that file):
 ```bash
-npx supabase gen types typescript --project-id <ref> > src/integrations/supabase/types.ts
+npx supabase gen types typescript --remote=<ref> > src/integrations/supabase/types.ts
 ```
 Run `npm test` afterwards: the badge test checks the code and the database enum still agree.
 
@@ -60,7 +62,7 @@ prepares the project side.
 ## 4. Edge functions and secrets
 ```bash
 npx supabase secrets set ALLOWED_ORIGINS=http://localhost:8080
-npx supabase functions deploy
+npx supabase functions deploy --use-api
 ```
 The AI functions refuse every call until `npx supabase secrets set AI_TOOLS=on` (D33); only then are
 the other `AI_` settings needed; "Turning the AI on" in `docs/DEPLOYMENT.md` lists them. For local work with them, also put `VITE_AI_TOOLS=on` and `VITE_EMAIL_SIGN_UP=on` in

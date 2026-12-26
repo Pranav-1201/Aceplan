@@ -1,9 +1,19 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-12-25, model claude-opus-5-6. The newest section comes first.
+Last updated: 2026-12-26, model claude-opus-5-6. The newest section comes first.
 
-## Latest on 2026-12-25: Phase 8 (AI extras), code complete
+## Latest on 2026-12-26: Phase 0 (live project), the backend is set up
+The Supabase project `AcePlan` in Mumbai is the one in `supabase/config.toml`.
+- Done: 27 migrations applied; seven functions deployed with the AI off; `ALLOWED_ORIGINS` is `http://localhost:8080`.
+- Checked live: every table has row level security and none can be read without signing in; the functions answer 401 to
+  the public key; another site's address is not allowed; both buckets have their limits; `types.ts` fits the database.
+- Not tried yet: anything as a signed-in student. The owner first turns on Google sign-in and turns off "Confirm email".
+- Supabase's security advisor warns about functions that visitors can run. `report_error` and `recent_error_count` are
+  meant to be open (D34); the others are trigger functions, which the database refuses to run on their own.
+- Next: sign in on `http://localhost:8080` and work through `docs/TEST_CHECKLIST.md`; then `docs/LAUNCH_CHECKLIST.md`.
+
+## Earlier on 2026-12-25: Phase 8 (AI extras), code complete
 Pull request 9, merged. Trace: `docs/work/phase-8-ai-extras.md`;
 decisions D46 to D49. **The AI stays off in production.**
 - Done in code: PDF and Word files for the AI tools; the provider as a setting; one daily budget for everybody; replies

@@ -4,7 +4,7 @@ Where things stand right now. Rewrite this at the end of every session.
 Last updated: 2026-12-25, model claude-opus-5-6. The newest section comes first.
 
 ## Latest on 2026-12-25: Phase 8 (AI extras), code complete
-Branch `phase-8/ai-extras`, draft pull request 9 into `phase-7/study-tools`. Trace: `docs/work/phase-8-ai-extras.md`;
+Pull request 9, merged. Trace: `docs/work/phase-8-ai-extras.md`;
 decisions D46 to D49. **The AI stays off in production.**
 - Done in code: PDF and Word files for the AI tools; the provider as a setting; one daily budget for everybody; replies
   checked against a schema; notes that keep to the material; flashcards drafted by the AI.
@@ -14,8 +14,8 @@ decisions D46 to D49. **The AI stays off in production.**
   the lists in `functions.wiring.test.ts` and `site.test.tsx`, and into `supabase/config.toml`.
 - Watch out for: the newest migration is dated 2026-12-28, ahead of the calendar. The next one needs a later number,
   because they are applied in the order of their names.
-- Next: every phase of the roadmap is done in code, and what is left waits for the owner. In this order: merge pull
-  requests 1 to 9; make the Supabase project (`docs/SUPABASE_SETUP.md`); go live (`docs/LAUNCH_CHECKLIST.md`); try each AI
+- Next: every phase of the roadmap is done in code, and what is left waits for the owner. Pull requests 1 to 9 were
+  merged into `main` on 2026-12-25. In this order: make the Supabase project (`docs/SUPABASE_SETUP.md`); go live (`docs/LAUNCH_CHECKLIST.md`); try each AI
   tool with a real model and turn the AI on. To decide: a library for importing timetables from Excel (ST22),
   the private calendar feed (D36), reminders that AcePlan sends (D39), a visitor counter.
 

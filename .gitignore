@@ -64,3 +64,6 @@ Thumbs.db
 playwright-report/
 test-results/
 .playwright-mcp/
+
+# Written by the Supabase command line tool
+supabase/.temp/

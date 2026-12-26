@@ -1,4 +1,4 @@
-project_id = "txilzegfacoqhrylwmzr"
+project_id = "sfrnwadkahgyqjmnycgj"
 
 # The sections below set up the temporary Supabase that the browser tests start in CI. They mirror
 # the dashboard settings in docs/SUPABASE_SETUP.md; change both together.

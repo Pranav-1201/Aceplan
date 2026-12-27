@@ -18,7 +18,7 @@ const schema = z.object({
   /** Ids of the topics it covers. None of a subject's topics chosen means all of them. */
   topics: z.array(z.string()),
   /** What it covers in words, by subject, for subjects without topics. */
-  notes: z.record(z.string()),
+  notes: z.record(z.string(), z.string()),
   score: optionalNumber(0, 10000),
   max: optionalNumber(0.01, 10000).transform((max) => max ?? 100),
   weight: optionalNumber(0, 100),

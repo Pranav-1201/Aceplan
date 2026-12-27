@@ -1,6 +1,6 @@
 # Roadmap Q9: one grouped update pull request a week for packages and one for GitHub Actions.
 # Takes effect once this file is on the main branch.
-# Major versions are left out: they need a decision (zod and react-router are in docs/DECISIONS.md
+# Major versions are left out: they need a decision (react-router is in docs/DECISIONS.md
 # D14). Rollup is left out because a newer build was blocked by Windows on the owner's machine.
 version: 2
 updates:

@@ -71,16 +71,16 @@ export async function signUpWithEmail(input: {
   fullName: string;
 }): Promise<SignUpResult> {
   const email = emailSchema.safeParse(input.email);
-  if (!email.success) return signUpFailed(email.error.errors[0].message);
+  if (!email.success) return signUpFailed(email.error.issues[0].message);
   const password = newPasswordSchema.safeParse(input.password);
-  if (!password.success) return signUpFailed(password.error.errors[0].message);
+  if (!password.success) return signUpFailed(password.error.issues[0].message);
 
   // The name is optional; when given it must be a real one. It travels as user metadata so the
   // database trigger that creates the profile row can copy it.
   const trimmedName = input.fullName.trim();
   if (trimmedName !== "") {
     const name = nameSchema.safeParse(trimmedName);
-    if (!name.success) return signUpFailed(name.error.errors[0].message);
+    if (!name.success) return signUpFailed(name.error.issues[0].message);
   }
 
   const { data, error } = await supabase.auth.signUp({
@@ -109,9 +109,9 @@ export async function signUpWithEmail(input: {
 
 export async function signInWithEmail(input: { email: string; password: string }): Promise<AuthResult> {
   const email = emailSchema.safeParse(input.email);
-  if (!email.success) return failed(email.error.errors[0].message);
+  if (!email.success) return failed(email.error.issues[0].message);
   const password = existingPasswordSchema.safeParse(input.password);
-  if (!password.success) return failed(password.error.errors[0].message);
+  if (!password.success) return failed(password.error.issues[0].message);
 
   const { error } = await supabase.auth.signInWithPassword({
     email: email.data,
@@ -132,7 +132,7 @@ export async function signInWithGoogle(): Promise<AuthResult> {
 
 export async function sendPasswordReset(emailInput: string): Promise<AuthResult> {
   const email = emailSchema.safeParse(emailInput);
-  if (!email.success) return failed(email.error.errors[0].message);
+  if (!email.success) return failed(email.error.issues[0].message);
 
   // The emailed link opens /reset-password (src/pages/ResetPassword.tsx), where the student
   // chooses the new password. This URL must be in the Supabase redirect allow-list
@@ -154,7 +154,7 @@ export async function sendPasswordReset(emailInput: string): Promise<AuthResult>
 // the caller to show (on a plain success `message` stays "").
 export async function updatePassword(newPassword: string, confirmation: string): Promise<AuthResult> {
   const password = newPasswordSchema.safeParse(newPassword);
-  if (!password.success) return failed(password.error.errors[0].message);
+  if (!password.success) return failed(password.error.issues[0].message);
   if (newPassword !== confirmation) return failed("The two passwords do not match");
 
   const { error } = await supabase.auth.updateUser({ password: password.data });

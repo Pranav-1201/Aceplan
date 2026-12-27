@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 
 export interface Field<V> {
   id: string;
@@ -11,7 +11,7 @@ export interface Field<V> {
 // Holds the values of a form and checks them against one schema (roadmap F20). Messages appear at the
 // field they belong to, after the first attempt to save, and go away as soon as the field is right.
 // The inputs that show them are in src/components/Fields.tsx.
-export function useForm<V extends object, Out>(schema: ZodType<Out, ZodTypeDef, V>, initial: V) {
+export function useForm<V extends object, Out>(schema: ZodType<Out, V>, initial: V) {
   const prefix = useId();
   const [values, setValues] = useState(initial);
   const [tried, setTried] = useState(false);

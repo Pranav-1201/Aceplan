@@ -1,4 +1,4 @@
-import { z } from "https://esm.sh/zod@3.25.76/v4";
+import { z } from "https://esm.sh/zod@4.6.7/v4";
 import { aiEndpoint, Refusal } from "../_shared/ai.ts";
 import { MAX_MATERIAL_CHARS } from "../_shared/limits.ts";
 import { gradingReply } from "../_shared/replies.ts";

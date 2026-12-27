@@ -31,8 +31,8 @@ jobs:
       - run: node scripts/bundle-budget.mjs
 
   # Fails the build if a production dependency has a CRITICAL advisory. The level is "critical",
-  # not "high", because two advisories are deferred for written reasons (zod, react-router; see
-  # docs/DECISIONS.md D14). Raise the level to "high" once both are upgraded. Dev-only packages
+  # not "high", because an advisory is deferred for a written reason (react-router; see
+  # docs/DECISIONS.md D14). Raise the level to "high" once it is upgraded. Dev-only packages
   # are excluded: they are never shipped to students.
   audit:
     runs-on: ubuntu-latest

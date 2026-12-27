@@ -1,7 +1,7 @@
 // What an AI model may answer (roadmap B9). A reply that does not fit is refused as a whole; nothing is
 // searched for or repaired in it. In this file the shape is separate from the rules in refine(): only the
 // shape is sent to the provider, whose strict mode knows few rules, and both are checked here.
-import { z } from "https://esm.sh/zod@3.25.76/v4";
+import { z } from "https://esm.sh/zod@4.6.7/v4";
 
 const text = (max: number) => z.string().refine((value) => value.trim() !== "" && value.length <= max);
 const some = <T extends z.ZodType>(item: T, min: number, max: number) =>

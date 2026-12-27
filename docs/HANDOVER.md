@@ -6,7 +6,7 @@ Last updated: 2026-12-28, model claude-opus-5-6. The newest section comes first.
 ## Latest on 2026-12-27: online, and in real use
 The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan-app`). Every merge into `main` deploys it.
 - Done: Google sign-in is published; `ALLOWED_ORIGINS` has the site and `http://localhost:8080`; the hourly check runs;
-  GitHub Pages is off. The AI and email sign-up stay off.
+  GitHub Pages is off. Email sign-up stays off; the AI is on since 2026-12-28.
 - The owner's study plan is entered (20 subjects, 21 exams, 37 assignments, 194 topics, 174 Word files) and shows up on
   their phone.
 - Pull request 14, merged: materials by title, Word files saved under their title. Trace:
@@ -17,9 +17,8 @@ The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan
 - The private project folder was tidied: finished plans, old roadmap versions and mock-up pictures are gone.
 - zod is updated to version 4 (D51, trace `docs/work/zod-4.md`). The 40 small updates (D52) and
   react-router 7 (D53) are in too, and the seven functions were deployed again after them.
-- All six AI tools were tried with the real models on 2026-12-28. What that showed is fixed (D55, trace
-  `docs/work/ai-before-launch.md`). Next, in this order: deploy the functions, set the limits of D55 in the database, set
-  `VITE_AI_TOOLS=on` at the host, merge, and look at the live site.
+- The AI is live since 2026-12-28, with 3 calls a day for each student and 25 for everybody. All six tools were tried
+  with the real models first, and what that showed is fixed (D55, trace `docs/work/ai-before-launch.md`).
 - More ways to sign in (D54, trace `docs/work/more-sign-in.md`): built, shown only when `VITE_SIGN_IN_WITH` names them.
 - `main` is protected on GitHub: changes need a pull request and six passing checks.
 - Next: the open lines of `docs/LAUNCH_CHECKLIST.md`, first a backup, because real data is in the project now.

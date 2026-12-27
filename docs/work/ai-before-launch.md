@@ -1,7 +1,7 @@
 # The AI tools with the real models, before launch
 
 - Type: bug
-- Status: in progress
+- Status: done
 - Owner and model: the project owner / claude-opus-5-6
 - Started: 2026-12-28
 
@@ -30,9 +30,10 @@ What was wrong:
 
 ## Plan
 1. Fix the six points, with tests. Done.
-2. Deploy the functions and try the quiz again.
-3. Set the limits in the database.
-4. `VITE_AI_TOOLS=on` at the host, merge, look at the live site.
+2. Deploy the functions and try the quiz again. Done: the right answers are spread over A to D.
+3. Set the limits in the database. Done.
+4. `VITE_AI_TOOLS=on` at the host, merge, look at the live site. Done: the buttons are there, and a call over the limit is
+   refused with its message. The first build had the AI off, because the name of the setting ended with a space at the host.
 
 ## Verification
 Unit tests for each point except the bullets, which were looked at in the browser, as were the tables.
@@ -43,5 +44,5 @@ them, `supabase/functions/_shared/ai.ts`, `supabase/functions/_shared/shuffle.ts
 `supabase/functions/generate-ai-quiz/index.ts`, their tests.
 
 ## Open items
-Steps 2 to 4. A real photo from a phone has not been tried, only a drawn timetable. The model sometimes writes a question
-fewer than asked for.
+A real photo from a phone has not been tried, only a drawn timetable. The model writes one or two questions fewer than
+the 20 asked for.

@@ -59,6 +59,7 @@ describe("the services to sign in with", () => {
   it("are Google alone unless the build names more", async () => {
     expect(await buttons("")).toEqual(["Continue with Google"]);
     expect(await buttons("myspace")).toEqual(["Continue with Google"]);
+    expect(await buttons("facebook")).toEqual(["Continue with Google", "Continue with Facebook"]);
     expect(await buttons("Discord, github")).toEqual(["Continue with Google", "Continue with GitHub", "Continue with Discord"]);
   });
 });

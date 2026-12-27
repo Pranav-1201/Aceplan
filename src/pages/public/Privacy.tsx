@@ -35,7 +35,7 @@ const Privacy = () => (
         and the web host also keep technical logs for a limited time.
       </p>
       <p>
-        AcePlan also keeps when each entry was made or changed. If you sign in with Google, GitHub or Discord, that
+        AcePlan also keeps when each entry was made or changed. If you sign in with Google, GitHub, Discord or Facebook, that
         service passes on your name, your email address and the address of your picture there. If you sign in with a password, only a scrambled form
         of it is stored, from which it cannot be read.
       </p>
@@ -58,7 +58,7 @@ const Privacy = () => (
       <ul>
         <li><strong>Supabase</strong> runs the database, the sign-in and the file storage.</li>
         <li><strong>Cloudflare</strong> delivers this website. Like every web host, it sees your IP address when you visit.</li>
-        <li><strong>Google, GitHub or Discord</strong>, only the one you choose to sign in with.</li>
+        <li><strong>Google, GitHub, Discord or Facebook</strong>, only the one you choose to sign in with.</li>
         <li>
           <strong>Groq</strong>, only when you use an AI tool. It then receives the text or the timetable photo you chose for
           it, but not your name or email address. Leave personal details out of what you send.

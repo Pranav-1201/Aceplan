@@ -642,5 +642,10 @@ Recorded by claude-opus-5-6, 2026-12-27.
   is set up in Supabase, because it would lead to an error page.
 - When a service refuses, for example because the address there is not confirmed, the sign-in page now says so. Before, the
   student only landed there again without a word.
-- The privacy page names all three, whether or not a build offers them.
+- The privacy page names all of them, whether or not a build offers them.
+- Facebook is a choice too. Meta decides whether an app may ask strangers for their email address, and AcePlan needs one,
+  so leave it out of the setting until that is granted.
+- Email and phone come later; the owner wants both. Email is built and waits for a sender for its messages and for
+  "Confirm email" in Supabase. Phone needs a paid text message service, a limit against strangers who ask for codes, and a
+  database change, because `profiles.email` must not be empty today.
 Recorded by claude-opus-5-6, 2026-12-27.

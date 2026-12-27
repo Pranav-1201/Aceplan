@@ -148,7 +148,7 @@ describe("signInWithEmail", () => {
 });
 
 describe("signInWithService", () => {
-  it.each(["google", "github", "discord"] as const)("asks for %s and returns to the dashboard", async (service) => {
+  it.each(["google", "github", "discord", "facebook"] as const)("asks for %s and returns to the dashboard", async (service) => {
     h.signInWithOAuth.mockResolvedValue({ error: null });
 
     await expect(signInWithService(service)).resolves.toEqual({ ok: true, message: "" });

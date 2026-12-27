@@ -16,7 +16,7 @@ export const EMAIL_SIGN_UP = import.meta.env.VITE_EMAIL_SIGN_UP === "on";
 export const AI_TOOLS = import.meta.env.VITE_AI_TOOLS === "on";
 
 /** Services a student can sign in with. Google always; the others when VITE_SIGN_IN_WITH names them, such as "github,discord". */
-export const SIGN_IN_NAMES = { google: "Google", github: "GitHub", discord: "Discord" };
+export const SIGN_IN_NAMES = { google: "Google", github: "GitHub", discord: "Discord", facebook: "Facebook" };
 export type SignInService = keyof typeof SIGN_IN_NAMES;
 const wanted = ["google", ...(import.meta.env.VITE_SIGN_IN_WITH ?? "").toLowerCase().split(/[\s,]+/)];
 export const SIGN_IN_SERVICES = (Object.keys(SIGN_IN_NAMES) as SignInService[]).filter((service) => wanted.includes(service));

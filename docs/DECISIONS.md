@@ -636,3 +636,11 @@ Recorded by claude-opus-5-6, 2026-12-27.
   new one is loaded. Pages behind the sign-in show their outline as before, because AppShell gives each its own boundary.
 - The CI job `audit` now fails from `high` on, as D51 announced.
 Recorded by claude-opus-5-6, 2026-12-27.
+
+## D54: Sign in with GitHub and Discord
+- Google stays on. `VITE_SIGN_IN_WITH` adds the others to a build, as in D33: a button must not appear before the service
+  is set up in Supabase, because it would lead to an error page.
+- When a service refuses, for example because the address there is not confirmed, the sign-in page now says so. Before, the
+  student only landed there again without a word.
+- The privacy page names all three, whether or not a build offers them.
+Recorded by claude-opus-5-6, 2026-12-27.

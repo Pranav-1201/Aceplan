@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A stand-in for supabase.auth: getSession is controlled per test, and the auth-change callback
@@ -25,11 +25,13 @@ vi.mock("@/integrations/supabase/client", () => ({
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { parkGuest, startGuest } from "@/data/guest";
 
+const SignIn = () => <div>sign in page{useLocation().state?.refused && ", refused"}</div>;
+
 function renderApp(address = "/secret") {
   return render(
     <MemoryRouter initialEntries={[address]}>
       <Routes>
-        <Route path="/auth" element={<div>sign in page</div>} />
+        <Route path="/auth" element={<SignIn />} />
         <Route element={<ProtectedRoute />}>
           <Route path="/secret" element={<div>secret page</div>} />
         </Route>
@@ -104,6 +106,15 @@ describe("ProtectedRoute", () => {
     unmount();
     renderApp("/secret?guest");
     expect(await screen.findByText("secret page")).toBeInTheDocument();
+  });
+
+  it("tells the sign-in page when the other service refused, also for a guest", async () => {
+    h.getSession.mockResolvedValue({ data: { session: null } });
+    startGuest();
+    window.history.replaceState(null, "", "/dashboard#error=server_error&error_description=no+email");
+    renderApp();
+    expect(await screen.findByText("sign in page, refused")).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
   });
 
   it("does not turn into a guest when the session ends while the page is open", async () => {

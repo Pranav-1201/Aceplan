@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,16 +16,18 @@ import {
   PASSWORD_HINT,
   sendPasswordReset,
   signInWithEmail,
-  signInWithGoogle,
+  signInWithService,
   signUpWithEmail,
 } from "@/lib/auth";
-import { EMAIL_SIGN_UP } from "@/lib/site";
+import { EMAIL_SIGN_UP, SIGN_IN_NAMES, SIGN_IN_SERVICES, type SignInService } from "@/lib/site";
 
 const Auth = () => {
   usePageTitle("Sign in");
   const navigate = useNavigate();
   // The landing page links to /auth?new to open the sign-up form.
   const [params] = useSearchParams();
+  // Set by ProtectedRoute, where the services send the student back to.
+  const refused = Boolean(useLocation().state?.refused);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -86,14 +88,14 @@ const Auth = () => {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleServiceSignIn = async (service: SignInService) => {
     try {
-      const result = await signInWithGoogle();
+      const result = await signInWithService(service);
       if (!result.ok) {
         toast.error(result.message);
       }
     } catch {
-      toast.error("An error occurred during Google sign in");
+      toast.error(`An error occurred during the sign in with ${SIGN_IN_NAMES[service]}`);
     }
   };
 
@@ -116,17 +118,21 @@ const Auth = () => {
     }
   };
 
-  const googleButton = (
-    <Button type="button" variant={EMAIL_SIGN_UP ? "outline" : "default"} className="w-full" onClick={handleGoogleSignIn}>
-      Continue with Google
-    </Button>
+  const serviceButtons = (
+    <div className="space-y-3">
+      {SIGN_IN_SERVICES.map((service, index) => (
+        <Button key={service} type="button" variant={EMAIL_SIGN_UP || index > 0 ? "outline" : "default"} className="w-full" onClick={() => handleServiceSignIn(service)}>
+          Continue with {SIGN_IN_NAMES[service]}
+        </Button>
+      ))}
+    </div>
   );
-  const google = (
+  const services = (
     <>
       <p className="flex items-center gap-3 text-sm text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
         or
       </p>
-      {googleButton}
+      {serviceButtons}
     </>
   );
   const agreement = (
@@ -142,11 +148,21 @@ const Auth = () => {
         <Link to="/" className="mb-10 self-start rounded-md font-display text-2xl font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           AcePlan
         </Link>
+        {refused && (
+          <p role="alert" className="mb-6 rounded-md bg-card p-4">
+            You are not signed in: the other service did not finish it. Try again or choose another way. An account there
+            needs a confirmed email address.
+          </p>
+        )}
         {!EMAIL_SIGN_UP && (
           <div className="space-y-5">
             <h1 className="text-3xl font-bold">Sign in or create an account</h1>
-            <p className="text-muted-foreground">Both work with your Google account. The first time makes your AcePlan account.</p>
-            {googleButton}
+            <p className="text-muted-foreground">
+              {SIGN_IN_SERVICES.length === 1
+                ? "Both work with your Google account. The first time makes your AcePlan account."
+                : "The first time makes your AcePlan account. Choose the same one each time."}
+            </p>
+            {serviceButtons}
             {agreement}
           </div>
         )}
@@ -187,7 +203,7 @@ const Auth = () => {
                 <Button type="button" variant="link" className="w-full text-foreground" onClick={() => setShowForgotPassword(true)}>
                   Forgot password?
                 </Button>
-                {google}
+                {services}
               </form>
             )}
           </TabsContent>
@@ -217,7 +233,7 @@ const Auth = () => {
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? "Creating account..." : "Sign Up"}
               </Button>
-              {google}
+              {services}
               {agreement}
             </form>
           </TabsContent>

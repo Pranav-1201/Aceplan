@@ -44,6 +44,25 @@ describe("switches", () => {
   });
 });
 
+describe("the services to sign in with", () => {
+  const buttons = async (value: string) => {
+    vi.resetModules();
+    vi.stubEnv("VITE_EMAIL_SIGN_UP", "");
+    vi.stubEnv("VITE_SIGN_IN_WITH", value);
+    const { default: Auth } = await import("@/pages/Auth");
+    render(<MemoryRouter><Auth /></MemoryRouter>);
+    const names = screen.getAllByRole("button", { name: /^Continue with/ }).map((button) => button.textContent);
+    cleanup();
+    return names;
+  };
+
+  it("are Google alone unless the build names more", async () => {
+    expect(await buttons("")).toEqual(["Continue with Google"]);
+    expect(await buttons("myspace")).toEqual(["Continue with Google"]);
+    expect(await buttons("Discord, github")).toEqual(["Continue with Google", "Continue with GitHub", "Continue with Discord"]);
+  });
+});
+
 describe("the functions that cost money", () => {
   const NAMES = ["draft-flashcards", "generate-ai-notes", "generate-ai-quiz", "grade-ai-quiz", "parse-timetable", "refine-ai-notes"];
 

@@ -4,7 +4,7 @@
 // Pinned to an exact version (finding S14): "@2" floats, so a new release could change behaviour
 // with no change in this repository. Keep it equal to the version in package-lock.json; the
 // wiring test (../functions.wiring.test.ts) fails if they differ. Resolves on esm.sh (checked).
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.78.0";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { apiKey, bearerToken } from "./http.ts";
 
 export type SignedInUser = {

@@ -11,7 +11,7 @@
     "types": [],
     "paths": {
       "https://esm.sh/zod@4.6.7/v4": ["./node_modules/zod/v4/index.d.ts"],
-      "https://esm.sh/@supabase/supabase-js@2.78.0": ["./node_modules/@supabase/supabase-js/dist/module/index.d.ts"]
+      "https://esm.sh/@supabase/supabase-js@2.121.0": ["./node_modules/@supabase/supabase-js/dist/index.d.mts"]
     }
   },
   "include": ["supabase/functions/**/*.ts"],

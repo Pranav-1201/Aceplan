@@ -151,7 +151,10 @@ export function offlineStore(inner: Store): OfflineStore {
   };
   // Two open tabs take turns, and so do two calls in one tab, also in a browser without locks.
   const send = () => {
-    turn = turn.catch(() => undefined).then(() => (navigator.locks ? navigator.locks.request(outboxKey, sendAll) : sendAll()));
+    turn = turn.catch(() => undefined).then(async () => {
+      if (navigator.locks) await navigator.locks.request(outboxKey, sendAll);
+      else await sendAll();
+    });
     return turn;
   };
 

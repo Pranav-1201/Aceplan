@@ -618,3 +618,14 @@ Recorded by claude-opus-5-6, 2026-12-27.
 - The forms keep their messages. Only the wording for values of a wrong type changed, and no form can produce those.
 - The CI job `audit` stays at `critical` until react-router is upgraded too.
 Recorded by claude-opus-5-6, 2026-12-27.
+
+## D52: The 40 small updates of December 2026
+- The grouped update of Dependabot, taken as it is, with supabase-js 2.121.0 in the functions too. It ends the dompurify
+  advisory. Rollup stays at 4.24.0 (D14).
+- supabase-js keeps its types in another file now, so `tsconfig.functions.json` points there.
+- supabase-js grew: the JavaScript every visitor waits for went from 479 to 558 kB, over the budget of 500. Nothing on
+  the public pages needs the library, so it now loads beside the page instead of before it: 323 kB. The budget is 400 kB
+  now, which keeps the library from coming back unnoticed.
+- It still loads on every page, because the link in a confirmation email opens the home page and only the library can
+  read the session in its address.
+Recorded by claude-opus-5-6, 2026-12-27.

@@ -16,6 +16,7 @@ export class Refusal extends Error {
 
 const UNEXPECTED = "The AI returned an unexpected answer. Please try again.";
 const TIMEOUT_MS = 120_000;
+const LONGEST_WAIT_S = 45;
 
 type Part = { type: "text"; text: string } | { type: "image_url"; image_url: { url: string } };
 export interface Question {
@@ -66,7 +67,7 @@ async function call(session: SignedInUser, question: Question, picture: boolean,
   const { address, key, model, extra, maxTokens } = settings(picture);
   // Last, so that nothing is counted when a setting is missing.
   await takeCall(session);
-  const response = await fetch(address, {
+  const request = {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -76,8 +77,18 @@ async function call(session: SignedInUser, question: Question, picture: boolean,
       model,
       messages: [{ role: "system", content: question.system }, { role: "user", content: question.user }],
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
+    signal: AbortSignal.timeout(TIMEOUT_MS), // One limit for both tries together.
+  };
+  let response = await fetch(address, request);
+  // The free plans count tokens a minute for everybody together, so two students at once are enough for a 429.
+  // The provider says when it has room again. Within a minute that is worth waiting for, once, and the student's
+  // call is not counted twice. A longer wait means that the provider's day is used up.
+  const wait = response.status === 429 ? Number(response.headers.get("Retry-After")) : 0;
+  if (wait > 0 && wait <= LONGEST_WAIT_S) {
+    await response.body?.cancel();
+    await new Promise((done) => setTimeout(done, wait * 1000));
+    response = await fetch(address, request);
+  }
   if (response.ok) return response;
   // The provider's explanation can repeat the student's text, so only its number is logged.
   await response.body?.cancel();

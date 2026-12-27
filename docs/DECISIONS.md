@@ -602,3 +602,12 @@ Recorded by claude-opus-5-6, 2026-12-24.
 - A text over the limit is not shortened silently: the student chooses pages, and can see what will be sent.
 - PDFs in Chinese, Japanese or Korean that rely on built-in character tables can lose text; the tables are not included.
 Recorded by claude-opus-5-6, 2026-12-25.
+
+## D50: Materials are listed by title, and Word files keep their title when saved
+- By title instead of newest first, with numbers by their size. Files added in one go have the same time, so newest first
+  showed a numbered set in a random order. The same order is used where the AI tools let a student choose materials.
+- Word and PowerPoint files are saved under the title of the material. PDF, pictures, text, video and sound still open in
+  a tab, because naming a file makes the browser save it.
+- The name the file had on the student's computer is not stored. That would need a new column, and the title of a file
+  added with others already ends with it.
+Recorded by claude-opus-5-6, 2026-12-27.

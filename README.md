@@ -1,127 +1,64 @@
 # AcePlan
 
-A semester planner for students. Enter your subjects, topics and exam dates, say how much time you have,
-and AcePlan works out what to study today. AI notes and quizzes are an optional extra.
+A study planner for students, online at **https://aceplan-app.pages.dev**.
+
+Add your subjects, topics and exam dates, and say how many hours you have free. AcePlan works out what to study
+today. It works the plan out again each time from what you really did, so a missed day moves its work to the days that
+are left. You can start without an account.
 
 ## What it does
-- **Today**: the study plan for the day, the timer, today's classes, and what is due. The plan is worked
-  out again from the real data each time, so a missed day moves its work to the days that are left.
-- **Subjects**: topics with how well you know them, study materials in folders, teacher and room.
-- **Exams**: a calendar with time studied, time planned and exam days on one line; assignments; and a
-  grade calculator that says what you still need. Percent, 10 points, 4.0 and letters.
-- **Timetable**: a week drawn to scale, printable, and readable from a photo (AI).
-- **Statistics**: study time by day, week and subject, with an optional weekly goal.
-- **Profile**: study hours, grading scale, first day of the week, 12 or 24 hour times, earlier
-  qualifications, certificates with an expiry date, a resume, and 11 badges.
-- **AI notes and quizzes**: from pasted text, saved materials, or a text file. PDF and Word files cannot
-  be read yet.
+- **Today**: the study plan for the day, the timer, today's classes, what is due, and the flashcards to review.
+- **Subjects**: topics with how well you know them, study materials in folders and with tags, flashcards with spaced
+  repetition (SM-2), and past papers.
+- **Exams**: a calendar with time studied, time planned and exam days; assignments; and a grade calculator that says
+  what you still need, in percent, 10 points, 4.0 or letters.
+- **Timetable**: a week drawn to scale and ready to print, and attendance with how many classes you can still miss.
+- **Focus mode**: blocks of 25, 50 or 90 minutes with breaks.
+- **Statistics**: study time by day, week and subject, a weekly goal, and a review of planned against done.
+- **Calendar files**: take exams, deadlines and classes to your calendar app, or bring them in (.ics).
+- **Profile**: earlier qualifications, certificates, a resume, a printable portfolio, and 11 badges.
+- **Without a connection**: the app opens, your lists can be read, and the timer works.
+- **Your data**: download it or delete the account yourself. No advertisements and no tracking.
 
----
+### AI tools
+Optional, only with an account, and limited to a few uses a day because AcePlan runs on free plans:
+- notes from pasted text, PDF, Word (.docx) or text files, which you can edit, refine and download
+- a quiz with multiple choice and written answers, graded with feedback
+- drafts for flashcards, of which you choose the ones to keep
+- a timetable read from a photo
 
-# 🛠 Tech Stack
-
-## Frontend
-- React 18 + TypeScript
-- Vite
-- Tailwind CSS
-- shadcn/ui (Radix UI)
-- React Router DOM v6
-- TanStack React Query
-- Zod
-- Recharts
-- TipTap
-- Sonner
-- marked + Turndown
-
-## Backend
-- Supabase 
-  - PostgreSQL
-  - Authentication
-  - Storage
-  - Row Level Security (RLS)
-  - Edge Functions
-
-## AI
-- An AI provider with OpenAI's chat format, such as Groq, chosen by settings and called only from Edge Functions
-
----
-
-# 🗄 Database Schema
-
-**Tables (19):** profiles, terms, subjects, topics, exams, exam_subjects, exam_topics, assignments,
-timetable_periods, study_sessions, study_materials, folders, qualifications, certificates, user_badges,
-ai_notes, quiz_attempts, ai_usage, and semester_gpas (copied into terms, no longer used).
-
-All tables protected using Row Level Security (RLS).
-
----
-
-# ⚡ Edge Functions
-
-| Function | Purpose |
-|----------|----------|
-| generate-ai-notes | AI note generation |
-| refine-ai-notes | AI note refinement |
-| parse-timetable | Image → timetable extraction |
-| generate-ai-quiz | AI quiz generation |
-| grade-ai-quiz | Quiz grading (written answers graded by AI) |
-
-The AI functions only serve signed-in users and enforce a per-user daily limit.
-
----
-
-# 🧱 Architecture
+## Built with
+- **App**: React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix UI), React Router 7, TanStack Query, Zod,
+  Recharts, TipTap
+- **Backend**: Supabase, with Postgres, sign-in, file storage and edge functions
+- **AI**: any provider with OpenAI's chat format, chosen by settings; Groq today. Only the edge functions call it
+- **Hosting**: Cloudflare Pages. Every merge into `main` goes online
 
 ```
-React (Frontend)
-        ↓
-React Query
-        ↓
-Supabase Client
-        ↓
-PostgreSQL + Storage + Auth
-        ↓
-Edge Functions
-        ↓
-Google Gemini
+Browser (React) ──► Supabase: sign-in, Postgres, file storage
+        └─────────► Edge functions ──► AI provider
 ```
 
----
+| Edge function | Purpose |
+|---|---|
+| `generate-ai-notes`, `refine-ai-notes` | Write notes and change them |
+| `generate-ai-quiz`, `grade-ai-quiz` | Make a quiz and grade the written answers |
+| `draft-flashcards` | Suggest flashcards |
+| `parse-timetable` | Read a timetable from a photo |
+| `delete-account` | Delete an account with its files |
 
-# 📂 Project Structure
+Row level security on every table keeps each student's data to themselves, and the files are private. The AI functions
+serve signed-in students only, with a daily limit for each student and one for everybody.
 
-```
-src/
- ├── components/
- ├── pages/
- ├── hooks/
- ├── integrations/supabase/
- ├── lib/
- ├── types/
- └── utils/
-```
+More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the map, [docs/DECISIONS.md](docs/DECISIONS.md) says why things
+are as they are.
 
----
-
-# 🔒 Security
-
-- Supabase Authentication
-- Row Level Security (RLS) on all tables
-- Secure file storage
-- Edge Functions isolated from frontend
-
----
-
-# ⚙️ Local Setup
+## Run it yourself
 
 ```bash
-# Clone repository
-git clone <your-repo-url>
-
-# Install dependencies
+git clone https://github.com/Pranav-1201/Aceplan.git
+cd Aceplan
 npm install
-
-# Start development server
 npm run dev
 ```
 
@@ -144,34 +81,21 @@ Going live (hosting, backups, rollback, monitoring): [docs/DEPLOYMENT.md](docs/D
 ## Checks
 
 ```bash
-npm run lint:ci    # eslint, warnings may not grow past the recorded ceiling
-npm run typecheck  # tsc on the app project
+npm run lint       # eslint
+npm run typecheck  # tsc on the functions and the app
 npm test           # vitest
 npm run build      # production build
 ```
 
-These four run in CI on every pull request and push to `main`, together with a
-from-scratch replay of the database migrations (`supabase/ci/replay.sh`).
+They run on GitHub for every pull request, together with browser tests on a desktop and a phone size, a replay of the
+database migrations on two versions of Postgres, and a check of the libraries for known weaknesses.
 
----
+## Maybe later
+Sign-in with email, phone or Facebook; its own web address; timetables from Excel or PDF; reminders that AcePlan sends
+itself; other languages.
 
-# 📈 Future Roadmap
+## Author
+**Pranav Upadhyay**
 
-- AI Quiz Generator
-- Smart Study Plan Generator
-- Performance-based study recommendations
-- Collaboration mode
-- SaaS deployment
-
----
-
-# 👨‍💻 Author
-
-**Pranav Upadhyay**  
-AI-Focused Study Productivity Platform
-
----
-
-# 📄 License
-
+## License
 This project is proprietary unless otherwise specified.

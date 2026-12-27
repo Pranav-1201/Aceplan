@@ -49,6 +49,15 @@ describe("openPrivateFile", () => {
     expect(h.createSignedUrl).toHaveBeenCalledWith("u1/lecture.mp4", 3600);
   });
 
+  it("saves under the given name, whatever signs are in it", async () => {
+    const tab = makeTab();
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
+    h.createSignedUrl.mockResolvedValue({ data: { signedUrl: "https://signed.test/x?token=t" }, error: null });
+    await openPrivateFile("u1/1.docx", 3600, "C# & C++ 100%.docx");
+    const query = new URL(tab.location.replace.mock.calls[0][0]).searchParams;
+    expect([query.get("token"), query.get("download")]).toEqual(["t", "C# & C++ 100%.docx"]);
+  });
+
   it("opens the tab before asking for the link, and cuts its handle on the app", async () => {
     const tab = makeTab();
     const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);

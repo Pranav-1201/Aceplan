@@ -1,11 +1,23 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-12-26, model claude-opus-5-6. The newest section comes first.
+Last updated: 2026-12-27, model claude-opus-5-6. The newest section comes first.
 
-## Latest on 2026-12-26: Phase 0 (live project), the backend is set up
+## Latest on 2026-12-27: online, and in real use
+The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan-app`). Every merge into `main` deploys it.
+- Done: Google sign-in is published; `ALLOWED_ORIGINS` has the site and `http://localhost:8080`; the hourly check runs;
+  GitHub Pages is off. The AI and email sign-up stay off.
+- The owner's study plan is entered (20 subjects, 21 exams, 37 assignments, 194 topics, 174 Word files) and shows up on
+  their phone.
+- Branch `fix/material-order-and-names`: materials by title, Word files saved under their title. Trace:
+  `docs/work/material-order-and-names.md`; decision D50.
+- Next: the open lines of `docs/LAUNCH_CHECKLIST.md`. The first ones: `VITE_CONTACT_EMAIL` at the host (owner), deleting
+  a second test account on the live site, a first backup.
+- Watch out for: materials have no field for the original name of a file.
+
+## Earlier on 2026-12-26: Phase 0 (live project), the backend is set up
 The Supabase project `AcePlan` in Mumbai is the one in `supabase/config.toml`.
-- Done: 27 migrations applied; seven functions deployed with the AI off; `ALLOWED_ORIGINS` is `http://localhost:8080`.
+- Done: 27 migrations applied; seven functions deployed with the AI off; `ALLOWED_ORIGINS` was `http://localhost:8080` until the site went online.
 - Checked live: every table has row level security and none can be read without signing in; the functions answer 401 to
   the public key; another site's address is not allowed; both buckets have their limits; `types.ts` fits the database.
 - Not tried yet: anything as a signed-in student. The owner first turns on Google sign-in and turns off "Confirm email".

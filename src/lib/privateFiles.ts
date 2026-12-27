@@ -19,8 +19,10 @@ export const MATERIAL_LINK_SECONDS = 60 * 60;
  *
  * The empty tab is opened before the first await on purpose: a tab opened later no longer counts
  * as part of the click, and browsers block it.
+ *
+ * With `saveAs` the browser saves the file under that name instead of showing it.
  */
-export async function openPrivateFile(path: string, seconds = DOCUMENT_LINK_SECONDS): Promise<void> {
+export async function openPrivateFile(path: string, seconds = DOCUMENT_LINK_SECONDS, saveAs?: string): Promise<void> {
   const tab = window.open("", "_blank");
   if (!tab) {
     toast.error("Your browser blocked the new tab. Allow pop-ups for this site and try again.");
@@ -32,7 +34,8 @@ export async function openPrivateFile(path: string, seconds = DOCUMENT_LINK_SECO
   try {
     const { data, error } = await supabase.storage.from(PRIVATE_BUCKET).createSignedUrl(path, seconds);
     if (error) throw error;
-    tab.location.replace(data.signedUrl);
+    // Not the `download` option of createSignedUrl: it leaves "&" and "#" as they are, which cuts the name off there.
+    tab.location.replace(saveAs ? `${data.signedUrl}&download=${encodeURIComponent(saveAs)}` : data.signedUrl);
   } catch (error) {
     console.error("Could not open private file:", error);
     tab.close();

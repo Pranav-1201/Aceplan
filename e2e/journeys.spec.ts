@@ -614,6 +614,23 @@ test("tag a material, filter by the tag, and view its file in the app", async ({
   await expect(page.getByText("E equals m c squared")).toBeVisible();
 });
 
+// Storage knows the file by a random name. The signs in this title are the ones that break a careless link.
+test("a Word file is saved under its title", async ({ page }) => {
+  const student = await createStudent();
+  const subjectId = await addSampleData(student);
+  await signInQuietly(page, student);
+  await page.goto(`/subject/${subjectId}`);
+  await page.getByRole("button", { name: "Add material" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Title").fill("C# & C++ week 3");
+  await dialog.locator("input[type=file]").setInputFiles({ name: "w.docx", mimeType: "", buffer: Buffer.from("PK\x03\x04 sample") });
+  await dialog.getByRole("button", { name: "Add material" }).click();
+  await expect(dialog).toBeHidden();
+  const saved = page.waitForEvent("popup").then((tab) => tab.waitForEvent("download"));
+  await page.getByRole("button", { name: "Open file" }).click();
+  expect((await saved).suggestedFilename()).toBe("C# & C++ week 3.docx");
+});
+
 // The browser reads the PDF, the real functions check, count and call, and only the model is played.
 test("make notes, a quiz and flashcards with the AI", async ({ page }) => {
   const student = await createStudent();

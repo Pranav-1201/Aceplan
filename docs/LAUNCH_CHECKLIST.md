@@ -19,17 +19,17 @@ and date as each line is done; "should work" is not evidence. Steps are in `docs
 ## Open: needs the owner
 | Item | Evidence to write down | Date |
 |---|---|---|
-| Pull requests merged in order, CI green on `main` | Run number | |
-| Supabase project made, migrations applied | Project ref | |
-| Google sign-in works on the real address, on a phone | Who tried it | |
-| Email provider off in Supabase | Dashboard looked at | |
+| Pull requests merged in order, CI green on `main` | Run 51947748438 | 2026-12-26 |
+| Supabase project made, migrations applied | The ref in `supabase/config.toml`, 27 migrations | 2026-12-26 |
+| Google sign-in works on the real address, on a phone | The owner | 2026-12-27 |
+| Email provider off in Supabase | The project's public auth settings: `email` false, `google` true | 2026-12-27 |
 | `AI_TOOLS` not set; a signed-in call to an AI function answers 503 | Answer | |
-| An AI function called with only the public key answers 401 | Answer | |
+| An AI function called with only the public key answers 401 | 401 | 2026-12-26 |
 | `delete-account` deployed; a test account deleted, its rows and files gone | Counts before and after | |
-| Site on Cloudflare Pages over https | Address | |
-| `curl -sI` of `/` and `/timetable` gives 200 with the security headers, `/no-such-page` gives 404 | Output | |
+| Site on Cloudflare Pages over https | https://aceplan-app.pages.dev | 2026-12-27 |
+| `curl -sI` of `/` and `/timetable` gives 200 with the security headers, `/no-such-page` gives 404 | 200, 200, 404, each with the headers | 2026-12-27 |
 | `VITE_CONTACT_EMAIL` set at the host (the address was decided on 2026-11-13; it is not written in this repository) | Shown on `/contact` | |
-| Privacy page and terms read by the owner; they are not legal advice | Date read | |
+| Privacy page and terms read by the owner; they are not legal advice | Read | 2026-12-27 |
 | Visitor counter without cookies, or none | Decision | |
 | Watch variables set; a forced crash made the run fail and an email arrived | Run number | |
 | Backup made and restored into a scratch project | Times, in `docs/ROLLBACK.md` | |

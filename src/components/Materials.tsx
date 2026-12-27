@@ -7,6 +7,7 @@ import { MaterialDialog } from "@/components/MaterialDialog";
 import { Button } from "@/components/ui/button";
 import { useChange, useDelete, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
+import { byTitle } from "@/lib/materials";
 import { SUBJECT_COLORS, subjectColor } from "@/lib/subjectColors";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +32,7 @@ export const Materials = ({ subjectId }: { subjectId: string }) => {
   const [over, setOver] = useState<string | null>(null);
   const [chosenTag, setChosenTag] = useState("");
 
-  const materials = allMaterials.filter((material) => material.subject_id === subjectId).reverse();
+  const materials = allMaterials.filter((material) => material.subject_id === subjectId).sort(byTitle);
   const tags = [...new Set(materials.flatMap((material) => material.tags))].sort((a, b) => a.localeCompare(b));
   // A tag that no material has any more filters nothing.
   const tag = tags.includes(chosenTag) ? chosenTag : "";

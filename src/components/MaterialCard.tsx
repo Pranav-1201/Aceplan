@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useById, useChange, useRows } from "@/data/hooks";
 import type { Row } from "@/data/store";
-import { viewerFor } from "@/lib/materials";
+import { saveName, viewerFor } from "@/lib/materials";
 import { MATERIAL_LINK_SECONDS, openPrivateFile, removePrivateFiles } from "@/lib/privateFiles";
 
 const MaterialViewer = lazy(() => import("@/components/MaterialViewer"));
@@ -22,6 +22,10 @@ const MaterialCard = ({ material, onEdit }: { material: Row<"study_materials">; 
   const Icon = ICONS[material.type] ?? FileText;
   const { title, content, url, tags } = material;
   const viewer = url ? viewerFor(url) : null;
+  const openFile = (path: string) => {
+    const name = saveName(title, path);
+    return name ? openPrivateFile(path, MATERIAL_LINK_SECONDS, name) : openPrivateFile(path, MATERIAL_LINK_SECONDS);
+  };
   const topic = topicOf.get(material.topic_id ?? "");
   const exam = examOf.get(material.exam_id ?? "");
   const belongs = [topic?.name, exam && `for ${exam.title}`].filter(Boolean).join(", ");
@@ -72,7 +76,7 @@ const MaterialCard = ({ material, onEdit }: { material: Row<"study_materials">; 
         )}
         {url && viewer && <Button variant="outline" size="sm" onClick={() => setViewing(true)}><Eye className="mr-2 h-4 w-4" />View</Button>}
         {url && !viewer && (
-          <Button variant="outline" size="sm" onClick={() => openPrivateFile(url, MATERIAL_LINK_SECONDS)}><ExternalLink className="mr-2 h-4 w-4" />Open file</Button>
+          <Button variant="outline" size="sm" onClick={() => openFile(url)}><ExternalLink className="mr-2 h-4 w-4" />Open file</Button>
         )}
       </div>
       {viewing && url && viewer && (

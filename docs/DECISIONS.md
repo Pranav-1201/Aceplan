@@ -649,3 +649,18 @@ Recorded by claude-opus-5-6, 2026-12-27.
   "Confirm email" in Supabase. Phone needs a paid text message service, a limit against strangers who ask for codes, and a
   database change, because `profiles.email` must not be empty today.
 Recorded by claude-opus-5-6, 2026-12-27.
+
+## D55: What the AI needed before students use it
+- Limits: 3 calls a day for each student, 25 for everybody. The largest calls measured took 7,000 tokens and can reach
+  8,000; Groq's free plan gives 200,000 a day. 3, because a quiz with written answers takes two, one to make and one to
+  grade. That serves 8 students a day who use all of theirs.
+- The plan also gives 8,000 tokens a minute for everybody, about one large call. So a function waits up to 45 seconds when
+  the provider says when it has room again, and tries once more without counting another call. Giving a call back
+  afterwards would need a database function that students could use to pass their limit.
+- The functions shuffle the options of a quiz. The model put 14 of 19 right answers under "B" and none under "D". A
+  question whose words name an option by its letter keeps its order.
+- The note editor knows tables, with four small nodes of our own on top of prosemirror-tables, which Tiptap already
+  brings. `@tiptap/extension-table` would do the same with one more dependency.
+- One converter turns notes into Markdown, for the AI and for the download, because Turndown alone loses tables.
+- The browser makes a large timetable photo smaller before it is sent. The function refuses more than about 4.5 MB.
+Recorded by claude-opus-5-6, 2026-12-28.

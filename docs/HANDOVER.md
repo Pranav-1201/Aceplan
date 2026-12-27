@@ -1,7 +1,7 @@
 # Handover
 
 Where things stand right now. Rewrite this at the end of every session.
-Last updated: 2026-12-27, model claude-opus-5-6. The newest section comes first.
+Last updated: 2026-12-28, model claude-opus-5-6. The newest section comes first.
 
 ## Latest on 2026-12-27: online, and in real use
 The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan-app`). Every merge into `main` deploys it.
@@ -17,11 +17,13 @@ The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan
 - The private project folder was tidied: finished plans, old roadmap versions and mock-up pictures are gone.
 - zod is updated to version 4 (D51, trace `docs/work/zod-4.md`). The 40 small updates (D52) and
   react-router 7 (D53) are in too, and the seven functions were deployed again after them.
-- The AI is on at the server with Groq, and its buttons are still hidden on the site (`VITE_AI_TOOLS` is not set). Next:
-  test each tool at its largest with the owner, then show the buttons.
+- All six AI tools were tried with the real models on 2026-12-28. What that showed is fixed (D55, trace
+  `docs/work/ai-before-launch.md`). Next, in this order: deploy the functions, set the limits of D55 in the database, set
+  `VITE_AI_TOOLS=on` at the host, merge, and look at the live site.
 - More ways to sign in (D54, trace `docs/work/more-sign-in.md`): built, shown only when `VITE_SIGN_IN_WITH` names them.
 - `main` is protected on GitHub: changes need a pull request and six passing checks.
 - Next: the open lines of `docs/LAUNCH_CHECKLIST.md`, first a backup, because real data is in the project now.
+- Watch out for: Groq's free plan allows about 25 full AI calls a day for everybody together, and about one a minute.
 - Watch out for: materials have no field for the original name of a file.
 
 ## Earlier on 2026-12-26: Phase 0 (live project), the backend is set up

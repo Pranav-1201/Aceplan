@@ -7,7 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Upload, Loader2, Info } from "lucide-react";
 import { toast } from "sonner";
-import { aiMessage, askAi } from "@/lib/askAi";
+import { AiProblem, aiMessage, askAi } from "@/lib/askAi";
+import { shrinkPhoto } from "@/lib/shrinkPhoto";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface ParsedPeriod {
@@ -40,7 +41,7 @@ export const UploadTimetableDialog = ({
     }
   };
 
-  const convertFileToBase64 = (file: File): Promise<string> => {
+  const convertFileToBase64 = (file: Blob): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -64,13 +65,17 @@ export const UploadTimetableDialog = ({
 
     try {
       // Convert file to base64
-      const imageBase64 = await convertFileToBase64(file);
+      const photo = await shrinkPhoto(file).catch((error) => {
+        console.error("Could not make the photo smaller:", error);
+        throw new AiProblem("This picture could not be read. Take a screenshot of it and use that.");
+      });
+      const imageBase64 = await convertFileToBase64(photo);
 
       // Call edge function to parse timetable with existing subjects for better matching
       const data: { periods: ParsedPeriod[] } = await (await askAi("parse-timetable", {
         imageBase64,
         // The real type of the file. The function used to call every upload a JPEG (C15).
-        imageType: file.type,
+        imageType: photo.type,
         additionalContext: instructions.trim() || undefined,
         existingSubjects: subjects.filter((s) => s.is_active).map((s) => ({ name: s.name.slice(0, 100) })),
       })).json();

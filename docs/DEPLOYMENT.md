@@ -102,16 +102,17 @@ code. There are no defaults, so a missing setting is an error in the function's 
 | `AI_TEXT_EXTRA`, `AI_VISION_EXTRA` | Optional: more fields for the request as JSON. For `openai/gpt-oss-120b`: `{"reasoning_effort":"low"}` |
 | `AI_MAX_OUTPUT_TOKENS` | Optional, default 4000 |
 
-The models are those in Groq's documentation on 2026-12-24 (console.groq.com/docs/models, /deprecations). Nothing has
-been tried with a real key yet. Before students can use it, try each tool at its largest: 12,000 characters of
-material, detailed notes, and a quiz of 20 and 5 questions. Only that shows whether the longest answer
-(`AI_MAX_OUTPUT_TOKENS`, which a model's reasoning uses too) and the provider's limit for a minute are enough.
+The models are those in Groq's documentation on 2026-12-24 (console.groq.com/docs/models, /deprecations). All six
+tools were tried with them on 2026-12-28, and the numbers are in `docs/work/ai-before-launch.md`. After a change of the
+provider or a model, try each tool at its largest again: 12,000 characters of material, detailed notes, and a quiz of 20
+and 5 questions. Only that shows whether the longest answer (`AI_MAX_OUTPUT_TOKENS`, which a model's reasoning uses too)
+and the provider's limit for a minute are enough.
 
 Set the two `EXTRA` values in the Supabase dashboard, or with `supabase secrets set --env-file FILE` and a file outside this
 repository. Windows PowerShell removes the quotation marks of JSON on the command line.
 
-The daily limits are in the database, where only the owner can reach them: 5 calls for each student and 20 for all
-together. Change them in the SQL editor, `update private.ai_limits set per_student = 5, everyone = 20;`. A 0 for
+The daily limits are in the database, where only the owner can reach them. A new project starts with 5 calls for each student and 20
+for all together; D55 sets 3 and 25. Change them in the SQL editor, `update private.ai_limits set per_student = 3, everyone = 25;`. A 0 for
 `everyone` stops the AI at once. The numbers follow from Groq's published base limits of the paid Developer plan (100 calls and
 200,000 tokens a day, 8,000 tokens a minute, for the whole organisation): a full call takes up to 8,000 tokens, so 25
 of them use up the day. Compare with the limits page of your own Groq console first, and stay below it.

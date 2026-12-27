@@ -13,7 +13,7 @@ legitimately change and say why in `docs/DECISIONS.md`.
 | Lint | `npm run lint` | Exit 0: 0 errors, 5 warnings (react-refresh, in files that export more than a component). Red until 2026-12-24 (D3). Strict typing is on, so `npm run typecheck` also finds missing null checks |
 | Migrations | `bash supabase/ci/replay.sh` with `PGHOST PGUSER PGPASSWORD PGDATABASE` set to an EMPTY Postgres | 25 migrations apply (`ci/before/<migration>.sql`, when present, seeds old-shaped rows just before that migration); the storage test prints `private storage checks passed`; the session status test prints `session status checks passed`; the quota behaviour test prints `quota checks passed`; the checks print `public_tables` = 19; exit 0. (Measured 2026-12-23 with `replay.sh` itself, in a throwaway `postgres:15` Docker container.) |
 | Isolation can fail | `bash supabase/ci/planted_bugs.sh` after the replay | `planted bugs caught: 19 of 19`. CI runs both on Postgres 15 (with `AUTO_GRANTS=1`) and 17 |
-| First load | `node scripts/bundle-budget.mjs` after a build | About 477 kB of 500 kB (2026-12-24) |
+| First load | `node scripts/bundle-budget.mjs` after a build | About 342 kB of 400 kB (2026-12-27) |
 | Browser tests | CI job `e2e` (not on the owner's laptop) | All pass, one skipped (the keyboard journey on a phone): 66 passed on 2026-12-24. Student journeys on a phone and a desktop, 17 pages at five widths, 9 opened tabs and dialogs, uploads and deletion through the API, and what the host sends (text, headers, 404) |
 | Working tree | `git status --short` | Empty after a commit (no stray files) |
 

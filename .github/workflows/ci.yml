@@ -30,9 +30,7 @@ jobs:
           VITE_AI_TOOLS: "on"
       - run: node scripts/bundle-budget.mjs
 
-  # Fails the build if a production dependency has a CRITICAL advisory. The level is "critical",
-  # not "high", because an advisory is deferred for a written reason (react-router; see
-  # docs/DECISIONS.md D14). Raise the level to "high" once it is upgraded. Dev-only packages
+  # Fails the build if a production dependency has a high or critical advisory. Dev-only packages
   # are excluded: they are never shipped to students.
   audit:
     runs-on: ubuntu-latest
@@ -43,7 +41,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm audit --omit=dev --audit-level=high
 
   # Separate job so lint results are visible on their own.
   lint:

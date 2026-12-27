@@ -4,7 +4,7 @@ The shape of the system, not implementation detail. Last verified against the co
 2026-12-24 (branch `phase-5/launch`).
 
 ## Stack
-- Frontend: Vite 5, React 18, TypeScript 5.8, react-router 6, Tailwind + shadcn/Radix
+- Frontend: Vite 5, React 18, TypeScript 5.9, react-router 7, Tailwind + shadcn/Radix
   components (`src/components/ui`, vendored), TanStack Query (all reading, through `src/data`),
   Tiptap 3 editor, `marked` for Markdown, recharts, zod.
 - Backend: Supabase only. Postgres with row level security, Auth, Storage, Edge Functions

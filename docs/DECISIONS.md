@@ -154,7 +154,7 @@ Decided by: project owner, 2026-11-13. Recorded by claude-fable-5-2.
     navigation target; `navigate()` targets are the hardcoded list in `AppHeader`, literals, or a
     fixed prefix plus a database id; no `<Link to={...}>` is dynamic and no redirect target is
     read from the URL. The SSR advisory does not apply: no server
-    rendering. Upgrade to 7 with the Phase 3 shell work.
+    rendering. Upgrade to 7 with the Phase 3 shell work. (Done on 2026-12-27, see D53.)
 - Gate: CI job `audit` runs `npm audit --omit=dev --audit-level=critical`. It exits 1 on the old
   lockfile and 0 on the new one (checked locally). Raise it to `high` once zod is upgraded.
 - Dev-only advisories (vitest and others) are not triaged here; they never reach students.
@@ -628,4 +628,11 @@ Recorded by claude-opus-5-6, 2026-12-27.
   now, which keeps the library from coming back unnoticed.
 - It still loads on every page, because the link in a confirmation email opens the home page and only the library can
   read the session in its address.
+Recorded by claude-opus-5-6, 2026-12-27.
+
+## D53: react-router 7
+- Version 7.18.8 ends the last advisory of D14. The app keeps its routes as they are, without the framework features.
+- Version 7 changes pages as a React transition: between the public pages and the sign-in, the old page stays until the
+  new one is loaded. Pages behind the sign-in show their outline as before, because AppShell gives each its own boundary.
+- The CI job `audit` now fails from `high` on, as D51 announced.
 Recorded by claude-opus-5-6, 2026-12-27.

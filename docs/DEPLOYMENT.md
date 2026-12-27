@@ -62,12 +62,11 @@ goes to the person who made the workflow or to the one who last changed its sche
 
 ## Backups
 **Checked:** the Supabase Free plan has no automatic backups and no point-in-time recovery; the
-documentation tells Free projects to export regularly with the CLI's `db dump` command and keep
-copies off-site. Until the project moves to a paid plan:
-1. Weekly: `npx supabase db dump -f backup-YYYY-MM-DD.sql` against the linked project (needs the
-   database password). Keep the file somewhere other than the project.
-2. Files uploaded to storage (materials, avatars, certificates) are separate from a database dump
-   (**not checked**); export them separately if they matter.
+documentation tells Free projects to export regularly and keep copies off-site. Until the project moves to a paid plan:
+1. Weekly: export the database (needs the database password), as described under "Backups" in
+   `docs/ROLLBACK.md`. Keep the file somewhere other than the project.
+2. Files uploaded to storage (materials, avatars, certificates) are not in a database export. Copy
+   them separately.
 3. Once, before launch: restore a dump into a scratch project to prove it works.
 
 ## Rollback

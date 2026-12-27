@@ -9,10 +9,13 @@ The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan
   GitHub Pages is off. The AI and email sign-up stay off.
 - The owner's study plan is entered (20 subjects, 21 exams, 37 assignments, 194 topics, 174 Word files) and shows up on
   their phone.
-- Branch `fix/material-order-and-names`: materials by title, Word files saved under their title. Trace:
+- Pull request 14, merged: materials by title, Word files saved under their title. Trace:
   `docs/work/material-order-and-names.md`; decision D50.
-- Next: the open lines of `docs/LAUNCH_CHECKLIST.md`. The first ones: `VITE_CONTACT_EMAIL` at the host (owner), deleting
-  a second test account on the live site, a first backup.
+- The contact address is set at the host, and deleting a test account on the live site removed everything it had.
+- The owner's daily timetable is entered. Its blocks belong to archived subjects (Study, Gym, Lunch and so on), so that
+  they stay out of the lists for exams and the timer. Do not delete those subjects.
+- The private project folder was tidied: finished plans, old roadmap versions and mock-up pictures are gone.
+- Next: the open lines of `docs/LAUNCH_CHECKLIST.md`, first a backup, because real data is in the project now.
 - Watch out for: materials have no field for the original name of a file.
 
 ## Earlier on 2026-12-26: Phase 0 (live project), the backend is set up
@@ -105,8 +108,8 @@ Branch `phase-2/self-checks`, pull request 3 into the Phase 1 branch. Trace:
   accessibility, contrast, bundle budget, update schedule. CI: all jobs pass except `lint`, down from
   90 errors to 28.
 - Phase 3 mock-ups, round 2 (F26), are drawn and wait for the owner: typefaces, light theme and the
-  exam calendar chart. They are in the project folder outside this repository, in
-  `Mockups-Round-2-2026-12-23`, with the source and the checked subject colours. Do not start F11 or
+  exam calendar chart. The pictures are in the Word file in
+  `Mockups-Round-2-2026-12-23`, in the project folder outside this repository. Do not start F11 or
   F15 before the answers.
 - Next: Phase 0 (live project) as soon as the owner sends the project ref, or Phase 3 once the
   mock-ups are approved.
@@ -177,14 +180,13 @@ Watch out for:
 ## Session of 2026-11-13: second audit, plan only
 No project code changed. What was done: a full re-audit, a browser run of every page at five
 screen widths against a mocked backend (there is still no live project), and a new phased plan.
-The plan, the findings and 42 screenshots are in the private project folder as
-`AcePlan-Audit-Roadmap-2026-11-13-rev3.docx` and `Audit-2026-11-13-screenshots`. Revision 3
+The plan and the findings are in the private project folder as
+`AcePlan-Audit-Roadmap-2026-11-13-rev3.docx`. Revision 3
 (2026-11-14) includes the owner's answers of 2026-11-13 and the chosen palette (recorded here
 as D13 in `DECISIONS.md`) and supersedes revisions 1 and 2 and the September roadmap for
 planning. The roadmap itself is never committed to this public repo.
 
-Palette chosen by the owner on 2026-11-13 from mock-ups (kept in the private folder as
-`Palette-Mockups-2026-11-13`): Forest Ink `#04100C`, Deep Teal `#163E44`, Citrus Yellow
+Palette chosen by the owner on 2026-11-13 from mock-ups: Forest Ink `#04100C`, Deep Teal `#163E44`, Citrus Yellow
 `#E4F455`, dark theme first. The light theme uses Oat `#EEE6D6` as the page colour with Deep
 Teal as the action colour, because citrus has no contrast on a light page. The mock-ups also
 propose the typefaces (Bricolage Grotesque for headings, Instrument Sans for the interface) and
@@ -214,9 +216,9 @@ root and it is not git-ignored; delete it before finishing a session.
 ## Where the private files are
 The owner's hard rule: everything made for this project that is not code lives in
 `D:\Projects and Research papers\PBL Project - Aceplan`. There you will find the private audit
-roadmap, the Phase A and B plans, and the Word guide `AcePlan-Unblock-Guide-2026-09-30.docx`
-(step-by-step instructions for everything that is waiting on the owner). Never save them on the
-Desktop.
+roadmap (revision 3, which starts with the state on 2026-12-27), the private follow-ups, the backup
+guide `AcePlan-Backup-Guide-2026-12-27.docx`, the approved mock-ups, and the coursework in `Old`.
+Never save such files on the Desktop.
 
 ## Direction (settled, see DECISIONS.md)
 Semester planner for students; AI notes and quizzes are opt-in. Authentication moves to
@@ -293,8 +295,8 @@ Function settings to set on the new project: see `docs/DEPLOYMENT.md`.
 
 ## Blocked on the owner
 1. New Supabase project (needs their account), then Google OAuth client (needs Google Cloud), a
-   Groq API key, and setting the function secrets. Step-by-step: the Word guide in the project
-   folder, and `docs/SUPABASE_SETUP.md`.
+   Groq API key, and setting the function secrets. Step-by-step:
+   `docs/SUPABASE_SETUP.md`.
 2. Trying the app for real, and the three live security checks (`docs/TEST_CHECKLIST.md`).
 3. Reviewing and merging pull request #1 after that.
 4. Cloudflare Pages account and deploy; weekly backups; one restore drill and one rollback drill.
@@ -317,7 +319,7 @@ deployed, no rollback or restore drill has been done, and no alerting exists.
 Code work the owner has approved, in this order (D12): 1) the private-storage split (done 2026-12-23), 2) PDF and Word
 reading for AI notes (two new dependencies; record their names in DECISIONS.md), 3) the `any` fixes,
 last and only once a live project exists so they can be tried. Everything else waits on the owner's
-accounts (see "Blocked on the owner"). The detailed audit roadmap and the plans are kept privately
+accounts (see "Blocked on the owner"). The detailed audit roadmap is kept privately
 in the project folder, outside this repo.
 
 ## Watch out for

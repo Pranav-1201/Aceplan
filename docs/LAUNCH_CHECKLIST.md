@@ -25,10 +25,10 @@ and date as each line is done; "should work" is not evidence. Steps are in `docs
 | Email provider off in Supabase | The project's public auth settings: `email` false, `google` true | 2026-12-27 |
 | `AI_TOOLS` not set; a signed-in call to an AI function answers 503 | Answer | |
 | An AI function called with only the public key answers 401 | 401 | 2026-12-26 |
-| `delete-account` deployed; a test account deleted, its rows and files gone | Counts before and after | |
+| `delete-account` deployed; a test account deleted, its rows and files gone | Before: 4 rows, 1 file. After: no user, no row in 21 tables, no file. The other account unchanged | 2026-12-27 |
 | Site on Cloudflare Pages over https | https://aceplan-app.pages.dev | 2026-12-27 |
 | `curl -sI` of `/` and `/timetable` gives 200 with the security headers, `/no-such-page` gives 404 | 200, 200, 404, each with the headers | 2026-12-27 |
-| `VITE_CONTACT_EMAIL` set at the host (the address was decided on 2026-11-13; it is not written in this repository) | Shown on `/contact` | |
+| `VITE_CONTACT_EMAIL` set at the host (the address was decided on 2026-11-13; it is not written in this repository) | Shown on `/contact` | 2026-12-27 |
 | Privacy page and terms read by the owner; they are not legal advice | Read | 2026-12-27 |
 | Visitor counter without cookies, or none | Decision | |
 | Watch variables set; a forced crash made the run fail and an email arrived | Run number | |

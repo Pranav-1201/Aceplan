@@ -9,10 +9,10 @@ The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan
   GitHub Pages is off. The AI and email sign-up stay off.
 - The owner's study plan is entered (20 subjects, 21 exams, 37 assignments, 194 topics, 174 Word files) and shows up on
   their phone.
-- Branch `fix/material-order-and-names`: materials by title, Word files saved under their title. Trace:
+- Pull request 14, merged: materials by title, Word files saved under their title. Trace:
   `docs/work/material-order-and-names.md`; decision D50.
-- Next: the open lines of `docs/LAUNCH_CHECKLIST.md`. The first ones: `VITE_CONTACT_EMAIL` at the host (owner), deleting
-  a second test account on the live site, a first backup.
+- The contact address is set at the host, and deleting a test account on the live site removed everything it had.
+- Next: the open lines of `docs/LAUNCH_CHECKLIST.md`, first a backup, because real data is in the project now.
 - Watch out for: materials have no field for the original name of a file.
 
 ## Earlier on 2026-12-26: Phase 0 (live project), the backend is set up

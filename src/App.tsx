@@ -6,8 +6,6 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { FirstPaint } from "@/components/FirstPaint";
-import ProtectedRoute from "@/components/ProtectedRoute";
-import { supabase } from "@/integrations/supabase/client";
 import { forgetDataOnAccountChange } from "@/lib/accountCache";
 
 // Every page is loaded on demand, so the first visit downloads only the code for the page it
@@ -19,6 +17,8 @@ const Privacy = lazy(() => import("./pages/public/Privacy"));
 const Terms = lazy(() => import("./pages/public/Terms"));
 const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+// Brings the Supabase library with it, which the public pages do not have to wait for (D52).
+const ProtectedRoute = lazy(() => import("./components/ProtectedRoute"));
 // Visitors who are not signed in never need the frame of the app.
 const AppShell = lazy(() => import("./components/AppShell"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -34,7 +34,11 @@ const Quiz = lazy(() => import("./pages/Quiz"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
-forgetDataOnAccountChange(queryClient, supabase.auth);
+// On every page, also the public ones: a link from a confirmation email opens the home page, and only the
+// library can read the session in its address. Loaded beside the page instead of before it.
+import("@/integrations/supabase/client")
+  .then(({ supabase }) => forgetDataOnAccountChange(queryClient, supabase.auth))
+  .catch((error) => console.error("The sign-in library could not be loaded:", error));
 
 const App = () => (
   <QueryClientProvider client={queryClient}>

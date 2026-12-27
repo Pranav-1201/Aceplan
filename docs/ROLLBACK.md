@@ -28,7 +28,9 @@ How to undo work if it breaks something. Read before any large or risky change.
 
 ## Backups (Supabase Free plan)
 - There are no automatic backups on the Free plan (checked in Supabase's documentation). Export
-  with `npx supabase db dump -f backup-YYYY-MM-DD.sql` on a schedule and keep copies off-site.
+  on a schedule and keep copies off-site. `npx supabase db dump` needs Docker. The owner's private backup guide
+  uses `pg_dump` from the PostgreSQL 17 command line tools instead, and has the commands (**not run yet**).
+- A database backup does not contain the uploaded files. Copy the storage buckets as well.
 - Restore drill: load a dump into a scratch project before launch and note the result here.
 
 ## Drills

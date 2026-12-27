@@ -618,3 +618,9 @@ Recorded by claude-opus-5-6, 2026-12-27.
 - The forms keep their messages. Only the wording for values of a wrong type changed, and no form can produce those.
 - The CI job `audit` stays at `critical` until react-router is upgraded too.
 Recorded by claude-opus-5-6, 2026-12-27.
+
+## D52: The 40 small updates of December 2026
+- The grouped update of Dependabot, taken as it is, with supabase-js 2.121.0 in the functions too. It ends the dompurify
+  advisory. Rollup stays at 4.24.0 (D14).
+- supabase-js keeps its types in another file now, so `tsconfig.functions.json` points there.
+Recorded by claude-opus-5-6, 2026-12-27.

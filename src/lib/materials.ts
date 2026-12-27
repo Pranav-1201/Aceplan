@@ -1,4 +1,4 @@
-// Tags of materials, and which files the app can show by itself (roadmap ST20).
+// Tags and order of materials, and which files the app can show by itself (roadmap ST20).
 
 const MAX_TAGS = 20; // The limit in the database.
 export const MAX_TAG_LENGTH = 40;
@@ -16,6 +16,9 @@ export const tagProblem = (text: string): string | null => {
   if (tags.length > MAX_TAGS) return `Use at most ${MAX_TAGS} tags`;
   return tags.some((tag) => tag.length > MAX_TAG_LENGTH) ? `Use at most ${MAX_TAG_LENGTH} characters for each tag` : null;
 };
+
+/** For sort(): by title, with numbers by their size, so "Week 2" comes before "Week 10". */
+export const byTitle = (a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title, undefined, { numeric: true });
 
 export type Viewer = { kind: "pdf" | "picture" | "text"; type: string };
 const VIEWERS: Record<string, Viewer> = {

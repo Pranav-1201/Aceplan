@@ -35,7 +35,7 @@ nothing. Long AI responses are streamed by the Supabase edge functions, not by t
    | `SITE_URL` | The address of the site. Without it there is no site map, canonical address or share picture |
    | `VITE_CONTACT_EMAIL` | Shown on the contact page. Without it the page names only the GitHub issues |
    | `VITE_EMAIL_SIGN_UP`, `VITE_AI_TOOLS` | `on` to turn them on (D33). Leave unset for the first release |
-   | `VITE_SIGN_IN_WITH` | `github,discord`, or one of them, for more ways to sign in besides Google (D54). First turn the service on in Supabase |
+   | `VITE_SIGN_IN_WITH` | `github,discord,facebook`, or some of them, for more ways to sign in besides Google (D54). First turn the service on in Supabase |
    | `NODE_VERSION` | `24`, as in `.nvmrc` (Cloudflare's default is 22, **checked** 2026-12-24) |
 4. Addresses: `npm run build` writes `_redirects`, `_headers` and `404.html` for Cloudflare Pages (D32). CI
    tests them on Cloudflare's local server. A new route goes into `APP_ROUTES` in `scripts/prerender.mjs`.

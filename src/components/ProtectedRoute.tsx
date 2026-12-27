@@ -17,7 +17,7 @@ type Account = string | null | undefined;
 const ProtectedRoute = () => {
   const [account, setAccount] = useState<Account>();
   const [params] = useSearchParams();
-  // Google, GitHub and Discord send the student back here. When they refuse, the address says so, and the
+  // Google, GitHub, Discord and Facebook send the student back here. When they refuse, the address says so, and the
   // sign-in page explains it. Read once, because the Supabase library may clean the address.
   const [refused] = useState(() => /[?#&]error=/.test(window.location.search + window.location.hash));
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import type { SignInService } from "@/lib/site";
 
-// Thin wrappers over Supabase's built-in auth (email and password, Google, GitHub, Discord). Called by
+// Thin wrappers over Supabase's built-in auth (email and password, Google, GitHub, Discord, Facebook). Called by
 // src/pages/Auth.tsx. They validate input first, translate Supabase's error text into
 // messages a user can act on, and never throw: callers get a result they can show as a toast.
 //

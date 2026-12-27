@@ -1,7 +1,7 @@
 # zod 4
 
 - Type: maintenance
-- Status: done in code; the functions are not deployed again yet
+- Status: done in code; the functions were deployed again on 2026-12-27
 - Owner and model: Pranav, claude-opus-5-6
 - Started: 2026-12-27
 

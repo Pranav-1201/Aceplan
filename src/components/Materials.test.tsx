@@ -1,6 +1,9 @@
 import { cleanup, screen } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { renderWithStore } from "@/test/renderWithStore";
+
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+
 import { Materials } from "./Materials";
 
 afterEach(cleanup);

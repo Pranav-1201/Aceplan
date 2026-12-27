@@ -33,3 +33,13 @@ export const viewerFor = (path: string): Viewer | null => {
   const ending = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
   return Object.prototype.hasOwnProperty.call(VIEWERS, ending) ? VIEWERS[ending] : null;
 };
+
+/**
+ * The name to save a stored file under, or null when the browser should show or play it instead.
+ * Only Word and PowerPoint files get one: no browser shows them, and storage knows them by a random name.
+ */
+export const saveName = (title: string, path: string): string | null => {
+  const ending = /\.(docx?|pptx?)$/i.exec(path)?.[0].toLowerCase();
+  if (!ending) return null;
+  return title.toLowerCase().endsWith(ending) ? title : `${title}${ending}`;
+};

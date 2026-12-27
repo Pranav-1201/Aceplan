@@ -115,4 +115,11 @@ describe("study material files", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open file" }));
     expect(h.open).toHaveBeenCalledWith("u1/1_0.mp4", 3600);
   });
+
+  it("saves a Word file under the title of the material", () => {
+    const material = memoryStore({ study_materials: [{ id: "m1", title: "Week 3", type: "notes", url: "u1/1.docx", subject_id: "s1" }] }).rows("study_materials")[0];
+    renderWithStore(<MaterialCard material={material} onEdit={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Open file" }));
+    expect(h.open).toHaveBeenCalledWith("u1/1.docx", 3600, "Week 3.docx");
+  });
 });

@@ -106,7 +106,7 @@ describe("timetable image type (C15)", () => {
 
   it("is sent the real type by the upload dialog", () => {
     const dialog = readFileSync(resolve(process.cwd(), "src/components/UploadTimetableDialog.tsx"), "utf8");
-    expect(dialog).toMatch(/imageType:\s*file\.type/);
+    expect(dialog).toMatch(/imageType:\s*photo\.type/);
   });
 
   it("only offers the file types the function accepts", () => {

@@ -652,7 +652,7 @@ test("make notes, a quiz and flashcards with the AI", async ({ page }) => {
   await page.getByLabel("Text", { exact: true }).fill("Vectors have a direction");
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByRole("button", { name: "Generate Quiz" }).click();
-  const first = page.getByRole("radio", { name: "A. This" });
+  const first = page.getByRole("radio", { name: /^[A-D]\. This/ });
   await first.nth(0).click();
   await first.nth(1).click();
   await page.getByLabel("Answer to question 3").fill("An arrow with a direction");

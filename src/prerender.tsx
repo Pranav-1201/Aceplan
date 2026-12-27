@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { renderToString } from "react-dom/server";
-import { StaticRouter } from "react-router-dom/server";
+import { StaticRouter } from "react-router-dom";
 import { PUBLIC_PAGES, type PublicPath } from "@/lib/publicPages";
 import Index from "@/pages/Index";
 import About from "@/pages/public/About";

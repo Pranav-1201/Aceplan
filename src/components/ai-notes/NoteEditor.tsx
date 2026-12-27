@@ -1,5 +1,7 @@
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { noteDocument } from "@/lib/noteDocument";
+import { noteMarkdown } from "@/lib/noteMarkdown";
+import { noteTables } from "@/lib/noteTables";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -9,7 +11,6 @@ import { useChange, useRows } from "@/data/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import TurndownService from "turndown";
 import {
   ArrowLeft,
   Bold,
@@ -75,6 +76,7 @@ const NoteEditor = ({
       StarterKit,
       Highlight.configure({ multicolor: false }),
       Image,
+      ...noteTables,
     ],
     content: "",
     editorProps: { attributes: { "aria-label": "Note text" } },
@@ -122,9 +124,7 @@ const NoteEditor = ({
   };
 
   const downloadMarkdown = () => {
-    const td = new TurndownService();
-    const md = td.turndown(editor?.getHTML() || "");
-    downloadFile(md, `${note?.title || "notes"}.md`, "text/markdown");
+    downloadFile(noteMarkdown(editor?.getHTML() || ""), `${note?.title || "notes"}.md`, "text/markdown");
   };
 
   const downloadPDF = () => {

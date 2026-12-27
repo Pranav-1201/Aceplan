@@ -46,8 +46,8 @@ async function materialPages({ title, content, url }: Row<"study_materials">): P
 
 // A saved note is HTML; the AI gets it as Markdown.
 async function notePages({ content }: Row<"ai_notes">): Promise<string[]> {
-  const { default: Turndown } = await import("turndown");
-  return [new Turndown({ headingStyle: "atx" }).turndown(content ?? "").trim()];
+  const { noteMarkdown } = await import("@/lib/noteMarkdown");
+  return [noteMarkdown(content ?? "")];
 }
 
 interface Props {

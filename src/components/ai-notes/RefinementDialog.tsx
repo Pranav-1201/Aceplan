@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { aiMessage, askAi, readStream } from "@/lib/askAi";
 import { renderMarkdown } from "@/lib/safeHtml";
-import TurndownService from "turndown";
+import { noteMarkdown } from "@/lib/noteMarkdown";
 import { useChange, useRows } from "@/data/hooks";
 import { MAX_INSTRUCTION_CHARS, MAX_MATERIAL_CHARS } from "../../../supabase/functions/_shared/limits";
 
@@ -56,8 +56,7 @@ const RefinementDialog = ({
     setPreview("");
 
     try {
-      const td = new TurndownService();
-      const markdownContent = td.turndown(currentContent);
+      const markdownContent = noteMarkdown(currentContent);
 
       if (markdownContent.length > MAX_MATERIAL_CHARS) {
         toast.error("This note is too long for one AI call. Split it into two notes first.");

@@ -197,12 +197,15 @@
   outline: none;
   min-height: 400px;
   padding: 1rem;
+  overflow-x: auto; /* A wide table on a phone. */
 }
 .tiptap h1 { font-size: 2em; font-weight: 700; margin-top: 1em; margin-bottom: 0.5em; }
 .tiptap h2 { font-size: 1.5em; font-weight: 600; margin-top: 1em; margin-bottom: 0.5em; }
 .tiptap h3 { font-size: 1.25em; font-weight: 600; margin-top: 0.75em; margin-bottom: 0.5em; }
 .tiptap p { margin-bottom: 0.5em; }
 .tiptap ul, .tiptap ol { padding-left: 1.5em; margin-bottom: 0.5em; }
+.tiptap ul, .tiptap-preview ul { list-style: disc; }
+.tiptap ol, .tiptap-preview ol { list-style: decimal; }
 .tiptap li { margin-bottom: 0.25em; }
 .tiptap blockquote { border-left: 3px solid hsl(var(--primary)); padding-left: 1em; margin: 0.5em 0; color: hsl(var(--muted-foreground)); }
 .tiptap code { background: hsl(var(--muted)); padding: 0.2em 0.4em; border-radius: 0.25em; font-size: 0.875em; }
@@ -211,7 +214,8 @@
 .tiptap mark { background-color: hsl(var(--primary) / 0.2); padding: 0.1em 0.2em; border-radius: 0.15em; }
 .tiptap table { border-collapse: collapse; width: 100%; margin: 0.5em 0; }
 .tiptap th, .tiptap td { border: 1px solid hsl(var(--border)); padding: 0.5em; }
-.tiptap th { background: hsl(var(--muted)); font-weight: 600; }
+.tiptap th p, .tiptap td p { margin: 0; }
+.tiptap th { text-align: left; background: hsl(var(--muted)); font-weight: 600; }
 .tiptap img { max-width: 100%; height: auto; border-radius: 0.5em; }
 .tiptap hr { border: none; border-top: 1px solid hsl(var(--border)); margin: 1em 0; }
 
@@ -223,5 +227,5 @@
 .tiptap-preview li { margin-bottom: 0.25em; }
 .tiptap-preview table { border-collapse: collapse; width: 100%; margin: 0.5em 0; }
 .tiptap-preview th, .tiptap-preview td { border: 1px solid hsl(var(--border)); padding: 0.5em; }
-.tiptap-preview th { background: hsl(var(--muted)); font-weight: 600; }
+.tiptap-preview th { text-align: left; background: hsl(var(--muted)); font-weight: 600; }
 .tiptap-preview strong { font-weight: 700; }

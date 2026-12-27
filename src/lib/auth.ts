@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import type { SignInService } from "@/lib/site";
 
-// Thin wrappers over Supabase's built-in auth (email and password, Google). Called by
+// Thin wrappers over Supabase's built-in auth (email and password, Google, GitHub, Discord). Called by
 // src/pages/Auth.tsx. They validate input first, translate Supabase's error text into
 // messages a user can act on, and never throw: callers get a result they can show as a toast.
 //
@@ -121,9 +122,9 @@ export async function signInWithEmail(input: { email: string; password: string }
   return succeeded();
 }
 
-export async function signInWithGoogle(): Promise<AuthResult> {
+export async function signInWithService(service: SignInService): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
+    provider: service,
     options: { redirectTo: `${window.location.origin}/dashboard` },
   });
   if (error) return failed(friendlyAuthError(error.message));

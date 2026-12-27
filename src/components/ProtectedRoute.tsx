@@ -17,6 +17,9 @@ type Account = string | null | undefined;
 const ProtectedRoute = () => {
   const [account, setAccount] = useState<Account>();
   const [params] = useSearchParams();
+  // Google, GitHub and Discord send the student back here. When they refuse, the address says so, and the
+  // sign-in page explains it. Read once, because the Supabase library may clean the address.
+  const [refused] = useState(() => /[?#&]error=/.test(window.location.search + window.location.hash));
 
   useEffect(() => {
     // Without a connection the answer below can take half a minute, when the session is old.
@@ -37,8 +40,8 @@ const ProtectedRoute = () => {
   if (account === undefined) return <PageSkeleton />;
 
   if (account === null) {
-    if (isGuest() || (params.has("guest") && startGuest())) return <Outlet context={GUEST} />;
-    return <Navigate to="/auth" replace />;
+    if (!refused && (isGuest() || (params.has("guest") && startGuest()))) return <Outlet context={GUEST} />;
+    return <Navigate to="/auth" replace state={{ refused }} />;
   }
 
   // AppShell reads the id with useOutletContext() and opens that student's data.

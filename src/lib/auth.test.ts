@@ -22,7 +22,7 @@ import {
   friendlyAuthError,
   sendPasswordReset,
   signInWithEmail,
-  signInWithGoogle,
+  signInWithService,
   signUpWithEmail,
   updatePassword,
 } from "@/lib/auth";
@@ -147,13 +147,13 @@ describe("signInWithEmail", () => {
   });
 });
 
-describe("signInWithGoogle", () => {
-  it("asks for the google provider and returns to the dashboard", async () => {
+describe("signInWithService", () => {
+  it.each(["google", "github", "discord"] as const)("asks for %s and returns to the dashboard", async (service) => {
     h.signInWithOAuth.mockResolvedValue({ error: null });
 
-    await expect(signInWithGoogle()).resolves.toEqual({ ok: true, message: "" });
+    await expect(signInWithService(service)).resolves.toEqual({ ok: true, message: "" });
     expect(h.signInWithOAuth).toHaveBeenCalledWith({
-      provider: "google",
+      provider: service,
       options: { redirectTo: `${origin}/dashboard` },
     });
   });
@@ -161,7 +161,7 @@ describe("signInWithGoogle", () => {
   it("hides an unknown provider error behind the generic message", async () => {
     h.signInWithOAuth.mockResolvedValue({ error: { message: "provider is not enabled" } });
 
-    await expect(signInWithGoogle()).resolves.toEqual({ ok: false, message: GENERIC_AUTH_ERROR });
+    await expect(signInWithService("github")).resolves.toEqual({ ok: false, message: GENERIC_AUTH_ERROR });
   });
 });
 

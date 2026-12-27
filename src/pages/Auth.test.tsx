@@ -25,3 +25,11 @@ it("shows the password rule on sign-up, tied to the field, and not on sign-in", 
   const hint = document.getElementById(field.getAttribute("aria-describedby") ?? "");
   expect(hint?.textContent).toMatch(/at least 10 characters/i);
 });
+
+it("explains a sign-in that the other service refused, and is silent otherwise", () => {
+  const { unmount } = render(<MemoryRouter initialEntries={[{ pathname: "/auth", state: { refused: true } }]}><Auth /></MemoryRouter>);
+  expect(screen.getByRole("alert")).toHaveTextContent(/confirmed email address/);
+  unmount();
+  render(<MemoryRouter initialEntries={["/auth"]}><Auth /></MemoryRouter>);
+  expect(screen.queryByRole("alert")).toBeNull();
+});

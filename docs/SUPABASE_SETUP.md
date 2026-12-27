@@ -47,6 +47,9 @@ prepares the project side.
 3. Google provider: in Google Cloud Console create an OAuth client of type "Web application".
    Add the redirect URI `https://<ref>.supabase.co/auth/v1/callback`. Paste the client ID and
    secret into Authentication, Providers, Google.
+   GitHub and Discord (optional, D54) work the same way with the same redirect URI: an OAuth app at
+   `github.com/settings/developers`, an application at `discord.com/developers/applications`. Paste each client ID and
+   secret into Supabase, then set `VITE_SIGN_IN_WITH` where the site is built (`docs/DEPLOYMENT.md`).
 4. Authentication, URL configuration: set the Site URL to the production origin once you have
    one (`http://localhost:8080` until then). Add `http://localhost:8080/` and
    `http://localhost:8080/dashboard` (where Google sign-in returns) to the redirect URLs. Also add the

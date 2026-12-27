@@ -3,7 +3,7 @@
 //
 // The provider is a setting. Any service with OpenAI's "chat completions" format works; no address and no
 // model is written in the code, because providers retire models. docs/DEPLOYMENT.md lists the settings.
-import { z } from "https://esm.sh/zod@3.25.76/v4";
+import { z } from "https://esm.sh/zod@4.6.7/v4";
 import { requireUser, type SignedInUser } from "./auth.ts";
 import { AI_OFF, GENERIC_ERROR, corsHeadersFor, isOn, jsonResponse, parseAllowedOrigins, parseLimit } from "./http.ts";
 

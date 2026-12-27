@@ -149,7 +149,7 @@ Decided by: project owner, 2026-11-13. Recorded by claude-fable-5-2.
 - Deferred, each needs a major upgrade and an owner-visible change:
   - zod 3.x (high, memory exhaustion on oversized constrained collections): zod is used in four
     files, all for small form and sign-in fields, with no array, set or record constraints.
-    Not reachable. Upgrade to 4 with the Phase 4 strict-mode work.
+    Not reachable. Upgrade to 4 with the Phase 4 strict-mode work. (Done on 2026-12-27, see D51.)
   - react-router-dom 6.30 (moderate): the open-redirect advisory needs an attacker-controlled
     navigation target; `navigate()` targets are the hardcoded list in `AppHeader`, literals, or a
     fixed prefix plus a database id; no `<Link to={...}>` is dynamic and no redirect target is
@@ -610,4 +610,11 @@ Recorded by claude-opus-5-6, 2026-12-25.
   a tab, because naming a file makes the browser save it.
 - The name the file had on the student's computer is not stored. That would need a new column, and the title of a file
   added with others already ends with it.
+Recorded by claude-opus-5-6, 2026-12-27.
+
+## D51: zod 4, in the app and in the functions
+- The app and the functions use the same version, 4.6.7. It ends the zod advisory of D14, whose description of where zod
+  is used was out of date: since Phase 8 the functions check lists with it.
+- The forms keep their messages. Only the wording for values of a wrong type changed, and no form can produce those.
+- The CI job `audit` stays at `critical` until react-router is upgraded too.
 Recorded by claude-opus-5-6, 2026-12-27.

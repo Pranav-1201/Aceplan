@@ -15,6 +15,9 @@ The site is at https://aceplan-app.pages.dev (Cloudflare Pages, project `aceplan
 - The owner's daily timetable is entered. Its blocks belong to archived subjects (Study, Gym, Lunch and so on), so that
   they stay out of the lists for exams and the timer. Do not delete those subjects.
 - The private project folder was tidied: finished plans, old roadmap versions and mock-up pictures are gone.
+- zod is updated to version 4 (D51, trace `docs/work/zod-4.md`). The seven functions have to be deployed again after the
+  merge, before the AI is turned on. The owner wants to turn it on with Groq and test each tool first.
+- `main` is protected on GitHub: changes need a pull request and six passing checks.
 - Next: the open lines of `docs/LAUNCH_CHECKLIST.md`, first a backup, because real data is in the project now.
 - Watch out for: materials have no field for the original name of a file.
 

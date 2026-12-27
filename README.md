@@ -47,8 +47,9 @@ Browser (React) ──► Supabase: sign-in, Postgres, file storage
 | `parse-timetable` | Read a timetable from a photo |
 | `delete-account` | Delete an account with its files |
 
-Row level security on every table keeps each student's data to themselves, and the files are private. The AI functions
-serve signed-in students only, with a daily limit for each student and one for everybody.
+Row level security on every table keeps each student's data to themselves, and the files are private,
+except the profile picture. The AI functions serve signed-in students only, with a daily limit for each student and one
+for everybody.
 
 More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) is the map, [docs/DECISIONS.md](docs/DECISIONS.md) says why things
 are as they are.
